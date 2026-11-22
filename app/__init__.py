@@ -1,0 +1,31 @@
+from flask import Flask, render_template
+
+from config import Config
+
+from . import db
+
+
+def create_app(config_class=Config):
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    db.init_app(app)
+
+    # One blueprint per team member (NFR-14).
+    from .blueprints.matches import bp as matches_bp
+    from .blueprints.stats import bp as stats_bp
+    from .blueprints.teams import bp as teams_bp
+    from .blueprints.tournaments import bp as tournaments_bp
+    from .blueprints.users import bp as users_bp
+
+    app.register_blueprint(users_bp)
+    app.register_blueprint(teams_bp, url_prefix="/teams")
+    app.register_blueprint(tournaments_bp, url_prefix="/tournaments")
+    app.register_blueprint(matches_bp, url_prefix="/matches")
+    app.register_blueprint(stats_bp, url_prefix="/stats")
+
+    @app.route("/")
+    def index():
+        return render_template("index.html")
+
+    return app

@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Local configuration and secrets
+.env
+instance/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
