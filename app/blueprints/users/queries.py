@@ -84,6 +84,41 @@ class PlayerProfileRow(TypedDict):
     updated_at: datetime
 
 
+class AdminUserListRow(TypedDict):
+    user_id: int
+    username: str
+    email: str
+    is_active: bool
+    created_at: datetime
+    deactivated_at: datetime | None
+    roles: str
+    active_session_count: int
+    active_team_count: int
+
+
+class BlockedOrganizerRow(TypedDict):
+    user_id: int
+    username: str
+    email: str
+    is_active: bool
+    unfinished_tournaments: int
+    active_admin_count: int
+
+
+class PlayerActivityRow(TypedDict):
+    activity_type: str
+    activity_at: datetime
+    game_name: str
+    team_id: int
+    team_name: str
+    team_tag: str
+    tournament_id: int | None
+    tournament_name: str | None
+    match_id: int | None
+    status: str
+    details: str | None
+
+
 def _resolve_conn(conn: psycopg.Connection[Any] | None) -> psycopg.Connection[Any]:
     return conn if conn is not None else get_db()
 
@@ -607,3 +642,664 @@ def close_user_session(
             (session_id, user_id),
         )
         return cur.fetchone() is not None
+
+
+# ---------------------------------------------------------------------------
+# Complex Query Q-01 (FR-04): Admin user list with roles, sessions, team count
+# ---------------------------------------------------------------------------
+
+
+def list_users_for_admin(
+    search: str | None = None,
+    is_active: bool | None = None,
+    timeout_minutes: int = DEFAULT_SESSION_TIMEOUT_MINUTES,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[AdminUserListRow]:
+    """Return one row per user with roles, active session count, and active team count (Q-01).
+
+    Uses LEFT JOINs across users, user_roles, roles, user_sessions and team_memberships,
+    STRING_AGG for roles, COUNT ... FILTER for active sessions and active teams,
+    GROUP BY, optional ILIKE search on username/email, and optional status filter.
+    """
+    conditions: list[str] = []
+    params: list[Any] = [timeout_minutes]
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        conditions.append("(u.username ILIKE %s OR u.email ILIKE %s)")
+        params.extend([pattern, pattern])
+
+    if is_active is not None:
+        conditions.append("u.is_active = %s")
+        params.append(is_active)
+
+    where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    sql = f"""
+        SELECT u.user_id,
+               u.username,
+               u.email,
+               u.is_active,
+               u.created_at,
+               u.deactivated_at,
+               COALESCE(
+                   STRING_AGG(DISTINCT r.role_name, ', ' ORDER BY r.role_name),
+                   ''
+               ) AS roles,
+               COUNT(DISTINCT s.session_id) FILTER (
+                   WHERE s.ended_at IS NULL
+                     AND s.last_seen_at >= now() - make_interval(mins => %s)
+               ) AS active_session_count,
+               COUNT(DISTINCT tm.team_id) FILTER (
+                   WHERE tm.left_at IS NULL
+               ) AS active_team_count
+        FROM users u
+        LEFT JOIN user_roles ur ON ur.user_id = u.user_id
+        LEFT JOIN roles r ON r.role_id = ur.role_id
+        LEFT JOIN user_sessions s ON s.user_id = u.user_id
+        LEFT JOIN team_memberships tm ON tm.user_id = u.user_id
+        {where_clause}
+        GROUP BY u.user_id, u.username, u.email, u.is_active,
+                 u.created_at, u.deactivated_at
+        ORDER BY u.created_at DESC, u.user_id ASC
+    """
+
+    db_conn = _resolve_conn(conn)
+    with db_conn.cursor() as cur:
+        cur.execute(sql, tuple(params))
+        return cur.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# Complex Query Q-02 (FR-04, FR-05): Blocked organizers + active admin count
+# ---------------------------------------------------------------------------
+
+
+def list_blocked_organizers(
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[BlockedOrganizerRow]:
+    """Return organizers with unfinished tournaments who cannot be deactivated or demoted (Q-02).
+
+    Includes a scalar subquery reporting the total number of active admins so callers
+    can enforce both the unfinished-tournament guard and the last-active-admin guard.
+    """
+    db_conn = _resolve_conn(conn)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT u.user_id,
+                   u.username,
+                   u.email,
+                   u.is_active,
+                   COUNT(t.tournament_id) AS unfinished_tournaments,
+                   (
+                       SELECT COUNT(*)
+                       FROM users u_adm
+                       JOIN user_roles ur_adm ON ur_adm.user_id = u_adm.user_id
+                       JOIN roles r_adm ON r_adm.role_id = ur_adm.role_id
+                       WHERE u_adm.is_active = TRUE
+                         AND r_adm.role_name = 'admin'
+                   ) AS active_admin_count
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id AND r.role_name = 'organizer'
+            JOIN tournaments t
+              ON t.organizer_id = u.user_id
+             AND t.status NOT IN ('finished', 'cancelled')
+            GROUP BY u.user_id, u.username, u.email, u.is_active
+            HAVING COUNT(t.tournament_id) > 0
+            ORDER BY unfinished_tournaments DESC, u.username ASC
+            """
+        )
+        return cur.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# Complex Query Q-03 (FR-07): A player's own activity feed (R)
+# ---------------------------------------------------------------------------
+
+
+def get_player_activity(
+    user_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[PlayerActivityRow]:
+    """Return a player's unified activity timeline: teams, registrations, and matches (Q-03).
+
+    Combines the three activity types via UNION ALL, enforcing the roster date-range
+    condition (event time between joined_at and left_at), ordered newest first.
+    """
+    db_conn = _resolve_conn(conn)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT 'team_membership' AS activity_type,
+                   tm.joined_at AS activity_at,
+                   g.name AS game_name,
+                   t.team_id,
+                   t.name AS team_name,
+                   t.tag AS team_tag,
+                   NULL::INTEGER AS tournament_id,
+                   NULL::VARCHAR(120) AS tournament_name,
+                   NULL::INTEGER AS match_id,
+                   CASE
+                       WHEN tm.left_at IS NULL THEN 'active'
+                       ELSE COALESCE(tm.leave_reason, 'left')
+                   END AS status,
+                   CASE
+                       WHEN t.captain_id = tm.user_id AND tm.left_at IS NULL THEN 'captain'
+                       ELSE 'member'
+                   END AS details
+            FROM team_memberships tm
+            JOIN teams t ON t.team_id = tm.team_id
+            JOIN games g ON g.game_id = t.game_id
+            WHERE tm.user_id = %s
+
+            UNION ALL
+
+            SELECT 'registration' AS activity_type,
+                   reg.registered_at AS activity_at,
+                   g.name AS game_name,
+                   t.team_id,
+                   t.name AS team_name,
+                   t.tag AS team_tag,
+                   tr.tournament_id,
+                   tr.name AS tournament_name,
+                   NULL::INTEGER AS match_id,
+                   reg.status AS status,
+                   CASE
+                       WHEN reg.seed IS NOT NULL THEN 'seed #' || reg.seed::TEXT
+                       ELSE NULL
+                   END AS details
+            FROM team_memberships tm
+            JOIN teams t ON t.team_id = tm.team_id
+            JOIN games g ON g.game_id = t.game_id
+            JOIN registrations reg ON reg.team_id = t.team_id
+            JOIN tournaments tr ON tr.tournament_id = reg.tournament_id
+            WHERE tm.user_id = %s
+              AND reg.registered_at >= tm.joined_at
+              AND (tm.left_at IS NULL OR reg.registered_at <= tm.left_at)
+
+            UNION ALL
+
+            SELECT 'match' AS activity_type,
+                   COALESCE(m.completed_at, m.scheduled_at, tr.start_date::TIMESTAMPTZ) AS activity_at,
+                   g.name AS game_name,
+                   t.team_id,
+                   t.name AS team_name,
+                   t.tag AS team_tag,
+                   tr.tournament_id,
+                   tr.name AS tournament_name,
+                   m.match_id,
+                   m.status AS status,
+                   CASE
+                       WHEN m.status = 'completed' AND m.winner_team_id = tm.team_id THEN 'won'
+                       WHEN m.status = 'completed' THEN 'lost'
+                       ELSE m.status
+                   END AS details
+            FROM team_memberships tm
+            JOIN teams t ON t.team_id = tm.team_id
+            JOIN games g ON g.game_id = t.game_id
+            JOIN matches m ON tm.team_id IN (m.team1_id, m.team2_id)
+            JOIN tournaments tr ON tr.tournament_id = m.tournament_id
+            WHERE tm.user_id = %s
+              AND m.status <> 'bye'
+              AND COALESCE(m.completed_at, m.scheduled_at, tr.start_date::TIMESTAMPTZ) >= tm.joined_at
+              AND (
+                  tm.left_at IS NULL
+                  OR COALESCE(m.completed_at, m.scheduled_at, tr.start_date::TIMESTAMPTZ) <= tm.left_at
+              )
+
+            ORDER BY activity_at DESC, activity_type ASC
+            """,
+            (user_id, user_id, user_id),
+        )
+        return cur.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# FR-04: Activate and deactivate user accounts (U)
+# ---------------------------------------------------------------------------
+
+
+def activate_user(
+    target_user_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> UserAccountRow:
+    """Re-activate a previously deactivated user account."""
+    db_conn = _resolve_conn(conn)
+    with db_conn.transaction(), db_conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE users
+            SET is_active = TRUE,
+                deactivated_at = NULL
+            WHERE user_id = %s
+            RETURNING user_id, username, email, is_active, created_at, deactivated_at
+            """,
+            (target_user_id,),
+        )
+        user = cur.fetchone()
+        if user is None:
+            raise NotFoundError(f"User {target_user_id} does not exist.")
+
+    roles = get_user_roles(target_user_id, conn=db_conn)
+    return {
+        "user_id": user["user_id"],
+        "username": user["username"],
+        "email": user["email"],
+        "is_active": user["is_active"],
+        "created_at": user["created_at"],
+        "deactivated_at": user["deactivated_at"],
+        "roles": roles,
+    }
+
+
+def deactivate_user(
+    target_user_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> dict[str, Any]:
+    """Deactivate a user account in a single transaction (FR-04).
+
+    Checks:
+      1. User exists and is currently active.
+      2. User does not organize any unfinished tournament (status NOT IN finished/cancelled).
+      3. User is not the last active admin.
+
+    Effects (atomic):
+      * Sets users.is_active = FALSE, deactivated_at = now().
+      * Ends all open sessions with end_reason = 'deactivated'.
+      * For each active team captained by the user: transfers captaincy to the
+        longest-standing active member, or disbands the team and withdraws its
+        pending/approved registrations in unfinished tournaments.
+      * Closes all remaining active team memberships of the user.
+    """
+    db_conn = _resolve_conn(conn)
+    teams_transferred: list[dict[str, int]] = []
+    teams_disbanded: list[int] = []
+    registrations_withdrawn = 0
+
+    with db_conn.transaction(), db_conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT user_id, username, email, is_active
+            FROM users
+            WHERE user_id = %s
+            FOR UPDATE
+            """,
+            (target_user_id,),
+        )
+        user = cur.fetchone()
+        if user is None:
+            raise NotFoundError(f"User {target_user_id} does not exist.")
+        if not user["is_active"]:
+            raise BusinessRuleError("User is already deactivated.")
+
+        # Guard 1: unfinished tournaments organized by this user
+        cur.execute(
+            """
+            SELECT COUNT(*) AS cnt
+            FROM tournaments
+            WHERE organizer_id = %s
+              AND status NOT IN ('finished', 'cancelled')
+            """,
+            (target_user_id,),
+        )
+        if cur.fetchone()["cnt"] > 0:
+            raise BusinessRuleError(
+                "Cannot deactivate an organizer with unfinished tournaments. "
+                "Reassign their tournaments first."
+            )
+
+        # Guard 2: cannot deactivate the last active admin
+        cur.execute(
+            """
+            SELECT 1
+            FROM user_roles ur
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE ur.user_id = %s AND r.role_name = 'admin'
+            """,
+            (target_user_id,),
+        )
+        if cur.fetchone() is not None:
+            cur.execute(
+                """
+                SELECT u.user_id
+                FROM users u
+                JOIN user_roles ur ON ur.user_id = u.user_id
+                JOIN roles r ON r.role_id = ur.role_id
+                WHERE u.is_active = TRUE
+                  AND r.role_name = 'admin'
+                FOR UPDATE OF u
+                """
+            )
+            active_admins = cur.fetchall()
+            if len(active_admins) <= 1:
+                raise BusinessRuleError("Cannot deactivate the last active admin.")
+
+        # 1. Deactivate account
+        cur.execute(
+            """
+            UPDATE users
+            SET is_active = FALSE,
+                deactivated_at = now()
+            WHERE user_id = %s
+            RETURNING user_id, username, email, is_active, created_at, deactivated_at
+            """,
+            (target_user_id,),
+        )
+        updated_user = cur.fetchone()
+
+        # 2. Close all open sessions
+        cur.execute(
+            """
+            UPDATE user_sessions
+            SET ended_at = GREATEST(now(), created_at),
+                end_reason = 'deactivated'
+            WHERE user_id = %s
+              AND ended_at IS NULL
+            """,
+            (target_user_id,),
+        )
+        sessions_closed = cur.rowcount
+
+        # 3. Handle active teams where the user is captain
+        cur.execute(
+            """
+            SELECT team_id
+            FROM teams
+            WHERE captain_id = %s
+              AND status = 'active'
+            ORDER BY team_id ASC
+            FOR UPDATE
+            """,
+            (target_user_id,),
+        )
+        captained_teams = [row["team_id"] for row in cur.fetchall()]
+
+        for team_id in captained_teams:
+            cur.execute(
+                """
+                SELECT user_id
+                FROM team_memberships
+                WHERE team_id = %s
+                  AND user_id <> %s
+                  AND left_at IS NULL
+                ORDER BY joined_at ASC, membership_id ASC
+                LIMIT 1
+                """,
+                (team_id, target_user_id),
+            )
+            successor = cur.fetchone()
+
+            if successor is not None:
+                cur.execute(
+                    """
+                    UPDATE teams
+                    SET captain_id = %s
+                    WHERE team_id = %s
+                    """,
+                    (successor["user_id"], team_id),
+                )
+                cur.execute(
+                    """
+                    UPDATE team_memberships
+                    SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+                        leave_reason = 'removed'
+                    WHERE team_id = %s
+                      AND user_id = %s
+                      AND left_at IS NULL
+                    """,
+                    (team_id, target_user_id),
+                )
+                teams_transferred.append(
+                    {"team_id": team_id, "new_captain_id": successor["user_id"]}
+                )
+            else:
+                cur.execute(
+                    """
+                    UPDATE teams
+                    SET status = 'disbanded',
+                        disbanded_at = now()
+                    WHERE team_id = %s
+                    """,
+                    (team_id,),
+                )
+                cur.execute(
+                    """
+                    UPDATE team_memberships
+                    SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+                        leave_reason = 'team_disbanded'
+                    WHERE team_id = %s
+                      AND left_at IS NULL
+                    """,
+                    (team_id,),
+                )
+                cur.execute(
+                    """
+                    UPDATE registrations r
+                    SET status = 'withdrawn',
+                        seed = NULL
+                    FROM tournaments t
+                    WHERE r.tournament_id = t.tournament_id
+                      AND r.team_id = %s
+                      AND r.status IN ('pending', 'approved')
+                      AND t.status NOT IN ('finished', 'cancelled')
+                    """,
+                    (team_id,),
+                )
+                registrations_withdrawn += cur.rowcount
+                teams_disbanded.append(team_id)
+
+        # 4. Close any remaining active memberships on non-captained teams
+        cur.execute(
+            """
+            UPDATE team_memberships
+            SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+                leave_reason = 'removed'
+            WHERE user_id = %s
+              AND left_at IS NULL
+            """,
+            (target_user_id,),
+        )
+
+    roles = get_user_roles(target_user_id, conn=db_conn)
+    return {
+        "user": {
+            "user_id": updated_user["user_id"],
+            "username": updated_user["username"],
+            "email": updated_user["email"],
+            "is_active": updated_user["is_active"],
+            "created_at": updated_user["created_at"],
+            "deactivated_at": updated_user["deactivated_at"],
+            "roles": roles,
+        },
+        "sessions_closed": sessions_closed,
+        "teams_transferred": teams_transferred,
+        "teams_disbanded": teams_disbanded,
+        "registrations_withdrawn": registrations_withdrawn,
+    }
+
+
+# ---------------------------------------------------------------------------
+# FR-05: Grant or revoke roles and reassign tournament organizer (C, R, U, D)
+# ---------------------------------------------------------------------------
+
+
+def grant_role(
+    target_user_id: int,
+    role_name: str,
+    granted_by: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> dict[str, Any]:
+    """Grant a stored role ('organizer' or 'admin', etc.) to a user (FR-05)."""
+    clean_role = (role_name or "").strip().lower()
+    if clean_role not in ("player", "organizer", "admin"):
+        raise UserError("Role must be one of: player, organizer, admin.")
+
+    db_conn = _resolve_conn(conn)
+    try:
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                "SELECT user_id, is_active FROM users WHERE user_id = %s FOR UPDATE",
+                (target_user_id,),
+            )
+            user = cur.fetchone()
+            if user is None:
+                raise NotFoundError(f"User {target_user_id} does not exist.")
+            if not user["is_active"]:
+                raise BusinessRuleError("Cannot grant a role to a deactivated user.")
+
+            cur.execute(
+                """
+                INSERT INTO user_roles (user_id, role_id, granted_by)
+                SELECT %s, role_id, %s
+                FROM roles
+                WHERE role_name = %s
+                RETURNING user_id, role_id, granted_by, granted_at
+                """,
+                (target_user_id, granted_by, clean_role),
+            )
+            inserted = cur.fetchone()
+    except pg_errors.UniqueViolation as exc:
+        raise DuplicateValueError(f"User already holds the '{clean_role}' role.") from exc
+
+    return {
+        "user_id": inserted["user_id"],
+        "role_id": inserted["role_id"],
+        "role_name": clean_role,
+        "granted_by": inserted["granted_by"],
+        "granted_at": inserted["granted_at"],
+    }
+
+
+def revoke_role(
+    target_user_id: int,
+    role_name: str,
+    conn: psycopg.Connection[Any] | None = None,
+) -> None:
+    """Revoke a role from a user by deleting from user_roles (FR-05).
+
+    Enforces:
+      * The default 'player' role cannot be revoked.
+      * 'organizer' cannot be revoked while the user has unfinished tournaments.
+      * 'admin' cannot be revoked from the last active admin.
+    """
+    clean_role = (role_name or "").strip().lower()
+    if clean_role not in ("player", "organizer", "admin"):
+        raise UserError("Role must be one of: player, organizer, admin.")
+    if clean_role == "player":
+        raise BusinessRuleError("The default 'player' role cannot be revoked.")
+
+    db_conn = _resolve_conn(conn)
+    with db_conn.transaction(), db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT user_id, is_active FROM users WHERE user_id = %s FOR UPDATE",
+            (target_user_id,),
+        )
+        user = cur.fetchone()
+        if user is None:
+            raise NotFoundError(f"User {target_user_id} does not exist.")
+
+        if clean_role == "organizer":
+            cur.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM tournaments
+                WHERE organizer_id = %s
+                  AND status NOT IN ('finished', 'cancelled')
+                """,
+                (target_user_id,),
+            )
+            if cur.fetchone()["cnt"] > 0:
+                raise BusinessRuleError(
+                    "Cannot revoke 'organizer' role while the user has unfinished tournaments."
+                )
+
+        if clean_role == "admin" and user["is_active"]:
+            cur.execute(
+                """
+                SELECT u.user_id
+                FROM users u
+                JOIN user_roles ur ON ur.user_id = u.user_id
+                JOIN roles r ON r.role_id = ur.role_id
+                WHERE u.is_active = TRUE
+                  AND r.role_name = 'admin'
+                FOR UPDATE OF u
+                """
+            )
+            active_admins = cur.fetchall()
+            if len(active_admins) <= 1 and any(a["user_id"] == target_user_id for a in active_admins):
+                raise BusinessRuleError("Cannot revoke 'admin' role from the last active admin.")
+
+        cur.execute(
+            """
+            DELETE FROM user_roles ur
+            USING roles r
+            WHERE ur.role_id = r.role_id
+              AND ur.user_id = %s
+              AND r.role_name = %s
+            RETURNING ur.user_id
+            """,
+            (target_user_id, clean_role),
+        )
+        if cur.fetchone() is None:
+            raise NotFoundError(f"User {target_user_id} does not hold the '{clean_role}' role.")
+
+
+def reassign_tournament_organizer(
+    tournament_id: int,
+    new_organizer_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> dict[str, Any]:
+    """Reassign a tournament to another active user with the 'organizer' role (FR-05)."""
+    db_conn = _resolve_conn(conn)
+    with db_conn.transaction(), db_conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT tournament_id, name, organizer_id, status
+            FROM tournaments
+            WHERE tournament_id = %s
+            FOR UPDATE
+            """,
+            (tournament_id,),
+        )
+        tournament = cur.fetchone()
+        if tournament is None:
+            raise NotFoundError(f"Tournament {tournament_id} does not exist.")
+
+        cur.execute(
+            """
+            SELECT u.user_id, u.username, u.is_active
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE u.user_id = %s
+              AND r.role_name = 'organizer'
+            """,
+            (new_organizer_id,),
+        )
+        organizer = cur.fetchone()
+        if organizer is None or not organizer["is_active"]:
+            raise BusinessRuleError(
+                "New organizer must be an active user with the 'organizer' role."
+            )
+
+        cur.execute(
+            """
+            UPDATE tournaments
+            SET organizer_id = %s
+            WHERE tournament_id = %s
+            RETURNING tournament_id, name, organizer_id, status
+            """,
+            (new_organizer_id, tournament_id),
+        )
+        updated = cur.fetchone()
+
+    return {
+        "tournament_id": updated["tournament_id"],
+        "name": updated["name"],
+        "previous_organizer_id": tournament["organizer_id"],
+        "organizer_id": updated["organizer_id"],
+        "organizer_username": organizer["username"],
+        "status": updated["status"],
+    }
