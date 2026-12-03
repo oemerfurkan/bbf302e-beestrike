@@ -13,3 +13,6 @@ instance/
 .vscode/
 .idea/
 .DS_Store
+
+# Local files e.g. document.local.pdf
+*.local.*
