@@ -24,7 +24,7 @@ tournaments. Visitors can browse tournaments, brackets, rankings and statistics.
 2. Create the database and load the schema:
    ```
    createdb beestrike
-   psql -d beestrike -f db/schema.sql
+   psql -d beestrike -f db/table-initializations/schema.sql
    ```
 3. Copy `.env.example` to `.env` and set `DATABASE_URL` and `SECRET_KEY`.
 4. Load the sample data:
@@ -53,7 +53,9 @@ app/
     stats/             placements, rankings, statistics, history
   templates/           Jinja2 templates
 db/
-  schema.sql           all tables, constraints and indexes
+  table-initializations/
+    schema.sql         all tables, constraints and indexes (plus per-table SQL files)
+  crud-*.sql           standalone raw SQL CRUD & complex query demonstrations
   drop.sql             drops all tables (development only)
   seed.py              sample data generator
 docs/
