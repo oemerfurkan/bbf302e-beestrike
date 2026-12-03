@@ -1,4 +1,4 @@
-from app import get_db
+from app.db import get_db
 
 def create_tournament(
     game_id,
@@ -28,13 +28,15 @@ def create_tournament(
         )
     )
 
-    tournament_id = cur.fetchone()[0]
+    row = cur.fetchone()
+    tournament_id = row["tournament_id"]
 
     db.commit()
     cur.close()
 
     return tournament_id
-  
+
+
 def update_tournament(
     tournament_id,
     game_id,
@@ -73,8 +75,9 @@ def update_tournament(
     db.commit()
     cur.close()
 
-    return result[0] if result else None
-  
+    return result["tournament_id"] if result else None
+
+
 def cancel_tournament(tournament_id):
     db = get_db()
     cur = db.cursor()
@@ -94,7 +97,6 @@ def cancel_tournament(tournament_id):
     db.commit()
     cur.close()
 
-    return result[0] if result else None
-  
-  
+    return result["tournament_id"] if result else None
+
 
