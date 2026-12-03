@@ -9,11 +9,80 @@ Functions accept an optional ``conn`` argument so they can be called either
 inside a Flask request (defaulting to ``app.db.get_db()``) or from a
 standalone script / test.
 """
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, TypedDict
+
+import psycopg
 
 from app.db import get_db
 
 _CENT = Decimal("0.01")
+
+
+class RecordedPlacement(TypedDict):
+    team_id: int
+    place_from: int
+    place_to: int
+    eliminated_round: int | None
+    prize_amount: Decimal
+
+
+class TournamentPlacementRow(TypedDict):
+    tournament_id: int
+    team_id: int
+    team_name: str
+    team_tag: str
+    place_from: int
+    place_to: int
+    eliminated_round: int | None
+    prize_amount: Decimal
+    recorded_at: datetime
+
+
+class TournamentStatusHistoryRow(TypedDict):
+    history_id: int
+    tournament_id: int
+    old_status: str | None
+    new_status: str
+    changed_by: int
+    changed_by_username: str
+    changed_at: datetime
+    note: str | None
+
+
+class PlayerStatsRow(TypedDict):
+    user_id: int
+    username: str
+    gamertag: str | None
+    country_code: str | None
+    matches_played: int
+    wins: int
+    losses: int
+    win_rate: Decimal
+    tournaments_played: int
+    best_place: int | None
+    championships: int
+
+
+class PlayerTournamentHistoryRow(TypedDict):
+    tournament_id: int
+    tournament_name: str
+    tournament_status: str
+    start_date: date
+    end_date: date
+    game_id: int
+    game_name: str
+    team_id: int
+    team_name: str
+    team_tag: str
+    matches_played: int
+    wins: int
+    losses: int
+    place_from: int | None
+    place_to: int | None
+    eliminated_round: int | None
+    prize_amount: Decimal | None
 
 
 def _resolve_conn(conn):
@@ -109,8 +178,11 @@ def _calculate_placements(matches, prize_pool):
 
 
 def finish_tournament_and_record_placements(
-    tournament_id, changed_by, note=None, conn=None
-):
+    tournament_id: int,
+    changed_by: int,
+    note: str | None = None,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[RecordedPlacement]:
     """Mark an ongoing tournament as finished and record all placements & prizes.
 
     Runs atomically in a single transaction:
@@ -214,7 +286,10 @@ def finish_tournament_and_record_placements(
     return placement_rows
 
 
-def get_tournament_placements(tournament_id, conn=None):
+def get_tournament_placements(
+    tournament_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[TournamentPlacementRow]:
     """Return recorded final placements and prizes for a tournament (FR-29)."""
     db_conn = _resolve_conn(conn)
     with db_conn.cursor() as cur:
@@ -239,7 +314,10 @@ def get_tournament_placements(tournament_id, conn=None):
         return cur.fetchall()
 
 
-def get_tournament_status_history(tournament_id, conn=None):
+def get_tournament_status_history(
+    tournament_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[TournamentStatusHistoryRow]:
     """Return the chronological status timeline of a tournament (FR-30)."""
     db_conn = _resolve_conn(conn)
     with db_conn.cursor() as cur:
@@ -261,3 +339,148 @@ def get_tournament_status_history(tournament_id, conn=None):
             (tournament_id,),
         )
         return cur.fetchall()
+
+
+# ---------------------------------------------------------------------------
+# FR-33 (Q-11): Player statistics and tournament history (R)
+# ---------------------------------------------------------------------------
+
+
+def get_player_stats(
+    user_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> PlayerStatsRow | None:
+    """Return aggregate career statistics for a player (FR-33 / Q-11).
+
+    Only completed non-bye matches where the player was on the team's roster
+    at the match timestamp (between ``joined_at`` and ``left_at``) are counted.
+    Returns ``None`` if the user does not exist.
+    """
+    db_conn = _resolve_conn(conn)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            WITH player_matches AS (
+                SELECT DISTINCT
+                       m.match_id,
+                       m.tournament_id,
+                       tm.team_id,
+                       (m.winner_team_id = tm.team_id) AS is_win
+                FROM team_memberships tm
+                JOIN matches m
+                  ON tm.team_id IN (m.team1_id, m.team2_id)
+                 AND m.status = 'completed'
+                 AND COALESCE(m.completed_at, m.scheduled_at) >= tm.joined_at
+                 AND (
+                     tm.left_at IS NULL
+                     OR COALESCE(m.completed_at, m.scheduled_at) <= tm.left_at
+                 )
+                WHERE tm.user_id = %s
+            ),
+            player_tournaments AS (
+                SELECT DISTINCT tournament_id, team_id
+                FROM player_matches
+            ),
+            placement_summary AS (
+                SELECT MIN(p.place_from) AS best_place,
+                       COUNT(*) FILTER (WHERE p.place_from = 1) AS championships
+                FROM player_tournaments pt
+                JOIN placements p
+                  ON p.tournament_id = pt.tournament_id
+                 AND p.team_id = pt.team_id
+            )
+            SELECT u.user_id,
+                   u.username,
+                   pp.gamertag,
+                   pp.country_code,
+                   COUNT(pm.match_id) AS matches_played,
+                   COUNT(pm.match_id) FILTER (WHERE pm.is_win) AS wins,
+                   COUNT(pm.match_id) FILTER (WHERE NOT pm.is_win) AS losses,
+                   CASE
+                       WHEN COUNT(pm.match_id) = 0 THEN 0.00
+                       ELSE ROUND(
+                           100.0 * COUNT(pm.match_id) FILTER (WHERE pm.is_win)
+                           / COUNT(pm.match_id),
+                           2
+                       )
+                   END AS win_rate,
+                   COUNT(DISTINCT pm.tournament_id) AS tournaments_played,
+                   ps.best_place,
+                   COALESCE(ps.championships, 0) AS championships
+            FROM users u
+            LEFT JOIN player_profiles pp ON pp.user_id = u.user_id
+            LEFT JOIN player_matches pm ON TRUE
+            CROSS JOIN placement_summary ps
+            WHERE u.user_id = %s
+            GROUP BY u.user_id, u.username, pp.gamertag, pp.country_code,
+                     ps.best_place, ps.championships
+            """,
+            (user_id, user_id),
+        )
+        return cur.fetchone()
+
+
+def get_player_tournament_history(
+    user_id: int,
+    conn: psycopg.Connection[Any] | None = None,
+) -> list[PlayerTournamentHistoryRow]:
+    """Return a player's tournament history with match counts and final placements (FR-33 / Q-11).
+
+    Each row represents a tournament in which the player participated in at
+    least one completed non-bye match while on the team's roster.
+    """
+    db_conn = _resolve_conn(conn)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            WITH player_matches AS (
+                SELECT DISTINCT
+                       m.match_id,
+                       m.tournament_id,
+                       tm.team_id,
+                       (m.winner_team_id = tm.team_id) AS is_win
+                FROM team_memberships tm
+                JOIN matches m
+                  ON tm.team_id IN (m.team1_id, m.team2_id)
+                 AND m.status = 'completed'
+                 AND COALESCE(m.completed_at, m.scheduled_at) >= tm.joined_at
+                 AND (
+                     tm.left_at IS NULL
+                     OR COALESCE(m.completed_at, m.scheduled_at) <= tm.left_at
+                 )
+                WHERE tm.user_id = %s
+            )
+            SELECT tr.tournament_id,
+                   tr.name AS tournament_name,
+                   tr.status AS tournament_status,
+                   tr.start_date,
+                   tr.end_date,
+                   g.game_id,
+                   g.name AS game_name,
+                   t.team_id,
+                   t.name AS team_name,
+                   t.tag AS team_tag,
+                   COUNT(pm.match_id) AS matches_played,
+                   COUNT(pm.match_id) FILTER (WHERE pm.is_win) AS wins,
+                   COUNT(pm.match_id) FILTER (WHERE NOT pm.is_win) AS losses,
+                   p.place_from,
+                   p.place_to,
+                   p.eliminated_round,
+                   p.prize_amount
+            FROM player_matches pm
+            JOIN tournaments tr ON tr.tournament_id = pm.tournament_id
+            JOIN games g ON g.game_id = tr.game_id
+            JOIN teams t ON t.team_id = pm.team_id
+            LEFT JOIN placements p
+              ON p.tournament_id = pm.tournament_id
+             AND p.team_id = pm.team_id
+            GROUP BY tr.tournament_id, tr.name, tr.status, tr.start_date, tr.end_date,
+                     g.game_id, g.name, t.team_id, t.name, t.tag,
+                     p.place_from, p.place_to, p.eliminated_round, p.prize_amount
+            ORDER BY tr.start_date DESC, tr.tournament_id DESC
+            """,
+            (user_id,),
+        )
+        return cur.fetchall()
+
+
