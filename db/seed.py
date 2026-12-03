@@ -6,14 +6,20 @@ Tables are filled in foreign key order. Each member implements the generator
 for their own tables. Target sizes are small for the demo; full 1 000-user
 data is added in a later iteration.
 """
+import datetime
+import hashlib
 import math
 import os
 import random
+import secrets
+from decimal import ROUND_HALF_UP, Decimal
 
 import psycopg
 from dotenv import load_dotenv
 from faker import Faker
 from werkzeug.security import generate_password_hash
+
+_CENT = Decimal("0.01")
 
 load_dotenv()
 DATABASE_URL = os.environ.get(
@@ -50,7 +56,11 @@ def seed_users(cur):
     user_ids = []
     for username, email in accounts:
         cur.execute(
-            "INSERT INTO users (username, email, password_hash) VALUES (%s, %s, %s) RETURNING user_id",
+            """
+            INSERT INTO users (username, email, password_hash, created_at)
+            VALUES (%s, %s, %s, now() - INTERVAL '60 days')
+            RETURNING user_id
+            """,
             (username, email, pw),
         )
         user_ids.append(cur.fetchone()["user_id"])
@@ -62,27 +72,35 @@ def seed_users(cur):
     # admin: player + organizer + admin
     for role_id in (1, 2, 3):
         cur.execute(
-            "INSERT INTO user_roles (user_id, role_id, granted_by) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO user_roles (user_id, role_id, granted_by, granted_at)
+            VALUES (%s, %s, %s, now() - INTERVAL '60 days')
+            """,
             (admin_id, role_id, None if role_id == 1 else admin_id),
         )
 
     # organizer: player + organizer
     for role_id in (1, 2):
         cur.execute(
-            "INSERT INTO user_roles (user_id, role_id, granted_by) VALUES (%s, %s, %s)",
+            """
+            INSERT INTO user_roles (user_id, role_id, granted_by, granted_at)
+            VALUES (%s, %s, %s, now() - INTERVAL '60 days')
+            """,
             (org_id, role_id, None if role_id == 1 else admin_id),
         )
 
     # players: player role
     for pid in players:
         cur.execute(
-            "INSERT INTO user_roles (user_id, role_id, granted_by) VALUES (%s, 1, NULL)",
+            """
+            INSERT INTO user_roles (user_id, role_id, granted_by, granted_at)
+            VALUES (%s, 1, NULL, now() - INTERVAL '60 days')
+            """,
             (pid,),
         )
 
     # one open session per player
     for pid in players:
-        import hashlib, secrets
         tok = hashlib.sha256(secrets.token_bytes(32)).hexdigest()
         cur.execute(
             "INSERT INTO user_sessions (user_id, token_hash) VALUES (%s, %s)",
@@ -111,7 +129,11 @@ def seed_users(cur):
 def seed_teams(cur):
     """Insert games, teams, memberships and a few join requests."""
     cur.execute(
-        "INSERT INTO games (name, genre, team_size) VALUES (%s, %s, %s) RETURNING game_id",
+        """
+        INSERT INTO games (name, genre, team_size, created_at)
+        VALUES (%s, %s, %s, now() - INTERVAL '60 days')
+        RETURNING game_id
+        """,
         ("1v1 Duel", "Fighting", 1),
     )
     game_id = cur.fetchone()["game_id"]
@@ -138,12 +160,19 @@ def seed_teams(cur):
 
     for (name, tag), captain_id in zip(team_defs, player_ids):
         cur.execute(
-            "INSERT INTO teams (game_id, name, tag, captain_id) VALUES (%s, %s, %s, %s) RETURNING team_id",
+            """
+            INSERT INTO teams (game_id, name, tag, captain_id, created_at)
+            VALUES (%s, %s, %s, %s, now() - INTERVAL '30 days')
+            RETURNING team_id
+            """,
             (game_id, name, tag, captain_id),
         )
         team_id = cur.fetchone()["team_id"]
         cur.execute(
-            "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
+            """
+            INSERT INTO team_memberships (team_id, user_id, joined_at)
+            VALUES (%s, %s, now() - INTERVAL '30 days')
+            """,
             (team_id, captain_id),
         )
 
@@ -155,9 +184,12 @@ def seed_teams(cur):
 # ---------------------------------------------------------------------------
 
 def seed_tournaments(cur):
-    """Insert a finished tournament with status history and approved registrations."""
-    import datetime
+    """Insert an ongoing tournament with chronological status history and approved registrations.
 
+    The tournament stays 'ongoing' here so seed_matches can play out the bracket
+    and seed_results can transition it to 'finished' and record placements in
+    logical order.
+    """
     cur.execute(
         "SELECT u.user_id FROM users u JOIN user_roles ur ON ur.user_id = u.user_id WHERE ur.role_id = 2 LIMIT 1"
     )
@@ -169,8 +201,9 @@ def seed_tournaments(cur):
     today = datetime.date.today()
     cur.execute("""
         INSERT INTO tournaments
-            (game_id, organizer_id, name, description, status, start_date, end_date, max_teams, prize_pool)
-        VALUES (%s, %s, %s, %s, 'finished', %s, %s, 8, 1000.00)
+            (game_id, organizer_id, name, description, status,
+             start_date, end_date, max_teams, prize_pool, created_at)
+        VALUES (%s, %s, %s, %s, 'ongoing', %s, %s, 8, %s, now() - INTERVAL '20 days')
         RETURNING tournament_id
     """, (
         game_id, org_id,
@@ -178,30 +211,40 @@ def seed_tournaments(cur):
         "Demo tournament – BBF 302E Fall 2026",
         today - datetime.timedelta(days=14),
         today - datetime.timedelta(days=7),
+        Decimal("1000.00"),
     ))
     t_id = cur.fetchone()["tournament_id"]
 
-    # Status history (chain: draft → registration_open → registration_closed → ongoing → finished)
+    # Chronological status history up to 'ongoing' ('finished' is logged by seed_results)
     transitions = [
-        (None,                   "draft"),
-        ("draft",                "registration_open"),
-        ("registration_open",    "registration_closed"),
-        ("registration_closed",  "ongoing"),
-        ("ongoing",              "finished"),
+        (None,                  "draft",               20),
+        ("draft",               "registration_open",   18),
+        ("registration_open",   "registration_closed", 15),
+        ("registration_closed", "ongoing",             14),
     ]
-    for old_st, new_st in transitions:
+    for old_st, new_st, days_ago in transitions:
         cur.execute(
-            "INSERT INTO tournament_status_history (tournament_id, old_status, new_status, changed_by) VALUES (%s, %s, %s, %s)",
-            (t_id, old_st, new_st, org_id),
+            """
+            INSERT INTO tournament_status_history
+                (tournament_id, old_status, new_status, changed_by, changed_at)
+            VALUES (%s, %s, %s, %s, now() - (%s || ' days')::INTERVAL)
+            """,
+            (t_id, old_st, new_st, org_id, days_ago),
         )
 
-    # Register all 8 teams with seeds 1–8
+    # Register all 8 teams with seeds 1–8 during the registration_open window
     cur.execute("SELECT team_id FROM teams ORDER BY team_id LIMIT 8")
     team_ids = [r["team_id"] for r in cur.fetchall()]
     for seed, tid in enumerate(team_ids, 1):
         cur.execute("""
-            INSERT INTO registrations (tournament_id, team_id, status, seed, decided_by)
-            VALUES (%s, %s, 'approved', %s, %s)
+            INSERT INTO registrations
+                (tournament_id, team_id, status, seed, registered_at, decided_by, decided_at)
+            VALUES (
+                %s, %s, 'approved', %s,
+                now() - INTERVAL '17 days',
+                %s,
+                now() - INTERVAL '16 days'
+            )
         """, (t_id, tid, seed, org_id))
 
     print(f"  tournaments: 1, registrations: {len(team_ids)}")
@@ -226,13 +269,13 @@ def _advance_winner(cur, next_match_id, next_slot, winner_id):
 
 
 def seed_matches(cur):
-    """Generate a single-elimination bracket and play it out for the finished tournament."""
+    """Generate a single-elimination bracket and play it out for the ongoing tournament."""
     cur.execute(
-        "SELECT tournament_id FROM tournaments WHERE status = 'finished' LIMIT 1"
+        "SELECT tournament_id FROM tournaments WHERE status = 'ongoing' LIMIT 1"
     )
     row = cur.fetchone()
     if not row:
-        print("  no finished tournament – skipping matches")
+        print("  no ongoing tournament – skipping matches")
         return
     tournament_id = row["tournament_id"]
 
@@ -344,17 +387,20 @@ def seed_matches(cur):
             t1s = 1 if winner_id == match["team1_id"] else 0
             t2s = 1 - t1s  # exactly one wins (no draw)
 
-            days_ago = (rounds - r + 1) * 2
+            # Keep match timestamps inside [start_date (-14d), end_date (-7d)]
+            # and after team_memberships.joined_at (-30d).
+            days_ago = 8 + (rounds - r) * 2
             cur.execute("""
                 UPDATE matches
-                SET team1_score      = %s,
-                    team2_score      = %s,
-                    winner_team_id   = %s,
-                    status           = 'completed',
+                SET team1_score       = %s,
+                    team2_score       = %s,
+                    winner_team_id    = %s,
+                    status            = 'completed',
                     result_entered_by = %s,
-                    completed_at     = now() - (%s || ' days')::INTERVAL
+                    scheduled_at      = now() - (%s || ' days')::INTERVAL - INTERVAL '1 hour',
+                    completed_at      = now() - (%s || ' days')::INTERVAL
                 WHERE match_id = %s
-            """, (t1s, t2s, winner_id, org_id, days_ago, match_id))
+            """, (t1s, t2s, winner_id, org_id, days_ago, days_ago, match_id))
             total_matches += 1
 
             if match["next_match_id"]:
@@ -368,23 +414,29 @@ def seed_matches(cur):
 # ---------------------------------------------------------------------------
 
 def seed_results(cur):
-    """Insert placements for the finished tournament."""
+    """Finish the completed ongoing tournament, log status history, and insert exact Decimal placements."""
     cur.execute(
-        "SELECT tournament_id, prize_pool FROM tournaments WHERE status = 'finished' LIMIT 1"
+        """
+        SELECT tournament_id, organizer_id, prize_pool
+        FROM tournaments
+        WHERE status = 'ongoing'
+        LIMIT 1
+        """
     )
     t = cur.fetchone()
     if not t:
-        print("  no finished tournament – skipping placements")
+        print("  no ongoing tournament – skipping placements")
         return
 
     t_id = t["tournament_id"]
-    prize_pool = float(t["prize_pool"])
+    org_id = t["organizer_id"]
+    prize_pool = Decimal(t["prize_pool"])
 
     cur.execute("""
-        SELECT round_no, team1_id, team2_id, winner_team_id
+        SELECT round_no, team1_id, team2_id, winner_team_id, next_match_id
         FROM matches
         WHERE tournament_id = %s AND status = 'completed'
-        ORDER BY round_no DESC
+        ORDER BY round_no DESC, match_no ASC
     """, (t_id,))
     matches_list = cur.fetchall()
 
@@ -392,55 +444,81 @@ def seed_results(cur):
         print("  no completed matches – skipping placements")
         return
 
-    max_round = matches_list[0]["round_no"]
+    final_matches = [m for m in matches_list if m["next_match_id"] is None]
+    if len(final_matches) != 1 or final_matches[0]["winner_team_id"] is None:
+        print("  final match not completed – skipping placements")
+        return
 
-    # Group matches by round
-    by_round: dict = {}
+    champion_id = final_matches[0]["winner_team_id"]
+
+    losers_by_round: dict[int, list[int]] = {}
     for m in matches_list:
-        by_round.setdefault(m["round_no"], []).append(m)
+        loser = m["team2_id"] if m["winner_team_id"] == m["team1_id"] else m["team1_id"]
+        if loser is not None:
+            losers_by_round.setdefault(m["round_no"], []).append(loser)
 
-    inserted = 0
+    total_teams = 1 + sum(len(ids) for ids in losers_by_round.values())
 
-    for r in sorted(by_round.keys(), reverse=True):
-        teams_per_group = 2 ** (max_round - r)  # teams sharing the same place band
+    # FR-29 exact Decimal prize split (never float)
+    if total_teams == 2:
+        first_prize = (prize_pool * Decimal("0.70")).quantize(_CENT, rounding=ROUND_HALF_UP)
+        second_prize = prize_pool - first_prize
+        third_pool = Decimal("0.00")
+    else:
+        first_prize = (prize_pool * Decimal("0.50")).quantize(_CENT, rounding=ROUND_HALF_UP)
+        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_HALF_UP)
+        third_pool = prize_pool - first_prize - second_prize
 
-        if r == max_round:
-            # Final: 1st and 2nd place
-            final = by_round[r][0]
-            winner_id  = final["winner_team_id"]
-            runner_up  = final["team2_id"] if final["team1_id"] == winner_id else final["team1_id"]
+    # 1. Transition tournament to 'finished' and append status history
+    cur.execute(
+        "UPDATE tournaments SET status = 'finished' WHERE tournament_id = %s",
+        (t_id,),
+    )
+    cur.execute(
+        """
+        INSERT INTO tournament_status_history
+            (tournament_id, old_status, new_status, changed_by, changed_at, note)
+        VALUES (%s, 'ongoing', 'finished', %s, now() - INTERVAL '7 days', %s)
+        """,
+        (t_id, org_id, "Final match completed; placements recorded."),
+    )
 
-            cur.execute("""
-                INSERT INTO placements
-                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                VALUES (%s, %s, 1, 1, NULL, %s)
-            """, (t_id, winner_id, prize_pool * 0.50))
+    # 2. Insert frozen placements and prizes
+    placement_rows = [
+        (t_id, champion_id, 1, 1, None, first_prize),
+    ]
 
-            cur.execute("""
-                INSERT INTO placements
-                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                VALUES (%s, %s, 2, 2, %s, %s)
-            """, (t_id, runner_up, r, prize_pool * 0.30))
-            inserted += 2
+    next_place = 2
+    for r in sorted(losers_by_round.keys(), reverse=True):
+        losers = losers_by_round[r]
+        place_from = next_place
+        place_to = next_place + len(losers) - 1
+
+        if place_from == 2:
+            prize = second_prize
+        elif place_from == 3:
+            prize = (third_pool / Decimal(len(losers))).quantize(
+                _CENT, rounding=ROUND_HALF_UP
+            )
         else:
-            # Earlier rounds: losers share a place band
-            place_from = teams_per_group + 1
-            place_to   = teams_per_group * 2
-            # Prize only for place_from <= 3 (semi-final losers get 10% each)
-            prize = prize_pool * 0.10 if place_from <= 3 else 0.00
+            prize = Decimal("0.00")
 
-            for m in by_round[r]:
-                loser = m["team2_id"] if m["winner_team_id"] == m["team1_id"] else m["team1_id"]
-                if not loser:
-                    continue
-                cur.execute("""
-                    INSERT INTO placements
-                        (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                """, (t_id, loser, place_from, place_to, r, prize))
-                inserted += 1
+        for team_id in losers:
+            placement_rows.append((t_id, team_id, place_from, place_to, r, prize))
 
-    print(f"  placements: {inserted}")
+        next_place += len(losers)
+
+    cur.executemany(
+        """
+        INSERT INTO placements
+            (tournament_id, team_id, place_from, place_to,
+             eliminated_round, prize_amount, recorded_at)
+        VALUES (%s, %s, %s, %s, %s, %s, now() - INTERVAL '7 days')
+        """,
+        placement_rows,
+    )
+
+    print(f"  placements: {len(placement_rows)}")
 
 
 # ---------------------------------------------------------------------------
