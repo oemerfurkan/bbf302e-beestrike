@@ -3,3 +3,4 @@ Werkzeug>=3.0
 psycopg[binary]>=3.2
 python-dotenv>=1.0
 Faker>=25.0
+pytest>=9.0
