@@ -39,6 +39,7 @@ db/
   drop.sql             # Geliştirme ortamında tüm tabloları siler
   seed.py              # Faker ile deterministik (SEED=302) örnek veri üretici
 docs/                  # architecture.md + tek kaynak modül dokümanları (users/teams/tournaments/matches/stats.md) + er_diagram.png
+tests/                 # pytest test paketi (unit/, system/<modül>/, blueprints/<modül>/, conftest.py, factories.py)
 config.py / run.py     # .env tabanlı konfigürasyon ve giriş noktası
 ```
 
@@ -68,6 +69,10 @@ psql -d beestrike -f db/drop.sql
 
 # Uygulamayı çalıştırma
 flask --app run run --debug
+
+# Testleri çalıştırma (ayrı *test* veritabanı, ör. beestrike_test)
+pytest                 # tüm testler (unit + system + http)
+pytest tests/unit      # yalnızca veritabanısız birim ve mimari testler
 ```
 
 ## 5. Kritik Kurallar (Özet)

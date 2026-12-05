@@ -66,10 +66,15 @@ app/
   templates/                   # base.html (Tailwind CDN) ve Jinja2 şablonları
 db/
   table-initializations/       # schema.sql (15 tablo tek kaynak) + tablo bazlı dosyalar
-  sql/                         # Sıralı migration/kurulum SQL dosyaları (dbtool.py ile uyumlu)
   crud-*.sql                   # Ders kapsamındaki ham SQL CRUD & karmaşık sorgu demoları
   drop.sql                     # Geliştirme sıfırlama betiği
   seed.py                      # Faker ile deterministik (SEED=302) örnek veri üretici
+tests/
+  conftest.py                  # TEST_DATABASE_URL güvenlik kilidi, şema kurulumu, db_conn & clean_db
+  factories.py                 # Minimal ham SQL test verisi yardımcıları
+  unit/                        # Veritabanısız birim ve mimari (AST) testleri
+  system/<modül>/              # Transaction rollback izolasyonlu Sistem çekirdeği testleri
+  blueprints/<modül>/          # TRUNCATE izolasyonlu Flask HTTP & RBAC testleri
 docs/
   architecture.md              # Bu doküman
   users.md / teams.md / tournaments.md / matches.md / stats.md
@@ -144,3 +149,21 @@ Kendi modülünü bu mimariye taşımak isteyen ekip üyeleri şu adımları izl
 3. Hataları `app.system.core.errors` sınıflarına, tekrar eden varlık kontrollerini `app.system.core.guards` fonksiyonlarına bağla.
 4. `app/blueprints/<modül>/routes.py` dosyasını yalnızca girdi doğrulama, RBAC dekoratörleri, `app.system.<modül>` çağrıları ve `DomainError` eşlemesi yapacak şekilde sadeleştir; eski `queries.py` dosyasını kaldır.
 5. `app/system/<modül>/` altında `flask` veya `app.db` import'u kalmadığını ve fonksiyonların hem doğrudan `psycopg.Connection` ile hem de Flask `test_client` üzerinden çalıştığını doğrula.
+
+---
+
+## 7. Test Mimarisi (`tests/`)
+
+Testler `pytest` ile çalışır ve `app/` dizin yapısını birebir aynalar:
+
+- **`tests/unit/` (`@pytest.mark.unit`):** Veritabanı gerektirmez. `test_architecture.py` tüm `app/system/**/*.py` dosyalarının Flask'sız olduğunu (AST ile) ve şablonlarda SQL bulunmadığını otomatik doğrular.
+- **`tests/system/<modül>/` (`@pytest.mark.system`):** `db_conn` fixture'ı ile ayrı test veritabanında (`TEST_DATABASE_URL`, ör. `beestrike_test`) çalışır. Her test dış bir transaction açar ve bitişte `rollback()` yapar (içerideki `with conn.transaction():` çağrıları `SAVEPOINT` olarak çalışır).
+- **`tests/blueprints/<modül>/` (`@pytest.mark.http`):** `clean_db` + `client` fixture'ları ile gerçek Flask `commit()` / `close_db()` yaşam döngüsünü ve RBAC kurallarını test eder; her test öncesi ve sonrası `roles` korunarak diğer tablolar `TRUNCATE` edilir.
+- **Güvenlik Kilidi:** `tests/conftest.py`, hedef veritabanı adında `test` geçmiyorsa çalışmayı reddeder; oturum başında şemayı (`db/drop.sql` + `db/table-initializations/schema.sql`) otomatik yükler.
+
+```bash
+pytest                # Tüm testler (unit + system + http)
+pytest tests/unit     # Yalnızca veritabanısız birim ve mimari testler
+pytest -m system      # Yalnızca Sistem çekirdeği DB testleri
+pytest -m http        # Yalnızca Flask blueprint HTTP/RBAC testleri
+```
