@@ -21,3 +21,5 @@ instance/
 # Agents (ortak olmayabileceği için ignore edildi)
 AGENTS.md
 .agents/
+# test
+.pytest_cache/
