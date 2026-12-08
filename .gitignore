@@ -16,3 +16,7 @@ instance/
 
 # Local files e.g. document.local.pdf
 *.local.*
+*.local/
+
+# test
+.pytest_cache/
