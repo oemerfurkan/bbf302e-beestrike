@@ -21,23 +21,26 @@ tournaments. Visitors can browse tournaments, brackets, rankings and statistics.
    source .venv/bin/activate        # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-2. Create the database and load the schema:
+2. Create the database
    ```
    createdb beestrike
-   psql -d beestrike -f db/table-initializations/schema.sql
    ```
-3. Copy `.env.example` to `.env` and set `DATABASE_URL` and `SECRET_KEY`.
-4. Load the sample data:
+3. Copy `.env.example` to `.env` and set `DATABASE_URL`, `SECRET_KEY`, and `SQL_DIR` (`./db/sql`).
+4. Apply the SQL files:
+   ```bash
+   python dbtool.py apply
+   ```
+5. Load the sample data:
    ```
    python db/seed.py
    ```
-5. Start the app:
+6. Start the app:
    ```
    flask --app run run --debug
    ```
 
-To reset the database during development, run `psql -d beestrike -f db/drop.sql`
-and repeat steps 2 and 4.
+To reset the database during development, run `python dbtool.py reset` (which executes
+`db/sql/RESET.sql`) and repeat steps 4 and 5.
 
 ## Architecture
 
@@ -67,10 +70,10 @@ app/
     stats/             placements, rankings, statistics, history
   templates/           Jinja2 templates
 db/
+  sql/                 ordered table SQL files (00-.. to 14-..) and RESET.sql
   table-initializations/
-    schema.sql         all tables, constraints and indexes (plus per-table SQL files)
+    schema.sql         reference schema (all 15 tables, constraints and indexes)
   crud-*.sql           standalone raw SQL CRUD & complex query demonstrations
-  drop.sql             drops all tables (development only)
   seed.py              sample data generator
 tests/
   conftest.py          test DB safety guard, schema bootstrap, db_conn (rollback) & clean_db (TRUNCATE)
@@ -87,6 +90,7 @@ docs/
   stats.md             Stats module specification (BS/FR)
   er_diagram.png       ER diagram from Milestone 2
 config.py              configuration read from .env
+dbtool.py              CLI to apply ordered SQL files and reset the database
 pytest.ini             pytest configuration and test markers
 run.py                 entry point
 ```

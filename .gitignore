@@ -16,3 +16,10 @@ instance/
 
 # Local files e.g. document.local.pdf
 *.local.*
+*.local/
+
+# Agents (ortak olmayabileceği için ignore edildi)
+AGENTS.md
+.agents/
+# test
+.pytest_cache/
