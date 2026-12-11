@@ -1,8 +1,8 @@
 -- ============================================================================
 -- CRUD Operations & Complex Queries - Ömer Furkan Yürük (150220314)
 -- Responsible Tables: users, roles, user_roles, user_sessions, player_profiles
--- Requirements: FR-01 to FR-07, NFR-01 to NFR-03 (Parameterized Python versions
---               in app/blueprints/users/queries.py)
+-- Requirements: docs/users.md (BS-001 to BS-019, FR-001 to FR-017)
+--               Parameterized Python versions in app/system/users/
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -257,14 +257,24 @@ SET ended_at = now(),
 WHERE ended_at IS NULL
   AND last_seen_at < now() - INTERVAL '30 minutes';
 
--- FR-06: Change a user's password hash
+-- FR-009 / BS-013: Change a user's password hash and close all open sessions
+-- (In the application, both statements run atomically in one transaction;
+-- see app/system/users/auth.py.)
 UPDATE users
 SET password_hash = 'scrypt:32768:8:1$new_salt$new_hash_placeholder'
 WHERE LOWER(username) = 'player_demo';
 
+UPDATE user_sessions s
+SET ended_at = GREATEST(now(), s.created_at),
+    end_reason = 'password_changed'
+FROM users u
+WHERE s.user_id = u.user_id
+  AND LOWER(u.username) = 'player_demo'
+  AND s.ended_at IS NULL;
+
 -- FR-04: Deactivate a user account and close all open sessions
 -- (In the application, unfinished-tournament, last-admin, and captaincy/team
--- disband rules run in the same transaction; see app/blueprints/users/queries.py.)
+-- disband rules run in the same transaction; see app/system/users/admin.py.)
 UPDATE users
 SET is_active = FALSE,
     deactivated_at = now()
