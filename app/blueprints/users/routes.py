@@ -61,6 +61,18 @@ def get_current_user() -> dict[str, Any] | None:
     return g.current_user
 
 
+def guest_only(fn):
+    """Allow access only to guests (unauthenticated callers) (FR-006, FR-007)."""
+
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if get_current_user() is not None:
+            return jsonify({"error": "already authenticated"}), 403
+        return fn(*args, **kwargs)
+
+    return wrapper
+
+
 def login_required(fn):
     """Require a valid, non-expired login session (FR-001)."""
 
@@ -113,6 +125,7 @@ def _error_response(exc: DomainError):
 
 
 @bp.route("/auth/register", methods=["POST"])
+@guest_only
 def register():
     data = request.get_json(silent=True) or {}
     try:
@@ -129,6 +142,7 @@ def register():
 
 
 @bp.route("/auth/login", methods=["POST"])
+@guest_only
 def login():
     data = request.get_json(silent=True) or {}
     try:
@@ -153,6 +167,7 @@ def login():
 
 
 @bp.route("/auth/logout", methods=["POST"])
+@login_required
 def logout():
     token = _extract_session_token()
     closed = users_system.logout_session(get_db(), token) if token else False
@@ -255,10 +270,20 @@ def list_own_sessions():
 @login_required
 def close_own_session(session_id: int):
     user = get_current_user()
-    closed = users_system.close_user_session(get_db(), user["user_id"], session_id)
+    timeout = current_app.config.get(
+        "SESSION_TIMEOUT_MINUTES", users_system.DEFAULT_SESSION_TIMEOUT_MINUTES
+    )
+    closed = users_system.close_user_session(
+        get_db(), user["user_id"], session_id, timeout_minutes=timeout
+    )
     if not closed:
         return jsonify({"error": "active session not found"}), 404
-    return jsonify({"ok": True, "session_id": session_id}), 200
+
+    resp = make_response(jsonify({"ok": True, "session_id": session_id}), 200)
+    if session_id == user["session_id"]:
+        g.current_user = None
+        resp.delete_cookie(SESSION_COOKIE_NAME)
+    return resp
 
 
 # ---------------------------------------------------------------------------

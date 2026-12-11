@@ -108,3 +108,66 @@ def test_admin_guards_roles_and_deactivation(db_conn):
     reactivated = users_system.activate_user(db_conn, captain["user_id"])
     assert reactivated["is_active"] is True
     assert reactivated["deactivated_at"] is None
+
+
+@pytest.mark.system
+def test_deactivate_solo_captain_rejects_incoming_and_outgoing_join_requests(db_conn):
+    """FR-015 & teams.md FR-014: reject pending join_requests on solo team disband and for user."""
+    solo_captain = create_user(db_conn, roles=("player",))
+    applicant = create_user(db_conn, roles=("player",))
+    other_captain = create_user(db_conn, roles=("player",))
+
+    game1 = create_game(db_conn, name="Valorant", team_size=5)
+    game2 = create_game(db_conn, name="League", team_size=5)
+    solo_team = create_team(db_conn, game_id=game1, captain_id=solo_captain["user_id"])
+    other_team = create_team(db_conn, game_id=game2, captain_id=other_captain["user_id"])
+
+    with db_conn.cursor() as cur:
+        # Incoming pending request to solo_captain's team
+        cur.execute(
+            "INSERT INTO join_requests (team_id, user_id, message) VALUES (%s, %s, 'let me in') RETURNING request_id",
+            (solo_team, applicant["user_id"]),
+        )
+        incoming_req_id = cur.fetchone()["request_id"]
+        # Outgoing pending request submitted by solo_captain to another team
+        cur.execute(
+            "INSERT INTO join_requests (team_id, user_id, message) VALUES (%s, %s, 'want to join') RETURNING request_id",
+            (other_team, solo_captain["user_id"]),
+        )
+        outgoing_req_id = cur.fetchone()["request_id"]
+
+    summary = users_system.deactivate_user(db_conn, solo_captain["user_id"])
+    assert summary["teams_disbanded"] == [solo_team]
+    assert summary["join_requests_rejected"] == 2
+
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT request_id, status, decided_at FROM join_requests WHERE request_id IN (%s, %s)",
+            (incoming_req_id, outgoing_req_id),
+        )
+        rows = {row["request_id"]: row for row in cur.fetchall()}
+
+    assert rows[incoming_req_id]["status"] == "rejected"
+    assert rows[incoming_req_id]["decided_at"] is not None
+    assert rows[outgoing_req_id]["status"] == "rejected"
+    assert rows[outgoing_req_id]["decided_at"] is not None
+
+
+@pytest.mark.system
+def test_reassign_tournament_organizer_rejects_finished_and_cancelled(db_conn):
+    """FR-017: finished and cancelled tournaments are frozen and cannot be reassigned."""
+    org1 = create_user(db_conn, roles=("player", "organizer"))
+    org2 = create_user(db_conn, roles=("player", "organizer"))
+    game_id = create_game(db_conn, name="Dota2", team_size=5)
+
+    finished_tr = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org1["user_id"], status="finished"
+    )
+    cancelled_tr = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org1["user_id"], status="cancelled"
+    )
+
+    with pytest.raises(BusinessRuleError, match="finished or cancelled"):
+        users_system.reassign_tournament_organizer(db_conn, finished_tr, org2["user_id"])
+    with pytest.raises(BusinessRuleError, match="finished or cancelled"):
+        users_system.reassign_tournament_organizer(db_conn, cancelled_tr, org2["user_id"])

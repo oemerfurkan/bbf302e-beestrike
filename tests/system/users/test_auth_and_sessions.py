@@ -172,6 +172,34 @@ def test_session_expiry_and_own_session_closing(db_conn):
         )
         is False
     )
+
+    # FR-005: open-but-expired session cannot be closed as 'logout'; must be marked 'expired'
+    stale2 = users_system.login_user(db_conn, "sess_user", "Password123!")
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE user_sessions
+            SET created_at = now() - INTERVAL '45 minutes',
+                last_seen_at = now() - INTERVAL '40 minutes'
+            WHERE session_id = %s
+            """,
+            (stale2["session"]["session_id"],),
+        )
+    assert (
+        users_system.close_user_session(
+            db_conn, user["user_id"], stale2["session"]["session_id"]
+        )
+        is False
+    )
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT ended_at, end_reason FROM user_sessions WHERE session_id = %s",
+            (stale2["session"]["session_id"],),
+        )
+        row = cur.fetchone()
+        assert row["ended_at"] is not None
+        assert row["end_reason"] == "expired"
+
     assert (
         users_system.close_user_session(
             db_conn, user["user_id"], active["session"]["session_id"]
