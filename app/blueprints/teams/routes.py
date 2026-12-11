@@ -394,7 +394,7 @@ def get_team_detail(team_id: int):
 
 
 # ---------------------------------------------------------------------------
-# FR-14, Q-05: Join requests (submit, captain queue with can_accept, decide)
+# FR-011, FR-012, FR-013, Q-05: Join requests (submit, captain queue, decide)
 # ---------------------------------------------------------------------------
 
 
@@ -403,19 +403,102 @@ def get_team_detail(team_id: int):
 def send_join_request(team_id: int):
     user = get_current_user()
     data = request.get_json(silent=True) or {}
-    message = (data.get("message") or "").strip() or None
+    message, err = _parse_string_field(data, "message", required=False, min_len=1, max_len=300)
+    if err:
+        return jsonify({"error": err}), 400
 
+    conn = db.get_db()
     try:
-        row = db.query_one(
-            """
-            INSERT INTO join_requests (team_id, user_id, message)
-            VALUES (%s, %s, %s)
-            RETURNING request_id, team_id, user_id, message, status, created_at
-            """,
-            (team_id, user["user_id"], message),
-        )
-    except psycopg.Error as exc:
-        return jsonify({"error": str(exc.diag.message_primary or exc)}), 409
+        with conn.transaction():
+            with conn.cursor() as cur:
+                # Lock team first, then user (consistent lock ordering with decide_join_request)
+                cur.execute(
+                    """
+                    SELECT t.team_id, t.game_id, t.status, g.team_size
+                    FROM teams t
+                    JOIN games g ON t.game_id = g.game_id
+                    WHERE t.team_id = %s
+                    FOR UPDATE OF t
+                    """,
+                    (team_id,),
+                )
+                team = cur.fetchone()
+                if team is None:
+                    return jsonify({"error": "team not found"}), 404
+                if team["status"] != "active":
+                    return jsonify({"error": "cannot send join request to a disbanded team"}), 409
+
+                cur.execute(
+                    "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
+                    (user["user_id"],),
+                )
+                user_row = cur.fetchone()
+                if user_row is None or not user_row["is_active"]:
+                    return jsonify({"error": "account is inactive"}), 403
+
+                # FR-011 #1: Team roster must not be full
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
+                    (team_id,),
+                )
+                if cur.fetchone()["cnt"] >= team["team_size"]:
+                    return jsonify({"error": "team roster is already full"}), 409
+
+                # FR-011 #2: Requester must not already be an active member of this team
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM team_memberships
+                    WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                    LIMIT 1
+                    """,
+                    (team_id, user["user_id"]),
+                )
+                if cur.fetchone() is not None:
+                    return jsonify({"error": "you are already an active member of this team"}), 409
+
+                # FR-011 #3 (BS-009): Requester must not be on another active team in this game
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM team_memberships tm
+                    JOIN teams t2 ON tm.team_id = t2.team_id
+                    WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
+                    LIMIT 1
+                    """,
+                    (user["user_id"], team["game_id"]),
+                )
+                if cur.fetchone() is not None:
+                    return jsonify(
+                        {"error": "player already belongs to an active team in this game"}
+                    ), 409
+
+                # FR-011 #4 (BS-013): At most one join request per player per team ever
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM join_requests
+                    WHERE team_id = %s AND user_id = %s
+                    LIMIT 1
+                    """,
+                    (team_id, user["user_id"]),
+                )
+                if cur.fetchone() is not None:
+                    return jsonify(
+                        {"error": "you have already sent a join request to this team"}
+                    ), 409
+
+                cur.execute(
+                    """
+                    INSERT INTO join_requests (team_id, user_id, message)
+                    VALUES (%s, %s, %s)
+                    RETURNING request_id, team_id, user_id, message, status, created_at
+                    """,
+                    (team_id, user["user_id"], message),
+                )
+                row = cur.fetchone()
+    except psycopg.errors.UniqueViolation:
+        return jsonify({"error": "a join request to this team already exists"}), 409
 
     return jsonify({"join_request": dict(row)}), 201
 
@@ -426,20 +509,31 @@ def list_team_join_requests(team_id: int):
     user = get_current_user()
     conn = db.get_db()
     with conn.cursor() as cur:
-        if not _is_team_captain(cur, team_id, user["user_id"]):
+        cur.execute(
+            "SELECT team_id, captain_id, status FROM teams WHERE team_id = %s",
+            (team_id,),
+        )
+        team = cur.fetchone()
+        if team is None:
+            return jsonify({"error": "team not found"}), 404
+        if team["captain_id"] != user["user_id"]:
             return jsonify({"error": "only the active team captain can view join requests"}), 403
+        if team["status"] != "active":
+            return jsonify({"error": "team is not active"}), 409
 
-        # Complex Query Q-05: Pending join requests with live acceptability flag
+        # Complex Query Q-05: Pending join requests with live acceptability flag (FR-012)
         cur.execute(
             """
             SELECT
                 jr.request_id,
                 jr.user_id AS requester_id,
+                u.username AS requester_username,
                 pp.gamertag AS requester_gamertag,
                 jr.message,
                 jr.created_at,
                 (
-                    (SELECT COUNT(*) FROM team_memberships tm WHERE tm.team_id = t.team_id AND tm.left_at IS NULL) < g.team_size
+                    u.is_active
+                    AND (SELECT COUNT(*) FROM team_memberships tm WHERE tm.team_id = t.team_id AND tm.left_at IS NULL) < g.team_size
                     AND NOT EXISTS (
                         SELECT 1
                         FROM team_memberships tm2
@@ -452,6 +546,7 @@ def list_team_join_requests(team_id: int):
             FROM join_requests jr
             JOIN teams t ON jr.team_id = t.team_id
             JOIN games g ON t.game_id = g.game_id
+            JOIN users u ON jr.user_id = u.user_id
             LEFT JOIN player_profiles pp ON jr.user_id = pp.user_id
             WHERE t.team_id = %s
               AND jr.status = 'pending'
@@ -469,7 +564,10 @@ def list_team_join_requests(team_id: int):
 def decide_join_request(request_id: int):
     user = get_current_user()
     data = request.get_json(silent=True) or {}
-    decision = (data.get("decision") or "").strip().lower()
+    decision, err = _parse_string_field(data, "decision", required=True)
+    if err or decision is None:
+        return jsonify({"error": "decision must be 'accepted' or 'rejected'"}), 400
+    decision = decision.lower()
     if decision not in ("accepted", "rejected"):
         return jsonify({"error": "decision must be 'accepted' or 'rejected'"}), 400
 
@@ -478,7 +576,15 @@ def decide_join_request(request_id: int):
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT jr.request_id, jr.team_id, jr.user_id, jr.status, t.captain_id, t.game_id, g.team_size
+                SELECT
+                    jr.request_id,
+                    jr.team_id,
+                    jr.user_id,
+                    jr.status,
+                    t.captain_id,
+                    t.game_id,
+                    t.status AS team_status,
+                    g.team_size
                 FROM join_requests jr
                 JOIN teams t ON jr.team_id = t.team_id
                 JOIN games g ON t.game_id = g.game_id
@@ -492,43 +598,135 @@ def decide_join_request(request_id: int):
                 return jsonify({"error": "join request not found"}), 404
             if req_row["captain_id"] != user["user_id"]:
                 return jsonify({"error": "forbidden"}), 403
+            if req_row["team_status"] != "active":
+                return jsonify({"error": "team is not active"}), 409
             if req_row["status"] != "pending":
                 return jsonify({"error": "join request already decided"}), 409
 
-            if decision == "accepted":
-                cur.execute(
-                    "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
-                    (req_row["team_id"],),
-                )
-                if cur.fetchone()["cnt"] >= req_row["team_size"]:
-                    return jsonify({"error": "team roster is already full"}), 409
-
+            if decision == "rejected":
                 cur.execute(
                     """
-                    SELECT 1 FROM team_memberships tm
-                    JOIN teams t2 ON tm.team_id = t2.team_id
-                    WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
+                    UPDATE join_requests
+                    SET status = 'rejected', decided_by = %s, decided_at = now()
+                    WHERE request_id = %s
+                    RETURNING request_id, status, decided_by, decided_at
                     """,
-                    (req_row["user_id"], req_row["game_id"]),
+                    (user["user_id"], request_id),
                 )
-                if cur.fetchone():
-                    return jsonify({"error": "player is already on an active team for this game"}), 409
+                updated = cur.fetchone()
+                return jsonify({"join_request": dict(updated)}), 200
 
+            # BS-014: Lock applicant user row to prevent cross-team concurrent acceptance races
+            cur.execute(
+                "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
+                (req_row["user_id"],),
+            )
+            applicant = cur.fetchone()
+            if applicant is None or not applicant["is_active"]:
                 cur.execute(
-                    "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
-                    (req_row["team_id"], req_row["user_id"]),
+                    """
+                    UPDATE join_requests
+                    SET status = 'rejected', decided_at = now()
+                    WHERE request_id = %s
+                    RETURNING request_id, status, decided_by, decided_at
+                    """,
+                    (request_id,),
+                )
+                auto_rejected = cur.fetchone()
+                return (
+                    jsonify(
+                        {
+                            "error": "requester account is inactive; request automatically rejected",
+                            "join_request": dict(auto_rejected),
+                        }
+                    ),
+                    409,
                 )
 
+            # FR-013 Accept #1: Already an active member of this team -> mark accepted without duplicating membership
+            cur.execute(
+                """
+                SELECT 1
+                FROM team_memberships
+                WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                LIMIT 1
+                """,
+                (req_row["team_id"], req_row["user_id"]),
+            )
+            if cur.fetchone() is not None:
+                cur.execute(
+                    """
+                    UPDATE join_requests
+                    SET status = 'accepted', decided_by = %s, decided_at = now()
+                    WHERE request_id = %s
+                    RETURNING request_id, status, decided_by, decided_at
+                    """,
+                    (user["user_id"], request_id),
+                )
+                updated = cur.fetchone()
+                return jsonify({"join_request": dict(updated)}), 200
+
+            # FR-013 Accept #2: On another active team in same game -> auto-reject this request
+            cur.execute(
+                """
+                SELECT 1
+                FROM team_memberships tm
+                JOIN teams t2 ON tm.team_id = t2.team_id
+                WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
+                LIMIT 1
+                """,
+                (req_row["user_id"], req_row["game_id"]),
+            )
+            if cur.fetchone() is not None:
+                cur.execute(
+                    """
+                    UPDATE join_requests
+                    SET status = 'rejected', decided_at = now()
+                    WHERE request_id = %s
+                    RETURNING request_id, status, decided_by, decided_at
+                    """,
+                    (request_id,),
+                )
+                auto_rejected = cur.fetchone()
+                return (
+                    jsonify(
+                        {
+                            "error": "player is already on an active team for this game; request automatically rejected",
+                            "join_request": dict(auto_rejected),
+                        }
+                    ),
+                    409,
+                )
+
+            # FR-013 Accept #3: Roster full -> keep request pending
+            cur.execute(
+                "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
+                (req_row["team_id"],),
+            )
+            if cur.fetchone()["cnt"] >= req_row["team_size"]:
+                return jsonify({"error": "team roster is already full"}), 409
+
+            # FR-013 Accept #4: Add membership, mark accepted, auto-reject other pending requests in same game
+            cur.execute(
+                "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
+                (req_row["team_id"], req_row["user_id"]),
+            )
             cur.execute(
                 """
                 UPDATE join_requests
-                SET status = %s, decided_by = %s, decided_at = now()
+                SET status = 'accepted', decided_by = %s, decided_at = now()
                 WHERE request_id = %s
                 RETURNING request_id, status, decided_by, decided_at
                 """,
-                (decision, user["user_id"], request_id),
+                (user["user_id"], request_id),
             )
             updated = cur.fetchone()
+            _reject_other_pending_join_requests_in_game(
+                cur,
+                req_row["user_id"],
+                req_row["game_id"],
+                exclude_request_id=request_id,
+            )
 
     return jsonify({"join_request": dict(updated)}), 200
 
