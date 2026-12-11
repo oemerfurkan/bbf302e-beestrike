@@ -203,3 +203,144 @@ def get_team_detail(team_id: int):
         (team_id,),
     )
     return jsonify({"team": dict(team), "roster": [dict(r) for r in roster]}), 200
+
+
+
+# ---------------------------------------------------------------------------
+# FR-14, Q-05: Join requests (submit, captain queue with can_accept, decide)
+# ---------------------------------------------------------------------------
+
+
+@bp.route("/<int:team_id>/join-requests", methods=["POST"])
+@login_required
+def send_join_request(team_id: int):
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
+    message = (data.get("message") or "").strip() or None
+
+    try:
+        row = db.query_one(
+            """
+            INSERT INTO join_requests (team_id, user_id, message)
+            VALUES (%s, %s, %s)
+            RETURNING request_id, team_id, user_id, message, status, created_at
+            """,
+            (team_id, user["user_id"], message),
+        )
+    except psycopg.Error as exc:
+        return jsonify({"error": str(exc.diag.message_primary or exc)}), 409
+
+    return jsonify({"join_request": dict(row)}), 201
+
+
+@bp.route("/<int:team_id>/join-requests", methods=["GET"])
+@login_required
+def list_team_join_requests(team_id: int):
+    user = get_current_user()
+    conn = db.get_db()
+    with conn.cursor() as cur:
+        if not _is_team_captain(cur, team_id, user["user_id"]):
+            return jsonify({"error": "only the active team captain can view join requests"}), 403
+
+        # Complex Query Q-05: Pending join requests with live acceptability flag
+        cur.execute(
+            """
+            SELECT
+                jr.request_id,
+                jr.user_id AS requester_id,
+                pp.gamertag AS requester_gamertag,
+                jr.message,
+                jr.created_at,
+                (
+                    (SELECT COUNT(*) FROM team_memberships tm WHERE tm.team_id = t.team_id AND tm.left_at IS NULL) < g.team_size
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM team_memberships tm2
+                        JOIN teams t2 ON tm2.team_id = t2.team_id
+                        WHERE tm2.user_id = jr.user_id
+                          AND tm2.left_at IS NULL
+                          AND t2.game_id = t.game_id
+                    )
+                ) AS can_accept
+            FROM join_requests jr
+            JOIN teams t ON jr.team_id = t.team_id
+            JOIN games g ON t.game_id = g.game_id
+            LEFT JOIN player_profiles pp ON jr.user_id = pp.user_id
+            WHERE t.team_id = %s
+              AND jr.status = 'pending'
+            ORDER BY jr.created_at ASC
+            """,
+            (team_id,),
+        )
+        rows = cur.fetchall()
+
+    return jsonify({"join_requests": [dict(r) for r in rows]}), 200
+
+
+@bp.route("/join-requests/<int:request_id>/decide", methods=["POST"])
+@login_required
+def decide_join_request(request_id: int):
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
+    decision = (data.get("decision") or "").strip().lower()
+    if decision not in ("accepted", "rejected"):
+        return jsonify({"error": "decision must be 'accepted' or 'rejected'"}), 400
+
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT jr.request_id, jr.team_id, jr.user_id, jr.status, t.captain_id, t.game_id, g.team_size
+                FROM join_requests jr
+                JOIN teams t ON jr.team_id = t.team_id
+                JOIN games g ON t.game_id = g.game_id
+                WHERE jr.request_id = %s
+                FOR UPDATE OF jr, t
+                """,
+                (request_id,),
+            )
+            req_row = cur.fetchone()
+            if req_row is None:
+                return jsonify({"error": "join request not found"}), 404
+            if req_row["captain_id"] != user["user_id"]:
+                return jsonify({"error": "forbidden"}), 403
+            if req_row["status"] != "pending":
+                return jsonify({"error": "join request already decided"}), 409
+
+            if decision == "accepted":
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
+                    (req_row["team_id"],),
+                )
+                if cur.fetchone()["cnt"] >= req_row["team_size"]:
+                    return jsonify({"error": "team roster is already full"}), 409
+
+                cur.execute(
+                    """
+                    SELECT 1 FROM team_memberships tm
+                    JOIN teams t2 ON tm.team_id = t2.team_id
+                    WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
+                    """,
+                    (req_row["user_id"], req_row["game_id"]),
+                )
+                if cur.fetchone():
+                    return jsonify({"error": "player is already on an active team for this game"}), 409
+
+                cur.execute(
+                    "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
+                    (req_row["team_id"], req_row["user_id"]),
+                )
+
+            cur.execute(
+                """
+                UPDATE join_requests
+                SET status = %s, decided_by = %s, decided_at = now()
+                WHERE request_id = %s
+                RETURNING request_id, status, decided_by, decided_at
+                """,
+                (decision, user["user_id"], request_id),
+            )
+            updated = cur.fetchone()
+
+    return jsonify({"join_request": dict(updated)}), 200
