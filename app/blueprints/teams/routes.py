@@ -119,14 +119,6 @@ def _reject_other_pending_join_requests_in_game(
     )
 
 
-def _is_team_captain(cur, team_id: int, user_id: int) -> bool:
-    cur.execute(
-        "SELECT 1 FROM teams WHERE team_id = %s AND captain_id = %s AND status = 'active'",
-        (team_id, user_id),
-    )
-    return cur.fetchone() is not None
-
-
 # ---------------------------------------------------------------------------
 # FR-001, FR-002 (BS-001): Game catalog (list & admin create)
 # ---------------------------------------------------------------------------
@@ -732,7 +724,7 @@ def decide_join_request(request_id: int):
 
 
 # ---------------------------------------------------------------------------
-# FR-11, FR-12, FR-13: Remove member, transfer captaincy, disband team
+# FR-008, FR-009, FR-010: Remove member, transfer captaincy, disband team
 # ---------------------------------------------------------------------------
 
 
@@ -740,19 +732,38 @@ def decide_join_request(request_id: int):
 @login_required
 def remove_member(team_id: int, member_user_id: int):
     user = get_current_user()
-    if member_user_id == user["user_id"]:
-        return jsonify({"error": "captain cannot remove self; transfer captaincy or disband"}), 400
-
     conn = db.get_db()
     with conn.transaction():
         with conn.cursor() as cur:
-            if not _is_team_captain(cur, team_id, user["user_id"]):
-                return jsonify({"error": "forbidden"}), 403
+            _, err_resp = _lock_team_for_captain(cur, team_id, user["user_id"])
+            if err_resp is not None:
+                return err_resp
+
+            # FR-008 Constraint 1: Captain cannot remove self
+            if member_user_id == user["user_id"]:
+                return (
+                    jsonify(
+                        {"error": "captain cannot remove self; transfer captaincy or disband"}
+                    ),
+                    400,
+                )
+
+            # FR-008 Constraint 2: Block removal during active tournament registrations
+            if _has_active_tournament_registration(cur, team_id):
+                return (
+                    jsonify(
+                        {
+                            "error": "cannot remove a member while the team has a pending or approved registration in an active tournament"
+                        }
+                    ),
+                    409,
+                )
 
             cur.execute(
                 """
                 UPDATE team_memberships
-                SET left_at = now(), leave_reason = 'removed'
+                SET left_at = GREATEST(clock_timestamp(), joined_at + interval '1 microsecond'),
+                    leave_reason = 'removed'
                 WHERE team_id = %s AND user_id = %s AND left_at IS NULL
                 RETURNING membership_id, team_id, user_id, left_at, leave_reason
                 """,
@@ -771,21 +782,36 @@ def transfer_captain(team_id: int):
     user = get_current_user()
     data = request.get_json(silent=True) or {}
     new_captain_id = data.get("captain_id")
-    if not isinstance(new_captain_id, int):
-        return jsonify({"error": "captain_id (int) is required"}), 400
+    if not _is_strict_int(new_captain_id) or new_captain_id <= 0:
+        return jsonify({"error": "captain_id (positive int) is required"}), 400
 
     conn = db.get_db()
     with conn.transaction():
         with conn.cursor() as cur:
-            if not _is_team_captain(cur, team_id, user["user_id"]):
-                return jsonify({"error": "forbidden"}), 403
+            _, err_resp = _lock_team_for_captain(cur, team_id, user["user_id"])
+            if err_resp is not None:
+                return err_resp
 
+            # FR-009: Captain cannot transfer captaincy to self
+            if new_captain_id == user["user_id"]:
+                return jsonify({"error": "cannot transfer captaincy to yourself"}), 400
+
+            # FR-009 & BS-008: New captain must be an active member with an active account
             cur.execute(
-                "SELECT 1 FROM team_memberships WHERE team_id = %s AND user_id = %s AND left_at IS NULL",
+                """
+                SELECT u.is_active
+                FROM team_memberships tm
+                JOIN users u ON u.user_id = tm.user_id
+                WHERE tm.team_id = %s AND tm.user_id = %s AND tm.left_at IS NULL
+                FOR UPDATE OF tm, u
+                """,
                 (team_id, new_captain_id),
             )
-            if cur.fetchone() is None:
+            target = cur.fetchone()
+            if target is None:
                 return jsonify({"error": "new captain must be an active team member"}), 409
+            if not target["is_active"]:
+                return jsonify({"error": "new captain must be an active user"}), 409
 
             cur.execute(
                 """
@@ -808,8 +834,20 @@ def disband_team(team_id: int):
     conn = db.get_db()
     with conn.transaction():
         with conn.cursor() as cur:
-            if not _is_team_captain(cur, team_id, user["user_id"]):
-                return jsonify({"error": "forbidden"}), 403
+            _, err_resp = _lock_team_for_captain(cur, team_id, user["user_id"])
+            if err_resp is not None:
+                return err_resp
+
+            # FR-010 Precondition: No pending/approved registrations in unfinished, non-cancelled tournaments
+            if _has_active_tournament_registration(cur, team_id):
+                return (
+                    jsonify(
+                        {
+                            "error": "cannot disband a team with a pending or approved registration in an active tournament"
+                        }
+                    ),
+                    409,
+                )
 
             cur.execute(
                 """
@@ -822,11 +860,23 @@ def disband_team(team_id: int):
             )
             team = cur.fetchone()
 
+            # FR-010 Effect 3: Close all active roster memberships
             cur.execute(
                 """
                 UPDATE team_memberships
-                SET left_at = now(), leave_reason = 'team_disbanded'
+                SET left_at = GREATEST(clock_timestamp(), joined_at + interval '1 microsecond'),
+                    leave_reason = 'team_disbanded'
                 WHERE team_id = %s AND left_at IS NULL
+                """,
+                (team_id,),
+            )
+
+            # FR-010 Effect 4: Auto-reject all pending join requests for this team
+            cur.execute(
+                """
+                UPDATE join_requests
+                SET status = 'rejected', decided_at = now()
+                WHERE team_id = %s AND status = 'pending'
                 """,
                 (team_id,),
             )
