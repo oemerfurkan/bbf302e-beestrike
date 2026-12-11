@@ -2,7 +2,7 @@
 
 Owner:  Doğukan Duran
 Tables: games, teams, team_memberships, join_requests
-Requirements: FR-08 to FR-14, NFR-04 to NFR-06
+Requirements: FR-001 to FR-014, BS-001 to BS-014 (Legacy FR-08 to FR-14)
 Complex Queries: Q-04, Q-05
 
 All queries are raw, parameterized SQL through app.db (no ORM).
@@ -18,6 +18,10 @@ from app.blueprints.users.routes import get_current_user, login_required, role_r
 from . import bp
 
 
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _is_team_captain(cur, team_id: int, user_id: int) -> bool:
     cur.execute(
         "SELECT 1 FROM teams WHERE team_id = %s AND captain_id = %s AND status = 'active'",
@@ -27,7 +31,7 @@ def _is_team_captain(cur, team_id: int, user_id: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# FR-08: Game catalog (list & admin create)
+# FR-001 to FR-004 (BS-001, BS-002): Game catalog (list, create, edit, delete)
 # ---------------------------------------------------------------------------
 
 
@@ -47,27 +51,157 @@ def list_games():
 @role_required("admin")
 def create_game():
     data = request.get_json(silent=True) or {}
-    name = (data.get("name") or "").strip()
-    genre = (data.get("genre") or "").strip() or None
+    raw_name = data.get("name")
+    raw_genre = data.get("genre")
     team_size = data.get("team_size")
 
-    if not name or not isinstance(team_size, int):
-        return jsonify({"error": "name and integer team_size are required"}), 400
+    if not isinstance(raw_name, str) or not _is_int(team_size):
+        return jsonify({"error": "string name and integer team_size are required"}), 400
+    if raw_genre is not None and not isinstance(raw_genre, str):
+        return jsonify({"error": "genre must be a string"}), 400
 
-    try:
-        row = db.query_one(
-            """
-            INSERT INTO games (name, genre, team_size)
-            VALUES (%s, %s, %s)
-            RETURNING game_id, name, genre, team_size, created_at
-            """,
-            (name, genre, team_size),
-        )
-    except psycopg.Error as exc:
-        return jsonify({"error": str(exc.diag.message_primary or exc)}), 409
+    name = raw_name.strip()
+    genre = raw_genre.strip() if raw_genre and raw_genre.strip() else None
+
+    if not name or len(name) > 80:
+        return jsonify({"error": "name must be between 1 and 80 characters"}), 400
+    if genre is not None and len(genre) > 40:
+        return jsonify({"error": "genre must be at most 40 characters"}), 400
+    if not (1 <= team_size <= 10):
+        return jsonify({"error": "team_size must be between 1 and 10"}), 400
+
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            # BS-001: Case-insensitive game name uniqueness
+            cur.execute("SELECT 1 FROM games WHERE LOWER(name) = LOWER(%s)", (name,))
+            if cur.fetchone():
+                return jsonify({"error": "a game with this name already exists"}), 409
+
+            cur.execute(
+                """
+                INSERT INTO games (name, genre, team_size)
+                VALUES (%s, %s, %s)
+                RETURNING game_id, name, genre, team_size, created_at
+                """,
+                (name, genre, team_size),
+            )
+            row = cur.fetchone()
 
     return jsonify({"game": dict(row)}), 201
 
+
+@bp.route("/games/<int:game_id>", methods=["PUT", "PATCH"])
+@role_required("admin")
+def update_game(game_id: int):
+    data = request.get_json(silent=True) or {}
+
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT game_id, name, genre, team_size FROM games WHERE game_id = %s FOR UPDATE",
+                (game_id,),
+            )
+            game = cur.fetchone()
+            if game is None:
+                return jsonify({"error": "game not found"}), 404
+
+            new_name = game["name"]
+            if "name" in data:
+                if not isinstance(data["name"], str):
+                    return jsonify({"error": "name must be a string"}), 400
+                new_name = data["name"].strip()
+                if not new_name or len(new_name) > 80:
+                    return jsonify({"error": "name must be between 1 and 80 characters"}), 400
+                cur.execute(
+                    "SELECT 1 FROM games WHERE LOWER(name) = LOWER(%s) AND game_id <> %s",
+                    (new_name, game_id),
+                )
+                if cur.fetchone():
+                    return jsonify({"error": "a game with this name already exists"}), 409
+
+            new_genre = game["genre"]
+            if "genre" in data:
+                if data["genre"] is not None and not isinstance(data["genre"], str):
+                    return jsonify({"error": "genre must be a string or null"}), 400
+                new_genre = data["genre"].strip() if data["genre"] and data["genre"].strip() else None
+                if new_genre is not None and len(new_genre) > 40:
+                    return jsonify({"error": "genre must be at most 40 characters"}), 400
+
+            new_team_size = game["team_size"]
+            if "team_size" in data:
+                if not _is_int(data["team_size"]):
+                    return jsonify({"error": "team_size must be an integer"}), 400
+                new_team_size = data["team_size"]
+                if not (1 <= new_team_size <= 10):
+                    return jsonify({"error": "team_size must be between 1 and 10"}), 400
+
+                if new_team_size != game["team_size"]:
+                    # FR-003: Cannot change team_size while unfinished/non-cancelled tournament exists
+                    cur.execute(
+                        """
+                        SELECT 1 FROM tournaments
+                        WHERE game_id = %s AND status NOT IN ('finished', 'cancelled')
+                        """,
+                        (game_id,),
+                    )
+                    if cur.fetchone():
+                        return jsonify({"error": "cannot change team_size while active or draft tournaments exist"}), 409
+
+                    # FR-003: Cannot lower team_size below any active team's current roster count
+                    cur.execute(
+                        """
+                        SELECT COALESCE(MAX(cnt), 0) AS max_roster
+                        FROM (
+                            SELECT COUNT(*) AS cnt
+                            FROM team_memberships tm
+                            JOIN teams t ON tm.team_id = t.team_id
+                            WHERE t.game_id = %s AND t.status = 'active' AND tm.left_at IS NULL
+                            GROUP BY t.team_id
+                        ) sub
+                        """,
+                        (game_id,),
+                    )
+                    if new_team_size < cur.fetchone()["max_roster"]:
+                        return jsonify({"error": "cannot lower team_size below an active team's current roster size"}), 409
+
+            cur.execute(
+                """
+                UPDATE games
+                SET name = %s, genre = %s, team_size = %s
+                WHERE game_id = %s
+                RETURNING game_id, name, genre, team_size, created_at
+                """,
+                (new_name, new_genre, new_team_size, game_id),
+            )
+            updated = cur.fetchone()
+
+    return jsonify({"game": dict(updated)}), 200
+
+
+@bp.route("/games/<int:game_id>", methods=["DELETE"])
+@role_required("admin")
+def delete_game(game_id: int):
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute("SELECT game_id FROM games WHERE game_id = %s FOR UPDATE", (game_id,))
+            if cur.fetchone() is None:
+                return jsonify({"error": "game not found"}), 404
+
+            # BS-002: Reject deletion if referenced by any team (active or disbanded) or tournament
+            cur.execute("SELECT 1 FROM teams WHERE game_id = %s LIMIT 1", (game_id,))
+            if cur.fetchone():
+                return jsonify({"error": "cannot delete game referenced by existing teams"}), 409
+
+            cur.execute("SELECT 1 FROM tournaments WHERE game_id = %s LIMIT 1", (game_id,))
+            if cur.fetchone():
+                return jsonify({"error": "cannot delete game referenced by existing tournaments"}), 409
+
+            cur.execute("DELETE FROM games WHERE game_id = %s", (game_id,))
+
+    return jsonify({"deleted": True, "game_id": game_id}), 200
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +337,6 @@ def get_team_detail(team_id: int):
         (team_id,),
     )
     return jsonify({"team": dict(team), "roster": [dict(r) for r in roster]}), 200
-
 
 
 # ---------------------------------------------------------------------------
