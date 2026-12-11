@@ -344,3 +344,106 @@ def decide_join_request(request_id: int):
             updated = cur.fetchone()
 
     return jsonify({"join_request": dict(updated)}), 200
+
+
+# ---------------------------------------------------------------------------
+# FR-11, FR-12, FR-13: Remove member, transfer captaincy, disband team
+# ---------------------------------------------------------------------------
+
+
+@bp.route("/<int:team_id>/members/<int:member_user_id>/remove", methods=["POST"])
+@login_required
+def remove_member(team_id: int, member_user_id: int):
+    user = get_current_user()
+    if member_user_id == user["user_id"]:
+        return jsonify({"error": "captain cannot remove self; transfer captaincy or disband"}), 400
+
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            if not _is_team_captain(cur, team_id, user["user_id"]):
+                return jsonify({"error": "forbidden"}), 403
+
+            cur.execute(
+                """
+                UPDATE team_memberships
+                SET left_at = now(), leave_reason = 'removed'
+                WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                RETURNING membership_id, team_id, user_id, left_at, leave_reason
+                """,
+                (team_id, member_user_id),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return jsonify({"error": "active member not found"}), 404
+
+    return jsonify({"membership": dict(row)}), 200
+
+
+@bp.route("/<int:team_id>/captain", methods=["PATCH"])
+@login_required
+def transfer_captain(team_id: int):
+    user = get_current_user()
+    data = request.get_json(silent=True) or {}
+    new_captain_id = data.get("captain_id")
+    if not isinstance(new_captain_id, int):
+        return jsonify({"error": "captain_id (int) is required"}), 400
+
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            if not _is_team_captain(cur, team_id, user["user_id"]):
+                return jsonify({"error": "forbidden"}), 403
+
+            cur.execute(
+                "SELECT 1 FROM team_memberships WHERE team_id = %s AND user_id = %s AND left_at IS NULL",
+                (team_id, new_captain_id),
+            )
+            if cur.fetchone() is None:
+                return jsonify({"error": "new captain must be an active team member"}), 409
+
+            cur.execute(
+                """
+                UPDATE teams
+                SET captain_id = %s
+                WHERE team_id = %s AND status = 'active'
+                RETURNING team_id, captain_id, status
+                """,
+                (new_captain_id, team_id),
+            )
+            updated = cur.fetchone()
+
+    return jsonify({"team": dict(updated)}), 200
+
+
+@bp.route("/<int:team_id>/disband", methods=["POST"])
+@login_required
+def disband_team(team_id: int):
+    user = get_current_user()
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            if not _is_team_captain(cur, team_id, user["user_id"]):
+                return jsonify({"error": "forbidden"}), 403
+
+            cur.execute(
+                """
+                UPDATE teams
+                SET status = 'disbanded', disbanded_at = now()
+                WHERE team_id = %s AND status = 'active'
+                RETURNING team_id, status, disbanded_at
+                """,
+                (team_id,),
+            )
+            team = cur.fetchone()
+
+            cur.execute(
+                """
+                UPDATE team_memberships
+                SET left_at = now(), leave_reason = 'team_disbanded'
+                WHERE team_id = %s AND left_at IS NULL
+                """,
+                (team_id,),
+            )
+
+    return jsonify({"team": dict(team)}), 200
