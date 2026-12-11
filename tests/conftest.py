@@ -33,7 +33,7 @@ from config import Config
 load_dotenv()
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_DROP_SQL_PATH = _REPO_ROOT / "db" / "drop.sql"
+_DROP_SQL_PATH = _REPO_ROOT / "db" / "sql" / "RESET.sql"
 _SCHEMA_SQL_PATH = _REPO_ROOT / "db" / "table-initializations" / "schema.sql"
 
 _DATA_TABLES_TO_TRUNCATE = (
