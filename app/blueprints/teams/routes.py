@@ -1,13 +1,15 @@
-"""Teams and games routes.
+"""Teams and games routes (Milestone 3 Step 1 fixes).
 
 Owner:  Doğukan Duran
 Tables: games, teams, team_memberships, join_requests
-Requirements: FR-001 to FR-014, BS-001 to BS-014 (Legacy FR-08 to FR-14)
+Spec:   docs/teams.md (FR-001, FR-002, FR-005 to FR-013; BS-001 to BS-014)
 Complex Queries: Q-04, Q-05
 
 All queries are raw, parameterized SQL through app.db (no ORM).
 """
 from __future__ import annotations
+
+from typing import Any
 
 import psycopg
 from flask import jsonify, request
@@ -17,9 +19,104 @@ from app.blueprints.users.routes import get_current_user, login_required, role_r
 
 from . import bp
 
+# ---------------------------------------------------------------------------
+# Validation & transactional helpers
+# ---------------------------------------------------------------------------
 
-def _is_int(value: object) -> bool:
+
+def _is_strict_int(value: Any) -> bool:
+    """Return True for integers only (excluding Python bool)."""
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _parse_string_field(
+    data: dict[str, Any],
+    field: str,
+    *,
+    required: bool,
+    min_len: int = 1,
+    max_len: int | None = None,
+) -> tuple[str | None, str | None]:
+    raw = data.get(field)
+    if raw is None:
+        if required:
+            return None, f"{field} is required"
+        return None, None
+    if not isinstance(raw, str):
+        return None, f"{field} must be a string"
+
+    cleaned = raw.strip()
+    if not cleaned:
+        if required:
+            return None, f"{field} is required"
+        return None, None
+    if len(cleaned) < min_len:
+        return None, f"{field} must be at least {min_len} characters"
+    if max_len is not None and len(cleaned) > max_len:
+        return None, f"{field} must be at most {max_len} characters"
+    return cleaned, None
+
+
+def _lock_team_for_captain(
+    cur, team_id: int, user_id: int
+) -> tuple[dict[str, Any] | None, tuple[Any, int] | None]:
+    """Lock the team row and verify existence, captain ownership, and active status."""
+    cur.execute(
+        """
+        SELECT team_id, game_id, name, tag, captain_id, status
+        FROM teams
+        WHERE team_id = %s
+        FOR UPDATE
+        """,
+        (team_id,),
+    )
+    team = cur.fetchone()
+    if team is None:
+        return None, (jsonify({"error": "team not found"}), 404)
+    if team["captain_id"] != user_id:
+        return None, (jsonify({"error": "forbidden"}), 403)
+    if team["status"] != "active":
+        return None, (jsonify({"error": "team is not active"}), 409)
+    return team, None
+
+
+def _has_active_tournament_registration(cur, team_id: int) -> bool:
+    """Return True if the team has a pending/approved registration in an unfinished, non-cancelled tournament."""
+    cur.execute(
+        """
+        SELECT 1
+        FROM registrations r
+        JOIN tournaments tr ON tr.tournament_id = r.tournament_id
+        WHERE r.team_id = %s
+          AND r.status IN ('pending', 'approved')
+          AND tr.status NOT IN ('finished', 'cancelled')
+        LIMIT 1
+        """,
+        (team_id,),
+    )
+    return cur.fetchone() is not None
+
+
+def _reject_other_pending_join_requests_in_game(
+    cur,
+    user_id: int,
+    game_id: int,
+    exclude_request_id: int | None = None,
+) -> None:
+    """Auto-reject a player's other pending join requests for teams in the same game."""
+    cur.execute(
+        """
+        UPDATE join_requests jr
+        SET status = 'rejected', decided_at = now()
+        FROM teams t
+        WHERE jr.team_id = t.team_id
+          AND jr.user_id = %s
+          AND t.game_id = %s
+          AND jr.status = 'pending'
+          AND (%s::INTEGER IS NULL OR jr.request_id <> %s::INTEGER)
+        """,
+        (user_id, game_id, exclude_request_id, exclude_request_id),
+    )
 
 
 def _is_team_captain(cur, team_id: int, user_id: int) -> bool:
@@ -31,7 +128,7 @@ def _is_team_captain(cur, team_id: int, user_id: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# FR-001 to FR-004 (BS-001, BS-002): Game catalog (list, create, edit, delete)
+# FR-001, FR-002 (BS-001): Game catalog (list & admin create)
 # ---------------------------------------------------------------------------
 
 
@@ -51,161 +148,47 @@ def list_games():
 @role_required("admin")
 def create_game():
     data = request.get_json(silent=True) or {}
-    raw_name = data.get("name")
-    raw_genre = data.get("genre")
+    name, err = _parse_string_field(data, "name", required=True, min_len=1, max_len=80)
+    if err:
+        return jsonify({"error": err}), 400
+
+    genre, err = _parse_string_field(data, "genre", required=False, min_len=1, max_len=40)
+    if err:
+        return jsonify({"error": err}), 400
+
     team_size = data.get("team_size")
-
-    if not isinstance(raw_name, str) or not _is_int(team_size):
-        return jsonify({"error": "string name and integer team_size are required"}), 400
-    if raw_genre is not None and not isinstance(raw_genre, str):
-        return jsonify({"error": "genre must be a string"}), 400
-
-    name = raw_name.strip()
-    genre = raw_genre.strip() if raw_genre and raw_genre.strip() else None
-
-    if not name or len(name) > 80:
-        return jsonify({"error": "name must be between 1 and 80 characters"}), 400
-    if genre is not None and len(genre) > 40:
-        return jsonify({"error": "genre must be at most 40 characters"}), 400
-    if not (1 <= team_size <= 10):
-        return jsonify({"error": "team_size must be between 1 and 10"}), 400
+    if not _is_strict_int(team_size) or not (1 <= team_size <= 10):
+        return jsonify({"error": "team_size must be an integer between 1 and 10"}), 400
 
     conn = db.get_db()
-    with conn.transaction():
-        with conn.cursor() as cur:
-            # BS-001: Case-insensitive game name uniqueness
-            cur.execute("SELECT 1 FROM games WHERE LOWER(name) = LOWER(%s)", (name,))
-            if cur.fetchone():
-                return jsonify({"error": "a game with this name already exists"}), 409
+    try:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                # BS-001: Case-insensitive game name uniqueness
+                cur.execute(
+                    "SELECT 1 FROM games WHERE LOWER(name) = LOWER(%s) LIMIT 1",
+                    (name,),
+                )
+                if cur.fetchone() is not None:
+                    return jsonify({"error": "a game with this name already exists"}), 409
 
-            cur.execute(
-                """
-                INSERT INTO games (name, genre, team_size)
-                VALUES (%s, %s, %s)
-                RETURNING game_id, name, genre, team_size, created_at
-                """,
-                (name, genre, team_size),
-            )
-            row = cur.fetchone()
+                cur.execute(
+                    """
+                    INSERT INTO games (name, genre, team_size)
+                    VALUES (%s, %s, %s)
+                    RETURNING game_id, name, genre, team_size, created_at
+                    """,
+                    (name, genre, team_size),
+                )
+                row = cur.fetchone()
+    except psycopg.errors.UniqueViolation:
+        return jsonify({"error": "a game with this name already exists"}), 409
 
     return jsonify({"game": dict(row)}), 201
 
 
-@bp.route("/games/<int:game_id>", methods=["PUT", "PATCH"])
-@role_required("admin")
-def update_game(game_id: int):
-    data = request.get_json(silent=True) or {}
-
-    conn = db.get_db()
-    with conn.transaction():
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT game_id, name, genre, team_size FROM games WHERE game_id = %s FOR UPDATE",
-                (game_id,),
-            )
-            game = cur.fetchone()
-            if game is None:
-                return jsonify({"error": "game not found"}), 404
-
-            new_name = game["name"]
-            if "name" in data:
-                if not isinstance(data["name"], str):
-                    return jsonify({"error": "name must be a string"}), 400
-                new_name = data["name"].strip()
-                if not new_name or len(new_name) > 80:
-                    return jsonify({"error": "name must be between 1 and 80 characters"}), 400
-                cur.execute(
-                    "SELECT 1 FROM games WHERE LOWER(name) = LOWER(%s) AND game_id <> %s",
-                    (new_name, game_id),
-                )
-                if cur.fetchone():
-                    return jsonify({"error": "a game with this name already exists"}), 409
-
-            new_genre = game["genre"]
-            if "genre" in data:
-                if data["genre"] is not None and not isinstance(data["genre"], str):
-                    return jsonify({"error": "genre must be a string or null"}), 400
-                new_genre = data["genre"].strip() if data["genre"] and data["genre"].strip() else None
-                if new_genre is not None and len(new_genre) > 40:
-                    return jsonify({"error": "genre must be at most 40 characters"}), 400
-
-            new_team_size = game["team_size"]
-            if "team_size" in data:
-                if not _is_int(data["team_size"]):
-                    return jsonify({"error": "team_size must be an integer"}), 400
-                new_team_size = data["team_size"]
-                if not (1 <= new_team_size <= 10):
-                    return jsonify({"error": "team_size must be between 1 and 10"}), 400
-
-                if new_team_size != game["team_size"]:
-                    # FR-003: Cannot change team_size while unfinished/non-cancelled tournament exists
-                    cur.execute(
-                        """
-                        SELECT 1 FROM tournaments
-                        WHERE game_id = %s AND status NOT IN ('finished', 'cancelled')
-                        """,
-                        (game_id,),
-                    )
-                    if cur.fetchone():
-                        return jsonify({"error": "cannot change team_size while active or draft tournaments exist"}), 409
-
-                    # FR-003: Cannot lower team_size below any active team's current roster count
-                    cur.execute(
-                        """
-                        SELECT COALESCE(MAX(cnt), 0) AS max_roster
-                        FROM (
-                            SELECT COUNT(*) AS cnt
-                            FROM team_memberships tm
-                            JOIN teams t ON tm.team_id = t.team_id
-                            WHERE t.game_id = %s AND t.status = 'active' AND tm.left_at IS NULL
-                            GROUP BY t.team_id
-                        ) sub
-                        """,
-                        (game_id,),
-                    )
-                    if new_team_size < cur.fetchone()["max_roster"]:
-                        return jsonify({"error": "cannot lower team_size below an active team's current roster size"}), 409
-
-            cur.execute(
-                """
-                UPDATE games
-                SET name = %s, genre = %s, team_size = %s
-                WHERE game_id = %s
-                RETURNING game_id, name, genre, team_size, created_at
-                """,
-                (new_name, new_genre, new_team_size, game_id),
-            )
-            updated = cur.fetchone()
-
-    return jsonify({"game": dict(updated)}), 200
-
-
-@bp.route("/games/<int:game_id>", methods=["DELETE"])
-@role_required("admin")
-def delete_game(game_id: int):
-    conn = db.get_db()
-    with conn.transaction():
-        with conn.cursor() as cur:
-            cur.execute("SELECT game_id FROM games WHERE game_id = %s FOR UPDATE", (game_id,))
-            if cur.fetchone() is None:
-                return jsonify({"error": "game not found"}), 404
-
-            # BS-002: Reject deletion if referenced by any team (active or disbanded) or tournament
-            cur.execute("SELECT 1 FROM teams WHERE game_id = %s LIMIT 1", (game_id,))
-            if cur.fetchone():
-                return jsonify({"error": "cannot delete game referenced by existing teams"}), 409
-
-            cur.execute("SELECT 1 FROM tournaments WHERE game_id = %s LIMIT 1", (game_id,))
-            if cur.fetchone():
-                return jsonify({"error": "cannot delete game referenced by existing tournaments"}), 409
-
-            cur.execute("DELETE FROM games WHERE game_id = %s", (game_id,))
-
-    return jsonify({"deleted": True, "game_id": game_id}), 200
-
-
 # ---------------------------------------------------------------------------
-# FR-09, FR-10, Q-04: Team search (with roster fill) & team creation
+# FR-005 to FR-007, Q-04: Team search (with roster fill), creation & detail
 # ---------------------------------------------------------------------------
 
 
@@ -214,9 +197,16 @@ def delete_game(game_id: int):
 def list_teams():
     search = (request.args.get("q") or "").strip()
     game_id = request.args.get("game_id", type=int)
+    status_filter = (request.args.get("status") or "").strip().lower()
 
-    conditions = ["t.status = 'active'"]
+    conditions: list[str] = []
     params: list[object] = []
+
+    if status_filter:
+        if status_filter not in ("active", "disbanded"):
+            return jsonify({"error": "status must be 'active' or 'disbanded'"}), 400
+        conditions.append("t.status = %s")
+        params.append(status_filter)
 
     if search:
         conditions.append("(t.name ILIKE %s OR t.tag ILIKE %s)")
@@ -227,9 +217,9 @@ def list_teams():
         conditions.append("t.game_id = %s")
         params.append(game_id)
 
-    where_sql = " AND ".join(conditions)
+    where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
-    # Complex Query Q-04: Team search with active roster fill count
+    # Complex Query Q-04: Team search with active roster fill count (FR-006: includes active & disbanded)
     sql = f"""
         SELECT
             t.team_id,
@@ -237,19 +227,23 @@ def list_teams():
             t.tag,
             g.game_id,
             g.name AS game_name,
+            t.captain_id,
+            u.username AS captain_username,
             pp.gamertag AS captain_gamertag,
             COUNT(tm.membership_id) AS current_roster_size,
             g.team_size AS max_roster_size,
             t.status,
-            t.created_at
+            t.created_at,
+            t.disbanded_at
         FROM teams t
         JOIN games g ON t.game_id = g.game_id
         JOIN users u ON t.captain_id = u.user_id
         LEFT JOIN player_profiles pp ON u.user_id = pp.user_id
         LEFT JOIN team_memberships tm ON t.team_id = tm.team_id AND tm.left_at IS NULL
-        WHERE {where_sql}
-        GROUP BY t.team_id, t.name, t.tag, g.game_id, g.name, pp.gamertag, g.team_size, t.status, t.created_at
-        ORDER BY t.created_at DESC
+        {where_sql}
+        GROUP BY t.team_id, t.name, t.tag, g.game_id, g.name, t.captain_id, u.username,
+                 pp.gamertag, g.team_size, t.status, t.created_at, t.disbanded_at
+        ORDER BY (t.status = 'active') DESC, t.created_at DESC
     """
     rows = db.query_all(sql, tuple(params))
     return jsonify({"teams": [dict(r) for r in rows]}), 200
@@ -262,31 +256,60 @@ def create_team():
     user = get_current_user()
     data = request.get_json(silent=True) or {}
     game_id = data.get("game_id")
-    name = (data.get("name") or "").strip()
-    tag = (data.get("tag") or "").strip()
+    raw_name = data.get("name")
+    raw_tag = data.get("tag")
 
-    if not isinstance(game_id, int) or not name or not tag:
-        return jsonify({"error": "game_id (int), name, and tag are required"}), 400
+    if not _is_strict_int(game_id) or not isinstance(raw_name, str) or not isinstance(raw_tag, str):
+        return jsonify({"error": "game_id (int), name (str), and tag (str) are required"}), 400
+
+    name = raw_name.strip()
+    tag = raw_tag.strip()
+
+    if not name or len(name) > 60:
+        return jsonify({"error": "name must be between 1 and 60 characters"}), 400
+    if not (2 <= len(tag) <= 6):
+        return jsonify({"error": "tag must be between 2 and 6 characters"}), 400
 
     conn = db.get_db()
-    try:
-        with conn.transaction():
-            with conn.cursor() as cur:
-                # NFR-05: One active team per player per game
-                cur.execute(
-                    """
-                    SELECT 1
-                    FROM team_memberships tm
-                    JOIN teams t ON tm.team_id = t.team_id
-                    WHERE tm.user_id = %s AND tm.left_at IS NULL AND t.game_id = %s
-                    FOR UPDATE
-                    """,
-                    (user["user_id"], game_id),
-                )
-                if cur.fetchone():
-                    return jsonify({"error": "player already belongs to an active team in this game"}), 409
+    with conn.transaction():
+        with conn.cursor() as cur:
+            # BS-014: Serialize per user row to eliminate TOCTOU race on active team check
+            cur.execute("SELECT is_active FROM users WHERE user_id = %s FOR UPDATE", (user["user_id"],))
+            u_row = cur.fetchone()
+            if u_row is None or not u_row["is_active"]:
+                return jsonify({"error": "active user account required"}), 403
 
-                # Atomic CTE: create team + insert captain into active roster
+            cur.execute("SELECT game_id FROM games WHERE game_id = %s", (game_id,))
+            if cur.fetchone() is None:
+                return jsonify({"error": "game not found"}), 404
+
+            # BS-009: One active team per player per game
+            cur.execute(
+                """
+                SELECT 1
+                FROM team_memberships tm
+                JOIN teams t ON tm.team_id = t.team_id
+                WHERE tm.user_id = %s AND tm.left_at IS NULL AND t.game_id = %s
+                """,
+                (user["user_id"], game_id),
+            )
+            if cur.fetchone():
+                return jsonify({"error": "player already belongs to an active team in this game"}), 409
+
+            # BS-005: Case-insensitive name/tag uniqueness check for active teams in the same game
+            cur.execute(
+                """
+                SELECT 1 FROM teams
+                WHERE game_id = %s AND status = 'active'
+                  AND (LOWER(name) = LOWER(%s) OR LOWER(tag) = LOWER(%s))
+                """,
+                (game_id, name, tag),
+            )
+            if cur.fetchone():
+                return jsonify({"error": "an active team with this name or tag already exists in this game"}), 409
+
+            try:
+                # Atomic CTE: create team + insert captain into active roster (FR-005)
                 cur.execute(
                     """
                     WITH new_team AS (
@@ -304,8 +327,11 @@ def create_team():
                     (game_id, name, tag, user["user_id"]),
                 )
                 team = cur.fetchone()
-    except psycopg.Error as exc:
-        return jsonify({"error": str(exc.diag.message_primary or exc)}), 409
+            except psycopg.Error as exc:
+                return jsonify({"error": str(exc.diag.message_primary or exc)}), 409
+
+            # FR-005 Effect 3: Auto-reject creator's pending join requests to other teams in same game
+            _reject_other_pending_join_requests_in_game(cur, user["user_id"], game_id)
 
     return jsonify({"team": dict(team)}), 201
 
@@ -314,10 +340,14 @@ def create_team():
 def get_team_detail(team_id: int):
     team = db.query_one(
         """
-        SELECT t.team_id, t.name, t.tag, t.status, t.captain_id, t.created_at, t.disbanded_at,
+        SELECT t.team_id, t.name, t.tag, t.status, t.captain_id,
+               u.username AS captain_username, pp.gamertag AS captain_gamertag,
+               t.created_at, t.disbanded_at,
                g.game_id, g.name AS game_name, g.team_size AS max_roster_size
         FROM teams t
         JOIN games g ON t.game_id = g.game_id
+        JOIN users u ON t.captain_id = u.user_id
+        LEFT JOIN player_profiles pp ON u.user_id = pp.user_id
         WHERE t.team_id = %s
         """,
         (team_id,),
