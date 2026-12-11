@@ -196,6 +196,7 @@ def deactivate_user(
     teams_transferred: list[dict[str, int]] = []
     teams_disbanded: list[int] = []
     registrations_withdrawn = 0
+    join_requests_rejected = 0
 
     with conn.transaction(), conn.cursor() as cur:
         cur.execute(
@@ -355,6 +356,18 @@ def deactivate_user(
                 )
                 cur.execute(
                     """
+                    UPDATE join_requests
+                    SET status = 'rejected',
+                        decided_at = now()
+                    WHERE team_id = %s
+                      AND status = 'pending'
+                    """,
+                    (team_id,),
+                )
+                join_requests_rejected += cur.rowcount
+
+                cur.execute(
+                    """
                     UPDATE registrations r
                     SET status = 'withdrawn',
                         seed = NULL
@@ -381,6 +394,19 @@ def deactivate_user(
             (target_user_id,),
         )
 
+        # 5. Reject any pending join requests submitted by the deactivated user (teams.md FR-014)
+        cur.execute(
+            """
+            UPDATE join_requests
+            SET status = 'rejected',
+                decided_at = now()
+            WHERE user_id = %s
+              AND status = 'pending'
+            """,
+            (target_user_id,),
+        )
+        join_requests_rejected += cur.rowcount
+
     roles = get_user_roles(conn, target_user_id)
     return {
         "user": {
@@ -396,6 +422,7 @@ def deactivate_user(
         "teams_transferred": teams_transferred,
         "teams_disbanded": teams_disbanded,
         "registrations_withdrawn": registrations_withdrawn,
+        "join_requests_rejected": join_requests_rejected,
     }
 
 
@@ -546,6 +573,10 @@ def reassign_tournament_organizer(
         tournament = cur.fetchone()
         if tournament is None:
             raise NotFoundError(f"Tournament {tournament_id} does not exist.")
+        if tournament["status"] in ("finished", "cancelled"):
+            raise BusinessRuleError(
+                "Cannot reassign organizer of a finished or cancelled tournament."
+            )
 
         cur.execute(
             """

@@ -223,9 +223,44 @@ def close_user_session(
     conn: psycopg.Connection[Any],
     user_id: int,
     session_id: int,
+    timeout_minutes: int = DEFAULT_SESSION_TIMEOUT_MINUTES,
 ) -> bool:
-    """Close a specific open session belonging to user_id with end_reason = 'logout' (FR-005)."""
+    """Close a specific active session belonging to user_id with end_reason = 'logout' (FR-005).
+
+    If the target session is open in the database but already past ``timeout_minutes``
+    (BS-014), closes it with ``end_reason = 'expired'`` (FR-004) and returns ``False``
+    so callers treat it as no longer active.
+    """
     with conn.transaction(), conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT session_id,
+                   ended_at,
+                   (last_seen_at < now() - make_interval(mins => %s)) AS is_expired
+            FROM user_sessions
+            WHERE session_id = %s
+              AND user_id = %s
+            FOR UPDATE
+            """,
+            (timeout_minutes, session_id, user_id),
+        )
+        row = cur.fetchone()
+        if row is None or row["ended_at"] is not None:
+            return False
+
+        if row["is_expired"]:
+            cur.execute(
+                """
+                UPDATE user_sessions
+                SET ended_at = GREATEST(now(), created_at),
+                    end_reason = 'expired'
+                WHERE session_id = %s
+                  AND ended_at IS NULL
+                """,
+                (session_id,),
+            )
+            return False
+
         cur.execute(
             """
             UPDATE user_sessions
