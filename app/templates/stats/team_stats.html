@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ stats.team_name }} — Team Statistics{% endblock %}
+
+{% block content %}
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="text-xs text-slate-500 uppercase tracking-wide">{{ stats.game_name }}</div>
+      <h1 class="text-2xl font-bold text-slate-900">
+        {{ stats.team_name }} <span class="text-slate-500 font-mono text-lg">[{{ stats.team_tag }}]</span>
+      </h1>
+    </div>
+    <div class="flex items-center gap-3">
+      {% if stats.team_status == 'active' %}
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">active</span>
+      {% else %}
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">disbanded</span>
+      {% endif %}
+      <a href="{{ url_for('stats.rankings_page', game_id=stats.game_id) }}" class="text-sm text-amber-700 hover:underline">← Rankings</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="text-xs text-slate-500 uppercase">Record (W–L)</div>
+      <div class="text-2xl font-bold text-slate-900 mt-1">{{ stats.wins }}–{{ stats.losses }}</div>
+      <div class="text-xs text-slate-500 mt-0.5">{{ stats.matches_played }} completed matches</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="text-xs text-slate-500 uppercase">Win Rate</div>
+      <div class="text-2xl font-bold text-emerald-700 mt-1">{{ "%.2f"|format(stats.win_rate) }}%</div>
+      <div class="text-xs text-slate-500 mt-0.5">{{ stats.tournaments_played }} tournaments played</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="text-xs text-slate-500 uppercase">Best Place / Titles</div>
+      <div class="text-2xl font-bold text-slate-900 mt-1">
+        {% if stats.best_place %}#{{ stats.best_place }}{% else %}—{% endif %}
+      </div>
+      <div class="text-xs text-slate-500 mt-0.5">{{ stats.championships }} championships</div>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <div class="text-xs text-slate-500 uppercase">Total Prize Earned</div>
+      <div class="text-2xl font-bold text-amber-700 mt-1">${{ "%.2f"|format(stats.total_prize) }}</div>
+      <div class="text-xs text-slate-500 mt-0.5">Frozen tournament prizes</div>
+    </div>
+  </div>
+
+  <h2 class="text-lg font-semibold text-slate-900 mb-3">Tournament Placement History</h2>
+  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+        <tr>
+          <th class="px-4 py-3">Tournament</th>
+          <th class="px-4 py-3">Dates</th>
+          <th class="px-4 py-3">Place</th>
+          <th class="px-4 py-3 text-right">Eliminated Round</th>
+          <th class="px-4 py-3 text-right">Prize</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for p in placements %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3">
+              <a href="{{ url_for('stats.tournament_results_page', tournament_id=p.tournament_id) }}" class="font-semibold text-amber-700 hover:underline">
+                {{ p.tournament_name }}
+              </a>
+            </td>
+            <td class="px-4 py-3 text-slate-600 text-xs">{{ p.start_date }} – {{ p.end_date }}</td>
+            <td class="px-4 py-3 font-bold text-slate-900">
+              {% if p.place_from == p.place_to %}#{{ p.place_from }}{% else %}#{{ p.place_from }}–{{ p.place_to }}{% endif %}
+            </td>
+            <td class="px-4 py-3 text-right text-slate-600">
+              {% if p.eliminated_round %}Round {{ p.eliminated_round }}{% else %}<span class="text-emerald-700 font-medium">Champion</span>{% endif %}
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums font-semibold">${{ "%.2f"|format(p.prize_amount) }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-500">No recorded tournament placements yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

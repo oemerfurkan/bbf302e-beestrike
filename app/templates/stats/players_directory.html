@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Players Directory{% endblock %}
+
+{% block content %}
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Player Career Statistics</h1>
+    <p class="text-sm text-slate-600 mt-1">Choose a player below to inspect career match statistics and roster-verified tournament history (FR-005 · Q-11).</p>
+  </div>
+
+  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+    <table class="w-full text-sm text-left">
+      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+        <tr>
+          <th class="px-4 py-3">Username</th>
+          <th class="px-4 py-3">Gamertag</th>
+          <th class="px-4 py-3">Country</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3 text-right">Stats</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-200">
+        {% for p in players %}
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-semibold text-slate-900">{{ p.username }}</td>
+            <td class="px-4 py-3 text-slate-700">{{ p.gamertag or '—' }}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ p.country_code or '—' }}</td>
+            <td class="px-4 py-3">
+              {% if p.is_active %}
+                <span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">active</span>
+              {% else %}
+                <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600 border border-slate-300">inactive</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right">
+              <a href="{{ url_for('stats.player_stats_page', user_id=p.user_id) }}" class="text-amber-700 font-medium hover:underline">
+                View Career →
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="5" class="px-4 py-8 text-center text-slate-500">No players registered yet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

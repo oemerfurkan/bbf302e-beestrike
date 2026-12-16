@@ -3,17 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}BeeStrike{% endblock %}</title>
+  <title>{% block title %}BeeStrike{% endblock %} — BeeStrike</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-50 text-gray-900">
-  <nav class="bg-white border-b">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex gap-6">
-      <a href="{{ url_for('index') }}" class="font-semibold">BeeStrike</a>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+  <nav class="bg-slate-900 text-white border-b border-amber-500/40 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-6">
+        <a href="{{ url_for('index') }}" class="flex items-center gap-2 font-bold text-lg tracking-tight text-amber-400">
+          <span>BeeStrike</span>
+        </a>
+        <div class="flex flex-wrap items-center gap-4 text-sm font-medium text-slate-200">
+          <a href="{{ url_for('stats.rankings_page') }}" class="hover:text-amber-300 transition">Rankings</a>
+          <a href="{{ url_for('stats.history_page') }}" class="hover:text-amber-300 transition">History</a>
+          <a href="{{ url_for('stats.players_directory_page') }}" class="hover:text-amber-300 transition">Players</a>
+          <a href="{{ url_for('stats.head_to_head_page') }}" class="hover:text-amber-300 transition">Head-to-Head</a>
+          <a href="{{ url_for('stats.dashboard_page') }}" class="hover:text-amber-300 transition">Dashboard</a>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        {% if current_user %}
+          <span class="text-slate-300 font-medium">{{ current_user.username }}</span>
+          {% for role in current_user.roles %}
+            <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 uppercase tracking-wide">{{ role }}</span>
+          {% endfor %}
+        {% else %}
+          <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Guest</span>
+        {% endif %}
+      </div>
     </div>
   </nav>
-  <main class="max-w-5xl mx-auto px-4 py-8">
+
+  <main class="max-w-6xl w-full mx-auto px-4 py-8 flex-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-6 space-y-2">
+          {% for category, message in messages %}
+            <div class="px-4 py-3 rounded-lg border text-sm font-medium
+              {% if category == 'success' %}bg-emerald-50 border-emerald-200 text-emerald-800
+              {% elif category == 'error' %}bg-rose-50 border-rose-200 text-rose-800
+              {% else %}bg-amber-50 border-amber-200 text-amber-900{% endif %}">
+              {{ message }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-12">
+    <div class="max-w-6xl mx-auto px-4 flex flex-wrap justify-between items-center text-xs text-slate-500">
+      <span>BeeStrike — Amateur Esports Tournament Management Platform</span>
+      <span>ITU BBF 302E Database Systems · Fall 2026</span>
+    </div>
+  </footer>
 </body>
 </html>

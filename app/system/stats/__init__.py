@@ -15,6 +15,13 @@ Submodules:
 """
 from .dashboard import get_dashboard_summary
 from .history import get_tournament_status_history, list_tournament_history
+from .lookups import (
+    get_tournament_header,
+    list_games,
+    list_ongoing_tournaments,
+    list_players,
+    list_teams,
+)
 from .placements import (
     calculate_placements,
     finish_tournament_and_record_placements,
@@ -64,7 +71,12 @@ __all__ = [
     "get_team_placement_history",
     "get_team_rankings",
     "get_team_stats",
+    "get_tournament_header",
     "get_tournament_placements",
     "get_tournament_status_history",
+    "list_games",
+    "list_ongoing_tournaments",
+    "list_players",
+    "list_teams",
     "list_tournament_history",
 ]

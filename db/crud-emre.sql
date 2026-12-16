@@ -188,20 +188,15 @@ ORDER BY tr.start_date DESC, tr.tournament_id DESC;
 
 
 -- ----------------------------------------------------------------------------
--- 4. UPDATE & DELETE Notes (Milestone 2 Immutability / Delete Policy)
+-- 4. UPDATE & DELETE Notes (Immutability / Append-Only Policy)
 -- ----------------------------------------------------------------------------
--- Per Milestone 2 (Section 6 & 8):
---   * placements are frozen once written when a tournament finishes (NFR-10).
---   * tournament_status_history is append-only (audit timeline).
+-- Per docs/stats.md (BS-004, BS-005):
+--   * placement_tiers and placements are frozen once written when a tournament finishes.
+--   * tournament_status_history is strictly append-only (no UPDATE or DELETE).
 --   * No hard deletes are performed on these tables in normal app workflows.
 --
--- Status transition UPDATE executed alongside the INSERTs in FR-29:
+-- Status transition UPDATE executed atomically alongside the INSERTs in FR-001:
 UPDATE tournaments
 SET status = 'finished'
 WHERE tournament_id = 1
   AND status = 'ongoing';
-
--- Administrative note annotation on a history entry (does not alter statuses):
-UPDATE tournament_status_history
-SET note = 'Verified by organizer after final match review.'
-WHERE history_id = 1;

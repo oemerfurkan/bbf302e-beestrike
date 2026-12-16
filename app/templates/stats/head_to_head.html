@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Head-to-Head{% endblock %}
+
+{% block content %}
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Head-to-Head Comparison</h1>
+    <p class="text-sm text-slate-600 mt-1">Compare all completed matches between any two distinct teams across every tournament (FR-006 · Q-12).</p>
+  </div>
+
+  <form method="get" action="{{ url_for('stats.head_to_head_page') }}" class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+      <div>
+        <label for="team1_id" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Team 1</label>
+        <select id="team1_id" name="team1_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">— Choose Team 1 —</option>
+          {% for t in teams %}
+            <option value="{{ t.team_id }}" {% if t.team_id == selected_team1_id %}selected{% endif %}>
+              {{ t.name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (disbanded){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="team2_id" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Team 2</label>
+        <select id="team2_id" name="team2_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+          <option value="">— Choose Team 2 —</option>
+          {% for t in teams %}
+            <option value="{{ t.team_id }}" {% if t.team_id == selected_team2_id %}selected{% endif %}>
+              {{ t.name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (disbanded){% endif %}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <button type="submit" class="w-full px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">
+          Compare Teams
+        </button>
+      </div>
+    </div>
+  </form>
+
+  {% if error %}
+    <div class="mb-6 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+    <div class="bg-slate-900 text-white rounded-xl p-6 mb-6 shadow-sm">
+      <div class="grid grid-cols-3 items-center text-center gap-4">
+        <div>
+          <a href="{{ url_for('stats.team_stats_page', team_id=result.team1_id) }}" class="text-lg font-bold text-amber-400 hover:underline">
+            {{ result.team1_name }}
+          </a>
+          <div class="text-xs font-mono text-slate-400">[{{ result.team1_tag }}]</div>
+          <div class="text-3xl font-extrabold mt-2">{{ result.team1_wins }}</div>
+          <div class="text-xs text-slate-400">Wins · Total Score: {{ result.team1_total_score }}</div>
+        </div>
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-400">Matches Played</div>
+          <div class="text-2xl font-bold mt-1">{{ result.matches_played }}</div>
+          <div class="text-xs text-slate-400 mt-1">VS</div>
+        </div>
+        <div>
+          <a href="{{ url_for('stats.team_stats_page', team_id=result.team2_id) }}" class="text-lg font-bold text-amber-400 hover:underline">
+            {{ result.team2_name }}
+          </a>
+          <div class="text-xs font-mono text-slate-400">[{{ result.team2_tag }}]</div>
+          <div class="text-3xl font-extrabold mt-2">{{ result.team2_wins }}</div>
+          <div class="text-xs text-slate-400">Wins · Total Score: {{ result.team2_total_score }}</div>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="text-lg font-semibold text-slate-900 mb-3">Match History</h2>
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <table class="w-full text-sm text-left">
+        <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+          <tr>
+            <th class="px-4 py-3">Tournament</th>
+            <th class="px-4 py-3">Round / Match</th>
+            <th class="px-4 py-3 text-center">Score</th>
+            <th class="px-4 py-3">Winner</th>
+            <th class="px-4 py-3">Completed At</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200">
+          {% for m in result.matches %}
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                <a href="{{ url_for('stats.tournament_results_page', tournament_id=m.tournament_id) }}" class="font-semibold text-amber-700 hover:underline">
+                  {{ m.tournament_name }}
+                </a>
+              </td>
+              <td class="px-4 py-3 text-slate-600">R{{ m.round_no }} · M{{ m.match_no }}</td>
+              <td class="px-4 py-3 text-center font-mono font-bold">
+                {% if m.team1_id == result.team1_id %}
+                  {{ result.team1_tag }} {{ m.team1_score }} – {{ m.team2_score }} {{ result.team2_tag }}
+                {% else %}
+                  {{ result.team2_tag }} {{ m.team1_score }} – {{ m.team2_score }} {{ result.team1_tag }}
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 font-medium text-emerald-700">
+                {% if m.winner_team_id == result.team1_id %}{{ result.team1_name }}{% else %}{{ result.team2_name }}{% endif %}
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-500">
+                {% if m.completed_at %}{{ m.completed_at.strftime('%Y-%m-%d %H:%M UTC') }}{% else %}—{% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="5" class="px-4 py-8 text-center text-slate-500">These two teams have not played a completed match against each other yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -24,6 +24,12 @@ def create_app(config_class=Config):
     app.register_blueprint(matches_bp, url_prefix="/matches")
     app.register_blueprint(stats_bp, url_prefix="/stats")
 
+    from .blueprints.users.routes import get_current_user
+
+    @app.context_processor
+    def inject_current_user():
+        return {"current_user": get_current_user()}
+
     @app.route("/")
     def index():
         return render_template("index.html")
