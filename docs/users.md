@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Users modülünü kapsar.
-updated: 5.12.2026
+updated: 16.12.2026
 checklist: []
-changelog: ""
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-006 gamertag büyük/küçük harf duyarlılığı netleştirildi; FR-015 hesap devre dışı bırakma ön koşullarına 'devam eden turnuvada tamamlanmamış maçı bulunan tek kişilik takım' engeli (4. madde) eklendi."]
 ---
 # Users
 
@@ -52,7 +52,7 @@ Bir kullanıcı hesabını sistemde tanımlayan temel özellikler kullanıcı ad
 ### Oyuncu Profili Özellikleri
 Kullanıcının platformda diğer kullanıcılar ve misafirler tarafından görülebilen opsiyonel profil bilgileridir:
 
-- **BS-006 (Oyuncu Takma Adı):** Oyuncu profili oluşturan her kullanıcı, en fazla 30 karakter uzunluğunda zorunlu bir oyuncu takma adına (gamertag) sahip olur. Sistem, oyuncu takma adının tüm profiller arasında benzersizliğini garanti eder.
+- **BS-006 (Oyuncu Takma Adı):** Oyuncu profili oluşturan her kullanıcı, en fazla 30 karakter uzunluğunda zorunlu bir oyuncu takma adına (gamertag) sahip olur. Sistem, kullanıcı adı ve e-posta adresinden (BS-003, BS-004) farklı olarak oyuncu takma adının tüm profiller arasında **büyük/küçük harf duyarlı** (case-sensitive) biçimde benzersizliğini garanti eder.
 - **BS-007 (Opsiyonel Profil Özellikleri):** Oyuncu profili isteğe bağlı olarak 2 harfli standart ülke kodu (ISO 3166-1 alpha-2, ör. TR, US), bugünden önceki bir doğum tarihi ve en fazla 500 karakterlik biyografi bilgisi içerebilir. Sistem, profilin son güncellenme zamanını tutar.
 
 ---
@@ -200,6 +200,7 @@ Adminler, rol yönetiminin (FR-012, FR-013) yanı sıra aşağıdaki kullanıcı
     1. Hedef kullanıcı halihazırda aktif olmalıdır (zaten pasif olan bir hesap tekrar devre dışı bırakılamaz).
     2. Hedef kullanıcı sistemdeki **son aktif admin** ise devre dışı bırakılamaz (BS-011).
     3. Hedef kullanıcı, tamamlanmamış ve iptal edilmemiş herhangi bir turnuvanın atanmış organizatörü ise devre dışı bırakılamaz; ilgili turnuvaların tamamı önce başka aktif organizatörlere devredilmelidir (FR-017).
+    4. Hedef kullanıcı, **Devam Ediyor** (`ongoing`) durumundaki bir turnuvada henüz tamamlanmamış (beklemede veya planlanmış) maçı bulunan aktif bir takımın **tek aktif üyesi** ise devre dışı bırakılamaz; önce organizatör ilgili maçı sonuçlandırmalı veya turnuvayı iptal etmelidir (bkz. [Teams](teams.md) `FR-014`, [Tournaments](tournaments.md) `FR-012`).
   - **Atomik Etkiler:**
     1. Hesap pasif duruma geçirilir ve devre dışı bırakılma zamanı kaydedilir (BS-005).
     2. Kullanıcının tüm açık oturumları hesabın devre dışı bırakılması nedeni ile kapatılır (BS-013).

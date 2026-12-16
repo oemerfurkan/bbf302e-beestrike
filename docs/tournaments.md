@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Tournaments modülünü kapsar.
-updated: 5.12.2026
+updated: 16.12.2026
 checklist: []
-changelog: ""
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: FR-005 iptal davranışı ve BS-010 karar izi netleştirildi; FR-012 otomatik kayıt geri çekme kapsamı yalnızca henüz başlamamış turnuvalarla (draft/registration_open/registration_closed) sınırlandırıldı."]
 ---
 # Tournaments
 
@@ -76,7 +76,7 @@ Turnuva kaydı, aktif bir takımın belirli bir turnuvaya katılmak üzere yapt�
   - **Tanım:** Seri başı (*seed*), tek elemeli fikstürde onaylı takımların yerleştirme önceliğini belirleyen pozitif tam sayıdır. Daha küçük sayı daha yüksek önceliği ifade eder (1. seri başı en üst sıradadır). Fikstür oluşturulurken onaylı takım sayısı 2'nin kuvveti değilse en üst seri başları ilk turda hükmen tur atlama (*bye*) hakkı elde eder; seri başı atanmamış takımlar ise seri başı atanmış takımların ardından rastgele sırayla yerleştirilir.
   - **Varsayılan Değer:** Yoktur (atanmamış / boş). Bir kayıt onaylandığında başlangıçta seri başı atanmamış olur.
   - **Geçerli Değerler ve Kısıtlar:** Seri başı yalnızca **onaylı** durumdaki kayıtlara atanabilir (bekleyen, reddedilen veya geri çekilen bir kaydın seri başı değeri olamaz). Değer **1 ile turnuvanın maksimum takım sayısı arasında** bir tam sayı olmalıdır ve aynı turnuva içinde iki farklı takım aynı seri başı değerini paylaşamaz.
-- **BS-010 (Kayıt Kararı Denetim İzi):** Bir kayıt organizatör tarafından onaylandığında veya reddedildiğinde, kararı veren organizatör ve karar zamanı kayıt üzerinde saklanır. Turnuvanın organizatörü sonradan bir Admin tarafından başka bir organizatöre devredilebildiği için (BS-002), bu denetim izi kararı gerçekte kimin ve ne zaman verdiğini korur. Beklemedeki bir kaydın karar bilgisi boştur.
+- **BS-010 (Kayıt Kararı Denetim İzi):** Bir kayıt organizatör tarafından onaylandığında veya reddedildiğinde, kararı veren organizatör ve karar zamanı kayıt üzerinde saklanır. Turnuvanın organizatörü sonradan bir Admin tarafından başka bir organizatöre devredilebildiği için (BS-002), bu denetim izi kararı gerçekte kimin ve ne zaman verdiğini korur. Beklemedeki bir kaydın karar bilgisi boştur; kaptan tarafından yapılan geri çekme işleminde (`FR-007`) karar bilgisi doldurulmaz, sistem tarafından onaylı bir kaydın geri çekilmesinde (`FR-012`) ise mevcut organizatör karar izi korunur.
 - **BS-011 (Eşzamanlılık ve TOCTOU Koruması):** Kayıt onaylama ve kontenjan kontrolü atomik olarak yürütülür. Eşzamanlı onay girişimleri altında sistem TOCTOU (*Time-of-Check to Time-of-Use*) yarış durumlarına düşmez ve BS-008 kontenjan sınırının aşılmasına hiçbir zaman izin vermez.
 
 ### Tournaments Modülü Rol–Yetki Özeti
@@ -122,7 +122,7 @@ Turnuva kaydı, aktif bir takımın belirli bir turnuvaya katılmak üzere yapt�
   - **Devam Ediyor → Tamamlandı:** Bu geçişin ön koşulları ile derece ve ödül kayıtlarını içeren atomik etkileri [Stats](stats.md) dokümanındaki `FR-001` maddesinde belirtildiği gibidir.
   - Her durum geçişi, karşılık gelen durum geçmişi kaydıyla (BS-005) birlikte tek bir atomik işlemde gerçekleştirilir. İzin verilmeyen veya geriye dönük geçişler reddedilir.
 
-- **FR-005 (Turnuva İptal Etme):** Yalnızca turnuvanın **atanmış organizatörü**, turnuvayı **Tamamlandı** (veya zaten **İptal Edildi**) durumuna geçmediği sürece herhangi bir aşamada iptal edebilir. **Tamamlandı** durumundaki turnuvalar iptal edilemez ve tamamlanmış olarak kalır. İptal işlemi turnuvanın durumunu **İptal Edildi** olarak günceller, durum geçmişi kaydını (isteğe bağlı iptal nedeni ile) atomik olarak yazar (BS-005) ve turnuva kaydını sistemde tarihsel veri olarak korur (BS-004).
+- **FR-005 (Turnuva İptal Etme):** Yalnızca turnuvanın **atanmış organizatörü**, turnuvayı **Tamamlandı** (veya zaten **İptal Edildi**) durumuna geçmediği sürece herhangi bir aşamada iptal edebilir. **Tamamlandı** durumundaki turnuvalar iptal edilemez ve tamamlanmış olarak kalır. İptal işlemi turnuvanın durumunu **İptal Edildi** olarak günceller, durum geçmişi kaydını (isteğe bağlı iptal nedeni ile) atomik olarak yazar (BS-005) ve turnuva kaydını sistemde tarihsel veri olarak korur (BS-004). İptal anında mevcut olan kayıt ve maç satırları tarihsel anlık görüntü (*snapshot*) olarak korunur; turnuva artık aktif olmadığı için katılımcı takımların kadro çıkarma ve takım dağıtma üzerindeki turnuva kilidi otomatik olarak kalkar.
 
 ### Kayıt ve Seri Başı İşlemleri
 
@@ -152,5 +152,5 @@ Turnuva kaydı, aktif bir takımın belirli bir turnuvaya katılmak üzere yapt�
 
 ### Hesap Devre Dışı Bırakma Etkileri
 
-- **FR-012 (Tek Kişilik Takım Dağıtımında Kayıtların Geri Çekilmesi):** Bir kullanıcının hesabı Admin tarafından devre dışı bırakıldığında ([Users](users.md) `FR-015`) ve bunun sonucunda kaptanı olduğu tek kişilik takım otomatik olarak dağıtıldığında ([Teams](teams.md) `FR-014`), sistem aynı atomik işlem bütünlüğü içinde bu takımın tamamlanmamış ve iptal edilmemiş turnuvalardaki tüm **beklemede** ve **onaylı** kayıtlarını otomatik olarak **geri çekildi** durumuna alır ve varsa seri başı (*seed*) atamasını temizler (BS-009). Bu durum, onaylı kaydın kaptan tarafından geri çekilememesi kuralının (`FR-007`) tek sistem istisnasıdır.
-  - **Modüller Arası Kenar Durum Notu:** Tek kişilik takımın **Devam Ediyor** durumundaki bir turnuvadan bu yolla çekilmesi senaryosu, fikstür ve maç bütünlüğü açısından [Matches](matches.md) modülü kurallarıyla tutarlı biçimde ele alınır.
+- **FR-012 (Tek Kişilik Takım Dağıtımında Kayıtların Geri Çekilmesi):** Bir kullanıcının hesabı Admin tarafından devre dışı bırakıldığında ([Users](users.md) `FR-015`) ve bunun sonucunda kaptanı olduğu tek kişilik takım otomatik olarak dağıtıldığında ([Teams](teams.md) `FR-014`), sistem aynı atomik işlem bütünlüğü içinde bu takımın **henüz başlamamış** turnuvalardaki (**Taslak**, **Kayıt Açık** veya **Kayıt Kapalı** durumundaki) tüm **beklemede** ve **onaylı** kayıtlarını otomatik olarak **geri çekildi** durumuna alır ve varsa seri başı (*seed*) atamasını temizler (BS-009). Bu durum, onaylı kaydın kaptan tarafından geri çekilememesi kuralının (`FR-007`) tek sistem istisnasıdır.
+  - **Devam Eden Turnuva ve Fikstür Kuralı:** Takımın **Devam Ediyor** durumundaki bir turnuvada henüz tamamlanmamış maçı varsa, hesap devre dışı bırakma işlemi baştan engellenir ([Users](users.md) `FR-015`). Takım **Devam Ediyor** durumundaki turnuvadan zaten elenmişse (tamamlanmamış maçı kalmadıysa), tarihsel katılım bütünlüğünü ve nihai derece tutarlılığını korumak için **onaylı** kaydı `withdrawn` yapılmaz, olduğu gibi korunur. **Kayıt Kapalı** durumundaki bir turnuvada fikstür üretilmişken bu yolla bir takım çekilirse, turnuva başlatılmadan önce `FR-004` gereği fikstürün güncel onaylı takımlarla yeniden üretilmesi zorunludur.

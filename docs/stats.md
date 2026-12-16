@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Stats modülünü kapsar.
-updated: 5.12.2026
+updated: 16.12.2026
 checklist: []
-changelog: ""
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-008 oyuncu istatistiklerinde esas alınan maç zamanı (tamamlanma zamanı, yoksa planlanan zaman) açıkça tanımlandı."]
 ---
 # Stats
 
@@ -52,7 +52,7 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
   - Durum geçmişi **yalnızca eklemelidir (*append-only*)**; geçmiş kayıtlar değiştirilmez ve silinmez.
 - **BS-006 (Türetilmiş İstatistik İlkesi):** Takım sıralamaları, galibiyet/mağlubiyet sayıları, kazanma oranları, oyuncu istatistikleri, kafa kafaya (*head-to-head*) kayıtlar ve kontrol paneli (*dashboard*) özet sayıları kalıcı olarak saklanmaz. Tüm bu metrikler her zaman sistemdeki resmi tamamlanmış maçlardan, kadro üyeliklerinden, turnuva kayıtlarından ve nihai derecelerden anlık olarak türetilir.
 - **BS-007 (İstatistiklerde Geçerli Maç Kuralı — Bye Hariç):** Tüm takım, oyuncu, sıralama ve kafa kafaya istatistik hesaplamalarında yalnızca **tamamlanmış** gerçek karşılaşmalar dikkate alınır. Hükmen tur atlama (*bye*), beklemedeki veya planlanmış maçlar istatistiklere dahil edilmez.
-- **BS-008 (Oyuncu İstatistiklerinde Kadro Tarih Aralığı Kuralı):** Tamamlanmış bir gerçek maç, yalnızca oyuncunun **maçın gerçekleştiği tarihte** (katılım zamanı ile ayrılma zamanı arasında) ilgili takımın aktif kadrosunda bulunması halinde o oyuncunun istatistiklerine ve turnuva geçmişine sayılır.
+- **BS-008 (Oyuncu İstatistiklerinde Kadro Tarih Aralığı Kuralı):** Tamamlanmış bir gerçek maç, yalnızca oyuncunun **maçın gerçekleştiği zamanda** — öncelikle maçın tamamlanma zamanı (`completed_at`), bu değer mevcut değilse planlanan zamanı (`scheduled_at`) esas alınarak — ilgili takımın aktif kadrosunda (katılım zamanı ile ayrılma zamanı dahil aralığında) bulunması halinde o oyuncunun istatistiklerine ve turnuva geçmişine sayılır.
 - **BS-009 (Oyun Bazında Takım Sıralaması ve Eşitlik Kuralı):** Her oyun için takım sıralaması; önce **galibiyet sayısına** (büyükten küçüğe), eşitlik halinde **kazanma oranına** (büyükten küçüğe) göre belirlenir. Hem galibiyet sayısı hem kazanma oranı eşit olan takımlar **aynı sıra numarasını** paylaşır (*yoğun sıralama / dense rank*) ve kendi aralarında takım adına göre **alfabetik** olarak listelenir.
 
 ### Stats Modülü Rol–Yetki Özeti

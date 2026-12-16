@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Teams modülünü kapsar.
-updated: 5.12.2026
+updated: 16.12.2026
 checklist: []
-changelog: ""
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-013 ve FR-011 'aynı anda en fazla bir beklemede istek' olarak güncellendi; FR-014 hesap devre dışı bırakmada devam eden turnuva ve çok üyeli takım kenar durumları kesinleştirildi."]
 ---
 # Teams
 
@@ -84,7 +84,7 @@ Takım, oyuncuların belirli bir oyun kapsamında bir araya gelerek turnuvalara 
   - Durum: **beklemede**, **kabul edildi** veya **reddedildi** (yeni istekler varsayılan olarak beklemede açılır),
   - Oluşturulma zamanı,
   - Kararı veren yetkili ve karar zamanı (istek beklemedeyken karar zamanı boştur; sonuçlandığında karar zamanı zorunludur).
-- **BS-013 (Katılım İsteği Tekilliği):** Bir oyuncu, aynı takıma en fazla bir kez katılım isteği gönderebilir.
+- **BS-013 (Katılım İsteği Tekilliği):** Bir oyuncu, aynı takıma **aynı anda en fazla bir beklemede** katılım isteği gönderebilir. Önceki bir istek reddedildiğinde veya oyuncu takımdan ayrılıp yeniden katılmak istediğinde (BS-011), diğer ön koşullar sağlanıyorsa yeni bir katılım isteği oluşturabilir.
 - **BS-014 (Eşzamanlılık ve TOCTOU Koruması):** Kadro kapasitesi kontrolü, oyuncunun aynı oyunda başka aktif takımda bulunmama kontrolü, üyelik ekleme ve katılım isteği sonuçlandırma işlemleri atomik olarak yürütülür. Sistem, eşzamanlı istekler altında TOCTOU (*Time-of-Check to Time-of-Use*) yarış durumlarına düşmez ve BS-009 değişmezlerinin ihlal edilmesine hiçbir zaman izin vermez.
 
 ### Teams Modülü Rol–Yetki Özeti
@@ -154,7 +154,7 @@ Takım, oyuncuların belirli bir oyun kapsamında bir araya gelerek turnuvalara 
   1. Hedef takım aktif olmalı ve kadrosu dolu olmamalıdır (BS-006, BS-009).
   2. Başvuran oyuncu hedef takımın halihazırda aktif üyesi olmamalıdır (BS-011).
   3. Başvuran oyuncu, hedef takımın oynadığı oyunda başka bir aktif takımda yer almamalıdır (BS-009).
-  4. Başvuran oyuncu aynı takıma daha önce katılım isteği göndermemiş olmalıdır (BS-013).
+  4. Başvuran oyuncunun aynı takıma halihazırda **beklemede** durumunda başka bir katılım isteği bulunmamalıdır (BS-013).
   - Koşullar sağlandığında istek **beklemede** durumunda oluşturulur (BS-012).
 
 - **FR-012 (Bekleyen Katılım İsteklerini Görüntüleme):** Yalnızca aktif bir takımın kaptanı, takımına gelmiş bekleyen katılım isteklerini listeleyebilir; başka kullanıcıların istekleri yetkisiz olarak reddedilir. Sistem her istek için başvuran oyuncu bilgilerini, başvuru mesajını, başvuru zamanını ve mevcut koşullar altında isteğin kabul edilebilirlik durumunu (takım kadrosunda boş yer bulunması ve başvuranın aynı oyunda başka bir aktif takımda olmaması) gösterir.
@@ -172,7 +172,7 @@ Takım, oyuncuların belirli bir oyun kapsamında bir araya gelerek turnuvalara 
 - **FR-014 (Hesap Devre Dışı Bırakıldığında Takım ve İstek Etkileri):** Bir kullanıcının hesabı Admin tarafından devre dışı bırakıldığında ([Users](users.md) `FR-015`), sistem aynı atomik işlem bütünlüğü içinde aşağıdaki etkileri yürütür:
   1. **Kaptan olunan aktif takımlar:**
      - Takımda kaptan dışında başka aktif üyeler varsa, kaptanlık **takıma en erken katılan aktif üyeye** devredilir (BS-008) ve devre dışı bırakılan kullanıcının üyeliği çıkarılma nedeni ile sonlandırılır (BS-010).
-     - Kaptan takımdaki **tek aktif üye** ise takım **dağıtılmış** durumuna alınır (BS-006, BS-007 — adı ve kısaltması aynı oyun için yeniden kullanıma açılır, BS-005), kullanıcının üyeliği takımın dağıtılması nedeni ile kapatılır (BS-010), bu takıma gönderilmiş tüm bekleyen katılım istekleri otomatik olarak **reddedildi** durumuna düşürülür (BS-012) ve takımın aktif turnuva kayıtları [Tournaments](tournaments.md) (`FR-012`) uyarınca geri çekilir.
+     - Kaptan takımdaki **tek aktif üye** ise (ve [Users](users.md) `FR-015` uyarınca takımın **Devam Ediyor** durumundaki bir turnuvada tamamlanmamış maçı yoksa) takım **dağıtılmış** durumuna alınır (BS-006, BS-007 — adı ve kısaltması aynı oyun için yeniden kullanıma açılır, BS-005), kullanıcının üyeliği takımın dağıtılması nedeni ile kapatılır (BS-010), bu takıma gönderilmiş tüm bekleyen katılım istekleri otomatik olarak **reddedildi** durumuna düşürülür (BS-012) ve takımın henüz başlamamış turnuvalardaki aktif kayıtları [Tournaments](tournaments.md) (`FR-012`) uyarınca geri çekilir.
   2. **Kaptan olunmayan aktif takımlar:** Kullanıcının diğer aktif takımlardaki üyelikleri çıkarılma nedeni ile sonlandırılır (BS-010).
   3. **Kullanıcının gönderdiği bekleyen katılım istekleri:** Kullanıcının başka takımlara göndermiş olduğu ve hâlâ **beklemede** olan tüm katılım istekleri sistem tarafından otomatik olarak **reddedildi** durumuna düşürülür (BS-012); pasif bir kullanıcının sonradan bir takıma kabul edilmesine izin verilmez.
-  - **Modüller Arası Kenar Durum Notu:** Tamamlanmamış bir turnuvada kaydı bulunan çok üyeli bir takımdan bir üyenin hesap devre dışı bırakma nedeniyle ayrılması durumunda kadro tamlığının bozulması, ilgili turnuva ve maç kurallarıyla ([Tournaments](tournaments.md), [Matches](matches.md)) tutarlı biçimde ele alınır.
+  - **Modüller Arası Turnuva Etkisi Kuralı:** Çok üyeli bir takımdan bir üyenin hesap devre dışı bırakma nedeniyle ayrılmasıyla kadro sayısı oyun takım büyüklüğünün altına düşerse, takımın henüz **beklemede** olan turnuva başvuruları onay aşamasında tam kadro şartına takılır ([Tournaments](tournaments.md) `FR-008`); halihazırda **onaylı** olan turnuva kayıtları ise otomatik olarak iptal edilmez ve fikstür bütünlüğü korunur.
