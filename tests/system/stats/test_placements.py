@@ -61,6 +61,14 @@ def test_finish_tournament_records_placements_and_history_atomically(db_conn):
     stored = get_tournament_placements(db_conn, tr_id)
     assert [r["team_name"] for r in stored] == ["Alpha", "Bravo", "Charlie", "Delta"]
 
+    # BCNF check: 4 teams share 3 distinct tiers (1st, 2nd, shared 3rd-4th).
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) AS cnt FROM placement_tiers WHERE tournament_id = %s",
+            (tr_id,),
+        )
+        assert cur.fetchone()["cnt"] == 3
+
     timeline = get_tournament_status_history(db_conn, tr_id)
     assert timeline[-1]["old_status"] == "ongoing"
     assert timeline[-1]["new_status"] == "finished"
@@ -138,45 +146,67 @@ def test_finish_tournament_validates_existence_and_note_length(db_conn):
 
 
 @pytest.mark.system
-def test_placements_schema_enforces_eliminated_round_constraints(db_conn):
+def test_placement_tiers_and_placements_schema_enforces_bcnf_constraints(db_conn):
     org = create_user(db_conn, roles=("player", "organizer"))
     p1 = create_user(db_conn)
     game_id = create_game(db_conn, team_size=1)
     team_id = create_team(db_conn, game_id=game_id, captain_id=p1["user_id"])
     tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="finished")
 
-    # Champion cannot have a non-null eliminated_round.
+    # Champion tier cannot have a non-null eliminated_round.
     with pytest.raises(psycopg.errors.CheckViolation):
         with db_conn.transaction(), db_conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO placements
-                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                VALUES (%s, %s, 1, 1, 2, 0)
+                INSERT INTO placement_tiers
+                    (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, 1, 1, 2, 0)
                 """,
-                (tr_id, team_id),
+                (tr_id,),
             )
 
-    # Non-champion must have a non-null eliminated_round.
+    # Champion tier must have place_to = 1 (single champion).
     with pytest.raises(psycopg.errors.CheckViolation):
         with db_conn.transaction(), db_conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO placements
-                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                VALUES (%s, %s, 2, 2, NULL, 0)
+                INSERT INTO placement_tiers
+                    (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, 1, 2, NULL, 0)
                 """,
-                (tr_id, team_id),
+                (tr_id,),
             )
 
-    # eliminated_round must be >= 1 when present.
+    # Non-champion tier must have a non-null eliminated_round >= 1.
     with pytest.raises(psycopg.errors.CheckViolation):
         with db_conn.transaction(), db_conn.cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO placements
-                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
-                VALUES (%s, %s, 2, 2, 0, 0)
+                INSERT INTO placement_tiers
+                    (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, 2, 2, NULL, 0)
+                """,
+                (tr_id,),
+            )
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO placement_tiers
+                    (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, 2, 2, 0, 0)
+                """,
+                (tr_id,),
+            )
+
+    # Team placement cannot reference a non-existent placement tier (composite FK).
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO placements (tournament_id, team_id, place_from)
+                VALUES (%s, %s, 1)
                 """,
                 (tr_id, team_id),
             )

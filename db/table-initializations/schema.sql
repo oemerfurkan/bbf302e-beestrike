@@ -1,6 +1,6 @@
 -- BeeStrike: Esports Tournament Management Platform
 -- BBF 302E Database Systems, Fall 2026
--- PostgreSQL schema (15 tables). Matches the Milestone 2 data model.
+-- PostgreSQL schema (16 tables). Decomposed placements into placement_tiers + placements (BCNF).
 -- Run with: psql -d beestrike -f db/schema.sql
 
 BEGIN;
@@ -210,18 +210,29 @@ CREATE UNIQUE INDEX result_reports_pending_key   ON result_reports (match_id, re
 -- Results history and statistics (Emre Erbekin)
 -- ---------------------------------------------------------------
 
-CREATE TABLE placements (
+CREATE TABLE placement_tiers (
     tournament_id    INTEGER       NOT NULL REFERENCES tournaments (tournament_id),
-    team_id          INTEGER       NOT NULL REFERENCES teams (team_id),
     place_from       SMALLINT      NOT NULL CHECK (place_from >= 1),
     place_to         SMALLINT      NOT NULL,
     eliminated_round SMALLINT      CHECK (eliminated_round IS NULL OR eliminated_round >= 1),
     prize_amount     NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (prize_amount >= 0),
-    recorded_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
-    PRIMARY KEY (tournament_id, team_id),
+    PRIMARY KEY (tournament_id, place_from),
+    UNIQUE (tournament_id, place_to),
+    UNIQUE (tournament_id, eliminated_round),
     CHECK (place_to >= place_from),
     CHECK ((place_from = 1) = (eliminated_round IS NULL)),
+    CHECK (place_from > 1 OR place_to = 1),
     CHECK (prize_amount = 0 OR place_from <= 3)
+);
+
+CREATE TABLE placements (
+    tournament_id INTEGER     NOT NULL,
+    team_id       INTEGER     NOT NULL REFERENCES teams (team_id),
+    place_from    SMALLINT    NOT NULL,
+    recorded_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (tournament_id, team_id),
+    FOREIGN KEY (tournament_id, place_from)
+        REFERENCES placement_tiers (tournament_id, place_from)
 );
 CREATE INDEX placements_team_id_idx ON placements (team_id);
 

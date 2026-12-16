@@ -37,7 +37,7 @@ _DROP_SQL_PATH = _REPO_ROOT / "db" / "sql" / "RESET.sql"
 _SCHEMA_SQL_PATH = _REPO_ROOT / "db" / "table-initializations" / "schema.sql"
 
 _DATA_TABLES_TO_TRUNCATE = (
-    "tournament_status_history, placements, result_reports, matches, "
+    "tournament_status_history, placements, placement_tiers, result_reports, matches, "
     "registrations, tournaments, join_requests, team_memberships, teams, "
     "games, player_profiles, user_sessions, user_roles, users"
 )

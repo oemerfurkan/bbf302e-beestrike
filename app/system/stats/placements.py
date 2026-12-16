@@ -196,21 +196,37 @@ def finish_tournament_and_record_placements(
             (tournament_id, tournament["status"], actor_user_id, clean_note),
         )
 
+        seen_tiers: dict[int, tuple[int, int, int, int | None, Decimal]] = {}
+        for row in placement_rows:
+            pf = row["place_from"]
+            if pf not in seen_tiers:
+                seen_tiers[pf] = (
+                    tournament_id,
+                    pf,
+                    row["place_to"],
+                    row["eliminated_round"],
+                    row["prize_amount"],
+                )
+
         cur.executemany(
             """
-            INSERT INTO placements
-                (tournament_id, team_id, place_from, place_to,
-                 eliminated_round, prize_amount)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO placement_tiers
+                (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            list(seen_tiers.values()),
+        )
+
+        cur.executemany(
+            """
+            INSERT INTO placements (tournament_id, team_id, place_from)
+            VALUES (%s, %s, %s)
             """,
             [
                 (
                     tournament_id,
                     row["team_id"],
                     row["place_from"],
-                    row["place_to"],
-                    row["eliminated_round"],
-                    row["prize_amount"],
                 )
                 for row in placement_rows
             ],
@@ -233,11 +249,14 @@ def get_tournament_placements(
                    t.name AS team_name,
                    t.tag AS team_tag,
                    p.place_from,
-                   p.place_to,
-                   p.eliminated_round,
-                   p.prize_amount,
+                   pt.place_to,
+                   pt.eliminated_round,
+                   pt.prize_amount,
                    p.recorded_at
             FROM placements p
+            JOIN placement_tiers pt
+              ON pt.tournament_id = p.tournament_id
+             AND pt.place_from = p.place_from
             JOIN teams t ON t.team_id = p.team_id
             WHERE p.tournament_id = %s
             ORDER BY p.place_from ASC, t.name ASC

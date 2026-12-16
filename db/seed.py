@@ -12,7 +12,7 @@ import math
 import os
 import random
 import secrets
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, Decimal
 
 import psycopg
 from dotenv import load_dotenv
@@ -459,15 +459,15 @@ def seed_results(cur):
 
     total_teams = 1 + sum(len(ids) for ids in losers_by_round.values())
 
-    # FR-29 exact Decimal prize split (never float)
+    # BS-003 exact Decimal prize split with ROUND_DOWN (never exceeds prize_pool)
     if total_teams == 2:
-        first_prize = (prize_pool * Decimal("0.70")).quantize(_CENT, rounding=ROUND_HALF_UP)
-        second_prize = prize_pool - first_prize
+        first_prize = (prize_pool * Decimal("0.70")).quantize(_CENT, rounding=ROUND_DOWN)
+        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_DOWN)
         third_pool = Decimal("0.00")
     else:
-        first_prize = (prize_pool * Decimal("0.50")).quantize(_CENT, rounding=ROUND_HALF_UP)
-        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_HALF_UP)
-        third_pool = prize_pool - first_prize - second_prize
+        first_prize = (prize_pool * Decimal("0.50")).quantize(_CENT, rounding=ROUND_DOWN)
+        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_DOWN)
+        third_pool = (prize_pool * Decimal("0.20")).quantize(_CENT, rounding=ROUND_DOWN)
 
     # 1. Transition tournament to 'finished' and append status history
     cur.execute(
@@ -483,9 +483,12 @@ def seed_results(cur):
         (t_id, org_id, "Final match completed; placements recorded."),
     )
 
-    # 2. Insert frozen placements and prizes
+    # 2. Insert frozen placement tiers (BCNF) and team placement assignments
+    tier_rows = [
+        (t_id, 1, 1, None, first_prize),
+    ]
     placement_rows = [
-        (t_id, champion_id, 1, 1, None, first_prize),
+        (t_id, champion_id, 1),
     ]
 
     next_place = 2
@@ -498,27 +501,36 @@ def seed_results(cur):
             prize = second_prize
         elif place_from == 3:
             prize = (third_pool / Decimal(len(losers))).quantize(
-                _CENT, rounding=ROUND_HALF_UP
+                _CENT, rounding=ROUND_DOWN
             )
         else:
             prize = Decimal("0.00")
 
+        tier_rows.append((t_id, place_from, place_to, r, prize))
         for team_id in losers:
-            placement_rows.append((t_id, team_id, place_from, place_to, r, prize))
+            placement_rows.append((t_id, team_id, place_from))
 
         next_place += len(losers)
 
     cur.executemany(
         """
+        INSERT INTO placement_tiers
+            (tournament_id, place_from, place_to, eliminated_round, prize_amount)
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        tier_rows,
+    )
+
+    cur.executemany(
+        """
         INSERT INTO placements
-            (tournament_id, team_id, place_from, place_to,
-             eliminated_round, prize_amount, recorded_at)
-        VALUES (%s, %s, %s, %s, %s, %s, now() - INTERVAL '7 days')
+            (tournament_id, team_id, place_from, recorded_at)
+        VALUES (%s, %s, %s, now() - INTERVAL '7 days')
         """,
         placement_rows,
     )
 
-    print(f"  placements: {len(placement_rows)}")
+    print(f"  placement_tiers: {len(tier_rows)}, placements: {len(placement_rows)}")
 
 
 # ---------------------------------------------------------------------------

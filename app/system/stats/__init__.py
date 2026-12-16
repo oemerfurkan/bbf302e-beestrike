@@ -1,7 +1,7 @@
 """Flask-free System package for statistics, rankings, placements, and history.
 
 Owner:  Emre Erbekin
-Tables: placements, tournament_status_history (reads across matches, tournaments,
+Tables: placement_tiers, placements, tournament_status_history (reads across matches, tournaments,
         teams, games, team_memberships, users, player_profiles)
 Spec:   docs/stats.md (BS-001 to BS-009, FR-001 to FR-007)
 

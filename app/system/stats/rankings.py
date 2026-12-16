@@ -103,8 +103,11 @@ def get_team_stats(
             team_placements AS (
                 SELECT MIN(p.place_from) AS best_place,
                        COUNT(*) FILTER (WHERE p.place_from = 1) AS championships,
-                       COALESCE(SUM(p.prize_amount), 0.00::NUMERIC(12,2)) AS total_prize
+                       COALESCE(SUM(pt.prize_amount), 0.00::NUMERIC(12,2)) AS total_prize
                 FROM placements p
+                JOIN placement_tiers pt
+                  ON pt.tournament_id = p.tournament_id
+                 AND pt.place_from = p.place_from
                 WHERE p.team_id = %s
             )
             SELECT t.team_id,
@@ -158,11 +161,14 @@ def get_team_placement_history(
                    tr.start_date,
                    tr.end_date,
                    p.place_from,
-                   p.place_to,
-                   p.eliminated_round,
-                   p.prize_amount,
+                   pt.place_to,
+                   pt.eliminated_round,
+                   pt.prize_amount,
                    p.recorded_at
             FROM placements p
+            JOIN placement_tiers pt
+              ON pt.tournament_id = p.tournament_id
+             AND pt.place_from = p.place_from
             JOIN tournaments tr ON tr.tournament_id = p.tournament_id
             WHERE p.team_id = %s
             ORDER BY tr.start_date DESC, tr.tournament_id DESC

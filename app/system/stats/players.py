@@ -129,9 +129,9 @@ def get_player_tournament_history(
                    COUNT(pm.match_id) FILTER (WHERE pm.is_win) AS wins,
                    COUNT(pm.match_id) FILTER (WHERE NOT pm.is_win) AS losses,
                    p.place_from,
-                   p.place_to,
-                   p.eliminated_round,
-                   p.prize_amount
+                   pt.place_to,
+                   pt.eliminated_round,
+                   pt.prize_amount
             FROM player_matches pm
             JOIN tournaments tr ON tr.tournament_id = pm.tournament_id
             JOIN games g ON g.game_id = tr.game_id
@@ -139,9 +139,12 @@ def get_player_tournament_history(
             LEFT JOIN placements p
               ON p.tournament_id = pm.tournament_id
              AND p.team_id = pm.team_id
+            LEFT JOIN placement_tiers pt
+              ON pt.tournament_id = p.tournament_id
+             AND pt.place_from = p.place_from
             GROUP BY tr.tournament_id, tr.name, tr.status, tr.start_date, tr.end_date,
                      g.game_id, g.name, t.team_id, t.name, t.tag,
-                     p.place_from, p.place_to, p.eliminated_round, p.prize_amount
+                     p.place_from, pt.place_to, pt.eliminated_round, pt.prize_amount
             ORDER BY tr.start_date DESC, tr.tournament_id DESC
             """,
             (user_id,),

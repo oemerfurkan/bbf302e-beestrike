@@ -1,8 +1,8 @@
 -- ============================================================================
 -- CRUD Operations & Complex Queries - Emre Erbekin (150240056)
--- Responsible Tables: placements, tournament_status_history
--- Requirements: FR-29 to FR-35 (Parameterized Python versions in
---               app/blueprints/stats/queries.py)
+-- Responsible Tables: placement_tiers, placements, tournament_status_history
+-- Requirements: FR-001 to FR-007 (Parameterized Python versions in
+--               app/system/stats/)
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -17,15 +17,24 @@ VALUES
     (1, 'ongoing', 'finished', 1, 'Final match completed; placements recorded.')
 RETURNING history_id, tournament_id, old_status, new_status, changed_at;
 
--- Example 4-team tournament with 1,000.00 prize pool (50% / 30% / 20% split):
-INSERT INTO placements
-    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
+-- Example 4-team tournament with 1,000.00 prize pool (50% / 30% / 20% split)
+-- Decomposed into BCNF: placement_tiers (tier rules) + placements (team assignments):
+INSERT INTO placement_tiers
+    (tournament_id, place_from, place_to, eliminated_round, prize_amount)
 VALUES
-    (1, 1, 1, 1, NULL, 500.00),  -- Champion (1st)
-    (1, 2, 2, 2, 2,    300.00),  -- Runner-up (2nd, lost in final round 2)
-    (1, 3, 3, 4, 1,    100.00),  -- Shared 3rd-4th (lost in semi-final round 1)
-    (1, 4, 3, 4, 1,    100.00)   -- Shared 3rd-4th (lost in semi-final round 1)
-RETURNING tournament_id, team_id, place_from, place_to, prize_amount, recorded_at;
+    (1, 1, 1, NULL, 500.00),  -- Champion tier (1st)
+    (1, 2, 2, 2,    300.00),  -- Runner-up tier (2nd, lost in final round 2)
+    (1, 3, 4, 1,    100.00)   -- Shared 3rd-4th tier (lost in semi-final round 1)
+RETURNING tournament_id, place_from, place_to, eliminated_round, prize_amount;
+
+INSERT INTO placements
+    (tournament_id, team_id, place_from)
+VALUES
+    (1, 1, 1),  -- Champion (1st)
+    (1, 2, 2),  -- Runner-up (2nd)
+    (1, 3, 3),  -- Shared 3rd-4th
+    (1, 4, 3)   -- Shared 3rd-4th
+RETURNING tournament_id, team_id, place_from, recorded_at;
 
 
 -- ----------------------------------------------------------------------------
@@ -38,11 +47,14 @@ SELECT p.tournament_id,
        t.name AS team_name,
        t.tag AS team_tag,
        p.place_from,
-       p.place_to,
-       p.eliminated_round,
-       p.prize_amount,
+       pt.place_to,
+       pt.eliminated_round,
+       pt.prize_amount,
        p.recorded_at
 FROM placements p
+JOIN placement_tiers pt
+  ON pt.tournament_id = p.tournament_id
+ AND pt.place_from = p.place_from
 JOIN teams t ON t.team_id = p.team_id
 WHERE p.tournament_id = 1
 ORDER BY p.place_from ASC, t.name ASC;
@@ -156,9 +168,9 @@ SELECT tr.tournament_id,
        COUNT(pm.match_id) FILTER (WHERE pm.is_win) AS wins,
        COUNT(pm.match_id) FILTER (WHERE NOT pm.is_win) AS losses,
        p.place_from,
-       p.place_to,
-       p.eliminated_round,
-       p.prize_amount
+       pt.place_to,
+       pt.eliminated_round,
+       pt.prize_amount
 FROM player_matches pm
 JOIN tournaments tr ON tr.tournament_id = pm.tournament_id
 JOIN games g ON g.game_id = tr.game_id
@@ -166,9 +178,12 @@ JOIN teams t ON t.team_id = pm.team_id
 LEFT JOIN placements p
   ON p.tournament_id = pm.tournament_id
  AND p.team_id = pm.team_id
+LEFT JOIN placement_tiers pt
+  ON pt.tournament_id = p.tournament_id
+ AND pt.place_from = p.place_from
 GROUP BY tr.tournament_id, tr.name, tr.status, tr.start_date, tr.end_date,
          g.game_id, g.name, t.team_id, t.name, t.tag,
-         p.place_from, p.place_to, p.eliminated_round, p.prize_amount
+         p.place_from, pt.place_to, pt.eliminated_round, pt.prize_amount
 ORDER BY tr.start_date DESC, tr.tournament_id DESC;
 
 

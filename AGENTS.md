@@ -34,7 +34,7 @@ app/
   templates/           # base.html, index.html ve blueprint şablonları
 db/
   table-initializations/
-    schema.sql         # 15 tablonun tek kaynak (source of truth) şeması + tablo bazlı dosyalar
+    schema.sql         # 16 tablonun tek kaynak (source of truth) şeması + tablo bazlı dosyalar
   crud-*.sql           # Ders için ham SQL CRUD ve karmaşık sorgu demoları
   drop.sql             # Geliştirme ortamında tüm tabloları siler
   seed.py              # Faker ile deterministik (SEED=302) örnek veri üretici
@@ -43,7 +43,7 @@ tests/                 # pytest test paketi (unit/, system/<modül>/, blueprints
 config.py / run.py     # .env tabanlı konfigürasyon ve giriş noktası
 ```
 
-## 3. Ekip Sahipliği ve 15 Tablo
+## 3. Ekip Sahipliği ve 16 Tablo
 
 | Alan (Blueprint) | Sorumlu | Tablolar |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ config.py / run.py     # .env tabanlı konfigürasyon ve giriş noktası
 | `teams` | Doğukan Duran | `games`, `teams`, `team_memberships`, `join_requests` |
 | `tournaments` | Mehmet Raşit Arda | `tournaments`, `registrations` |
 | `matches` | Muhammet Ahmet Saydam | `matches`, `result_reports` |
-| `stats` | Emre Erbekin | `placements`, `tournament_status_history` |
+| `stats` | Emre Erbekin | `placement_tiers`, `placements`, `tournament_status_history` |
 
 ## 4. Temel Komutlar
 
