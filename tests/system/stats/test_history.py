@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import psycopg
 import pytest
 
 from app.system.core.errors import NotFoundError, ValidationError
@@ -124,3 +125,20 @@ def test_history_rejects_invalid_status_and_missing_tournament(db_conn):
 
     with pytest.raises(NotFoundError):
         get_tournament_status_history(db_conn, -999)
+
+
+@pytest.mark.system
+def test_status_history_schema_enforces_old_status_domain(db_conn):
+    org = create_user(db_conn, roles=("player", "organizer"))
+    game_id = create_game(db_conn)
+    tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="draft")
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db_conn.transaction():
+            add_status_history(
+                db_conn,
+                tournament_id=tr_id,
+                old_status="invalid_status",
+                new_status="registration_open",
+                changed_by=org["user_id"],
+            )

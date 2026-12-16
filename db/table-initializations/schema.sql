@@ -215,11 +215,12 @@ CREATE TABLE placements (
     team_id          INTEGER       NOT NULL REFERENCES teams (team_id),
     place_from       SMALLINT      NOT NULL CHECK (place_from >= 1),
     place_to         SMALLINT      NOT NULL,
-    eliminated_round SMALLINT,
+    eliminated_round SMALLINT      CHECK (eliminated_round IS NULL OR eliminated_round >= 1),
     prize_amount     NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (prize_amount >= 0),
     recorded_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
     PRIMARY KEY (tournament_id, team_id),
     CHECK (place_to >= place_from),
+    CHECK ((place_from = 1) = (eliminated_round IS NULL)),
     CHECK (prize_amount = 0 OR place_from <= 3)
 );
 CREATE INDEX placements_team_id_idx ON placements (team_id);
@@ -227,7 +228,8 @@ CREATE INDEX placements_team_id_idx ON placements (team_id);
 CREATE TABLE tournament_status_history (
     history_id    INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tournament_id INTEGER     NOT NULL REFERENCES tournaments (tournament_id),
-    old_status    VARCHAR(20),
+    old_status    VARCHAR(20)
+                  CHECK (old_status IS NULL OR old_status IN ('draft', 'registration_open', 'registration_closed', 'ongoing', 'finished', 'cancelled')),
     new_status    VARCHAR(20) NOT NULL
                   CHECK (new_status IN ('draft', 'registration_open', 'registration_closed', 'ongoing', 'finished', 'cancelled')),
     changed_by    INTEGER     NOT NULL REFERENCES users (user_id),

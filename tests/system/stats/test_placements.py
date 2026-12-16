@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+import psycopg
 import pytest
 
 from app.system.core.errors import (
@@ -134,3 +135,48 @@ def test_finish_tournament_validates_existence_and_note_length(db_conn):
 
     with pytest.raises(NotFoundError):
         get_tournament_placements(db_conn, -999)
+
+
+@pytest.mark.system
+def test_placements_schema_enforces_eliminated_round_constraints(db_conn):
+    org = create_user(db_conn, roles=("player", "organizer"))
+    p1 = create_user(db_conn)
+    game_id = create_game(db_conn, team_size=1)
+    team_id = create_team(db_conn, game_id=game_id, captain_id=p1["user_id"])
+    tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="finished")
+
+    # Champion cannot have a non-null eliminated_round.
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO placements
+                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, %s, 1, 1, 2, 0)
+                """,
+                (tr_id, team_id),
+            )
+
+    # Non-champion must have a non-null eliminated_round.
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO placements
+                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, %s, 2, 2, NULL, 0)
+                """,
+                (tr_id, team_id),
+            )
+
+    # eliminated_round must be >= 1 when present.
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with db_conn.transaction(), db_conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO placements
+                    (tournament_id, team_id, place_from, place_to, eliminated_round, prize_amount)
+                VALUES (%s, %s, 2, 2, 0, 0)
+                """,
+                (tr_id, team_id),
+            )
