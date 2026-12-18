@@ -17,6 +17,43 @@ from . import bp
 
 
 # ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _advance_winner(cur, next_match_id, next_slot, winner_id):
+    """Place winner into the correct team slot of the next match."""
+    if next_slot == 1:
+        cur.execute(
+            "UPDATE matches SET team1_id = %s WHERE match_id = %s",
+            (winner_id, next_match_id),
+        )
+    else:
+        cur.execute(
+            "UPDATE matches SET team2_id = %s WHERE match_id = %s",
+            (winner_id, next_match_id),
+        )
+
+
+def _validate_bo_scores(t1s, t2s, winner_id, team1_id, team2_id, best_of):
+    """Return an error string if the scores are invalid for the given best_of, else None."""
+    wins_needed = (best_of + 1) // 2
+    winner_score = t1s if winner_id == team1_id else t2s
+    loser_score  = t2s if winner_id == team1_id else t1s
+
+    if winner_score != wins_needed:
+        return (
+            f"In a Bo{best_of} the winner needs exactly {wins_needed} wins "
+            f"(submitted: {winner_score})"
+        )
+    if loser_score >= wins_needed:
+        return (
+            f"Loser score ({loser_score}) cannot reach or exceed "
+            f"{wins_needed} in a Bo{best_of}"
+        )
+    return None
+
+
+# ---------------------------------------------------------------------------
 # FR-26  –  View bracket
 # GET /matches/<tournament_id>
 # ---------------------------------------------------------------------------
@@ -28,6 +65,7 @@ def bracket(tournament_id):
             m.match_id,
             m.round_no,
             m.match_no,
+            m.best_of,
             t1.name   AS team1_name,
             t2.name   AS team2_name,
             m.team1_score,
@@ -50,12 +88,11 @@ def bracket(tournament_id):
 # ---------------------------------------------------------------------------
 # FR-22  –  Generate (or regenerate) bracket
 # POST /matches/<tournament_id>/generate
-# Body JSON: (none required)
+# Body JSON: { "organizer_id": int, "best_of": 1|3|5 }
 # ---------------------------------------------------------------------------
 
-def _build_bracket(cur, tournament_id, org_id):
+def _build_bracket(cur, tournament_id, org_id, best_of=1):
     """Insert match rows for a single-elimination bracket. Called inside a transaction."""
-    # Fail if any match has already started (has a result or is past its scheduled time).
     cur.execute("""
         SELECT 1 FROM matches
         WHERE tournament_id = %s
@@ -66,10 +103,8 @@ def _build_bracket(cur, tournament_id, org_id):
     if cur.fetchone():
         raise ValueError("bracket cannot be regenerated after a match has started")
 
-    # Remove old matches (and their result_reports via ON DELETE CASCADE).
     cur.execute("DELETE FROM matches WHERE tournament_id = %s", (tournament_id,))
 
-    # Approved teams ordered by seed.
     cur.execute("""
         SELECT team_id FROM registrations
         WHERE tournament_id = %s AND status = 'approved'
@@ -83,9 +118,8 @@ def _build_bracket(cur, tournament_id, org_id):
     rounds = math.ceil(math.log2(n))
     bracket_size = 2 ** rounds
     while len(team_ids) < bracket_size:
-        team_ids.append(None)  # bye slot
+        team_ids.append(None)
 
-    # Build from final backwards; track (round, match_no) -> match_id.
     match_map = {}
     for r in range(rounds, 0, -1):
         n_matches = 2 ** (rounds - r)
@@ -100,13 +134,13 @@ def _build_bracket(cur, tournament_id, org_id):
 
             cur.execute("""
                 INSERT INTO matches
-                    (tournament_id, round_no, match_no, status, next_match_id, next_slot)
-                VALUES (%s, %s, %s, 'pending', %s, %s)
+                    (tournament_id, round_no, match_no, status,
+                     next_match_id, next_slot, best_of)
+                VALUES (%s, %s, %s, 'pending', %s, %s, %s)
                 RETURNING match_id
-            """, (tournament_id, r, m, next_match_id, next_slot))
+            """, (tournament_id, r, m, next_match_id, next_slot, best_of))
             match_map[(r, m)] = cur.fetchone()["match_id"]
 
-    # Assign round-1 teams: seed m vs seed (bracket_size + 1 - m).
     for m in range(1, bracket_size // 2 + 1):
         team1 = team_ids[m - 1]
         team2 = team_ids[bracket_size - m]
@@ -143,34 +177,54 @@ def _build_bracket(cur, tournament_id, org_id):
     return len(match_map)
 
 
-def _advance_winner(cur, next_match_id, next_slot, winner_id):
-    """Place winner into the correct team slot of the next match."""
-    if next_slot == 1:
-        cur.execute(
-            "UPDATE matches SET team1_id = %s WHERE match_id = %s",
-            (winner_id, next_match_id),
-        )
-    else:
-        cur.execute(
-            "UPDATE matches SET team2_id = %s WHERE match_id = %s",
-            (winner_id, next_match_id),
-        )
-
-
 @bp.route("/<int:tournament_id>/generate", methods=["POST"])
 def generate_bracket(tournament_id):
-    # Caller must supply organizer_id in JSON (auth layer will replace this later).
     data = request.get_json(silent=True) or {}
-    org_id = data.get("organizer_id")
+    org_id  = data.get("organizer_id")
+    best_of = data.get("best_of", 1)
+
+    if best_of not in (1, 3, 5):
+        return jsonify({"error": "best_of must be 1, 3, or 5"}), 400
 
     conn = db.get_db()
     with conn.cursor(row_factory=__import__("psycopg").rows.dict_row) as cur:
         try:
-            count = _build_bracket(cur, tournament_id, org_id)
+            count = _build_bracket(cur, tournament_id, org_id, best_of=best_of)
         except ValueError as exc:
             return jsonify({"error": str(exc)}), 400
 
-    return jsonify({"matches_created": count}), 201
+    return jsonify({"matches_created": count, "best_of": best_of}), 201
+
+
+# ---------------------------------------------------------------------------
+# FR-23  –  Update best_of format for a pending match
+# PATCH /matches/<match_id>/format
+# Body JSON: { "best_of": 1|3|5 }
+# ---------------------------------------------------------------------------
+
+@bp.route("/<int:match_id>/format", methods=["PATCH"])
+def set_match_format(match_id):
+    data = request.get_json(silent=True) or {}
+    best_of = data.get("best_of")
+
+    if best_of not in (1, 3, 5):
+        return jsonify({"error": "best_of must be 1, 3, or 5"}), 400
+
+    conn = db.get_db()
+    with conn.cursor(row_factory=__import__("psycopg").rows.dict_row) as cur:
+        cur.execute("SELECT status FROM matches WHERE match_id = %s", (match_id,))
+        match = cur.fetchone()
+        if not match:
+            return jsonify({"error": "match not found"}), 404
+        if match["status"] == "completed":
+            return jsonify({"error": "cannot change format of a completed match"}), 400
+
+        cur.execute(
+            "UPDATE matches SET best_of = %s WHERE match_id = %s",
+            (best_of, match_id),
+        )
+
+    return jsonify({"ok": True, "match_id": match_id, "best_of": best_of})
 
 
 # ---------------------------------------------------------------------------
@@ -183,22 +237,21 @@ def generate_bracket(tournament_id):
 @bp.route("/<int:match_id>/result", methods=["PATCH"])
 def enter_result(match_id):
     data = request.get_json(silent=True) or {}
-    t1s       = data.get("team1_score")
-    t2s       = data.get("team2_score")
-    winner_id = data.get("winner_team_id")
+    t1s        = data.get("team1_score")
+    t2s        = data.get("team2_score")
+    winner_id  = data.get("winner_team_id")
     entered_by = data.get("entered_by")
 
     if None in (t1s, t2s, winner_id):
         return jsonify({"error": "team1_score, team2_score and winner_team_id are required"}), 400
-    if t1s == t2s:
-        return jsonify({"error": "scores must differ (no draws)"}), 400
 
     conn = db.get_db()
     with conn.cursor(row_factory=__import__("psycopg").rows.dict_row) as cur:
-        cur.execute(
-            "SELECT match_id, status, next_match_id, next_slot, team1_id, team2_id FROM matches WHERE match_id = %s",
-            (match_id,),
-        )
+        cur.execute("""
+            SELECT match_id, status, next_match_id, next_slot,
+                   team1_id, team2_id, best_of
+            FROM matches WHERE match_id = %s
+        """, (match_id,))
         match = cur.fetchone()
         if not match:
             return jsonify({"error": "match not found"}), 404
@@ -216,11 +269,18 @@ def enter_result(match_id):
             if cur.fetchone():
                 return jsonify({"error": "cannot correct result – next match has already started"}), 409
 
-        # Validate winner is one of the two teams.
         if winner_id not in (match["team1_id"], match["team2_id"]):
             return jsonify({"error": "winner_team_id must be one of the two teams"}), 400
 
-        # Update the match.
+        # Validate scores against best_of format.
+        err = _validate_bo_scores(
+            t1s, t2s, winner_id,
+            match["team1_id"], match["team2_id"],
+            match["best_of"],
+        )
+        if err:
+            return jsonify({"error": err}), 400
+
         cur.execute("""
             UPDATE matches
             SET team1_score       = %s,
@@ -232,11 +292,9 @@ def enter_result(match_id):
             WHERE match_id = %s
         """, (t1s, t2s, winner_id, entered_by, match_id))
 
-        # Advance winner to the next match.
         if match["next_match_id"]:
             _advance_winner(cur, match["next_match_id"], match["next_slot"], winner_id)
 
-        # Close any pending result_reports for this match.
         cur.execute("""
             UPDATE result_reports
             SET status = 'closed', reviewed_at = now()
@@ -247,7 +305,7 @@ def enter_result(match_id):
 
 
 # ---------------------------------------------------------------------------
-# FR-27  –  Submit / confirm / reject a result report
+# FR-27  –  Submit a result report (captain self-report)
 # POST /matches/<match_id>/reports
 # Body JSON: { "reported_by": int, "reporting_team_id": int,
 #              "team1_score": int, "team2_score": int, "winner_team_id": int }
@@ -264,15 +322,13 @@ def submit_report(match_id):
 
     if None in (reported_by, reporting_team_id, t1s, t2s, winner_id):
         return jsonify({"error": "all fields are required"}), 400
-    if t1s == t2s:
-        return jsonify({"error": "scores must differ (no draws)"}), 400
 
     conn = db.get_db()
     with conn.cursor(row_factory=__import__("psycopg").rows.dict_row) as cur:
-        cur.execute(
-            "SELECT match_id, status, team1_id, team2_id FROM matches WHERE match_id = %s",
-            (match_id,),
-        )
+        cur.execute("""
+            SELECT match_id, status, team1_id, team2_id, best_of
+            FROM matches WHERE match_id = %s
+        """, (match_id,))
         match = cur.fetchone()
         if not match:
             return jsonify({"error": "match not found"}), 404
@@ -282,6 +338,14 @@ def submit_report(match_id):
             return jsonify({"error": "reporting_team_id must be one of the two teams"}), 400
         if winner_id not in (match["team1_id"], match["team2_id"]):
             return jsonify({"error": "winner_team_id must be one of the two teams"}), 400
+
+        err = _validate_bo_scores(
+            t1s, t2s, winner_id,
+            match["team1_id"], match["team2_id"],
+            match["best_of"],
+        )
+        if err:
+            return jsonify({"error": err}), 400
 
         cur.execute("""
             INSERT INTO result_reports
@@ -334,6 +398,7 @@ def needs_review():
             m.tournament_id,
             m.round_no,
             m.match_no,
+            m.best_of,
             t1.name                               AS team1_name,
             t2.name                               AS team2_name,
             COUNT(rr.report_id)                   AS pending_reports,
@@ -345,7 +410,8 @@ def needs_review():
             ON rr.match_id = m.match_id AND rr.status = 'pending'
         WHERE m.status NOT IN ('completed', 'bye')
           AND m.winner_team_id IS NULL
-        GROUP BY m.match_id, m.tournament_id, m.round_no, m.match_no, t1.name, t2.name
+        GROUP BY m.match_id, m.tournament_id, m.round_no, m.match_no, m.best_of,
+                 t1.name, t2.name
         HAVING COUNT(rr.report_id) > 0
         ORDER BY conflict DESC, m.tournament_id, m.round_no, m.match_no
     """)
@@ -366,7 +432,8 @@ def team_path(tournament_id, team_id):
             -- Anchor: the round-1 match containing this team
             SELECT m.match_id, m.round_no, m.match_no,
                    m.team1_id, m.team2_id, m.winner_team_id,
-                   m.next_match_id, m.next_slot, m.status
+                   m.team1_score, m.team2_score,
+                   m.next_match_id, m.next_slot, m.status, m.best_of
             FROM matches m
             WHERE m.tournament_id = %s
               AND %s IN (m.team1_id, m.team2_id)
@@ -377,7 +444,8 @@ def team_path(tournament_id, team_id):
             -- Recursive: follow next_match_id as long as this team won
             SELECT m.match_id, m.round_no, m.match_no,
                    m.team1_id, m.team2_id, m.winner_team_id,
-                   m.next_match_id, m.next_slot, m.status
+                   m.team1_score, m.team2_score,
+                   m.next_match_id, m.next_slot, m.status, m.best_of
             FROM matches m
             JOIN path p ON m.match_id = p.next_match_id
             WHERE p.winner_team_id = %s
@@ -386,10 +454,13 @@ def team_path(tournament_id, team_id):
             p.match_id,
             p.round_no,
             p.match_no,
+            p.best_of,
             t1.name  AS team1_name,
             t2.name  AS team2_name,
             tw.name  AS winner_name,
-            p.status
+            p.status,
+            p.team1_score,
+            p.team2_score
         FROM path p
         LEFT JOIN teams t1 ON t1.team_id = p.team1_id
         LEFT JOIN teams t2 ON t2.team_id = p.team2_id

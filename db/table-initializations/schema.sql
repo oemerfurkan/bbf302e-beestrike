@@ -173,15 +173,20 @@ CREATE TABLE matches (
     result_entered_by INTEGER     REFERENCES users (user_id),
     next_match_id     INTEGER     REFERENCES matches (match_id),
     next_slot         SMALLINT    CHECK (next_slot IN (1, 2)),
+    best_of           SMALLINT    NOT NULL DEFAULT 1 CHECK (best_of IN (1, 3, 5)),
     UNIQUE (tournament_id, round_no, match_no),
     UNIQUE (next_match_id, next_slot),
     CHECK (team1_id <> team2_id),
     CHECK (winner_team_id IN (team1_id, team2_id)),
     CHECK ((next_match_id IS NULL) = (next_slot IS NULL)),
-    -- A completed match has a valid result without a draw.
+    -- A completed match must have a winner with exactly ceil(best_of/2) wins.
     CHECK (status <> 'completed'
-           OR (winner_team_id IS NOT NULL AND team1_score IS NOT NULL
-               AND team2_score IS NOT NULL AND team1_score <> team2_score))
+           OR (winner_team_id IS NOT NULL
+               AND team1_score IS NOT NULL
+               AND team2_score IS NOT NULL
+               AND team1_score <> team2_score
+               AND (   (winner_team_id = team1_id AND team1_score = (best_of + 1) / 2)
+                    OR (winner_team_id = team2_id AND team2_score = (best_of + 1) / 2))))
 );
 CREATE INDEX matches_team1_id_idx ON matches (team1_id);
 CREATE INDEX matches_team2_id_idx ON matches (team2_id);

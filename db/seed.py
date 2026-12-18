@@ -268,6 +268,25 @@ def _advance_winner(cur, next_match_id, next_slot, winner_id):
         )
 
 
+def _bo_scores(best_of, team1_wins):
+    """Return (team1_score, team2_score) for a Bo<best_of> series.
+    If team1_wins is True, team1 wins with the required map count.
+    The loser gets a random number of maps (0 to wins_needed-1).
+    """
+    wins_needed = (best_of + 1) // 2
+    loser_maps  = random.randint(0, wins_needed - 1)
+    if team1_wins:
+        return wins_needed, loser_maps
+    return loser_maps, wins_needed
+
+
+def _round_best_of(round_no, total_rounds):
+    """Pick best_of for a round: Bo3 for early rounds, Bo5 for the final."""
+    if round_no == total_rounds:  # final
+        return 5
+    return 3
+
+
 def seed_matches(cur):
     """Generate a single-elimination bracket and play it out for the ongoing tournament."""
     cur.execute(
@@ -322,10 +341,12 @@ def seed_matches(cur):
 
             cur.execute("""
                 INSERT INTO matches
-                    (tournament_id, round_no, match_no, status, next_match_id, next_slot)
-                VALUES (%s, %s, %s, 'pending', %s, %s)
+                    (tournament_id, round_no, match_no, status,
+                     next_match_id, next_slot, best_of)
+                VALUES (%s, %s, %s, 'pending', %s, %s, %s)
                 RETURNING match_id
-            """, (tournament_id, r, m, next_match_id, next_slot))
+            """, (tournament_id, r, m, next_match_id, next_slot,
+                  _round_best_of(r, rounds)))
             match_map[(r, m)] = cur.fetchone()["match_id"]
 
     # --- Assign teams to round-1 slots (seed i vs seed n+1-i) ---
@@ -373,7 +394,7 @@ def seed_matches(cur):
         for m in range(1, n_matches + 1):
             match_id = match_map[(r, m)]
             cur.execute(
-                "SELECT team1_id, team2_id, status, next_match_id, next_slot FROM matches WHERE match_id = %s",
+                "SELECT team1_id, team2_id, status, next_match_id, next_slot, best_of FROM matches WHERE match_id = %s",
                 (match_id,),
             )
             match = cur.fetchone()
@@ -383,9 +404,9 @@ def seed_matches(cur):
             if not match["team1_id"] or not match["team2_id"]:
                 continue
 
-            winner_id = random.choice([match["team1_id"], match["team2_id"]])
-            t1s = 1 if winner_id == match["team1_id"] else 0
-            t2s = 1 - t1s  # exactly one wins (no draw)
+            winner_id    = random.choice([match["team1_id"], match["team2_id"]])
+            team1_wins   = winner_id == match["team1_id"]
+            t1s, t2s     = _bo_scores(match["best_of"], team1_wins)
 
             # Keep match timestamps inside [start_date (-14d), end_date (-7d)]
             # and after team_memberships.joined_at (-30d).
