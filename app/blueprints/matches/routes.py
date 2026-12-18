@@ -9,6 +9,7 @@ All queries are raw, parameterised SQL through app.db (no ORM).
 """
 import math
 
+import psycopg.errors
 from flask import jsonify, request
 
 from app import db
@@ -93,6 +94,19 @@ def bracket(tournament_id):
 
 def _build_bracket(cur, tournament_id, org_id, best_of=1):
     """Insert match rows for a single-elimination bracket. Called inside a transaction."""
+    # Tournament must be in a state where bracket generation makes sense.
+    cur.execute(
+        "SELECT status FROM tournaments WHERE tournament_id = %s", (tournament_id,)
+    )
+    t = cur.fetchone()
+    if not t:
+        raise ValueError("tournament not found")
+    if t["status"] not in ("registration_closed", "ongoing"):
+        raise ValueError(
+            f"bracket can only be generated for a tournament in "
+            f"'registration_closed' or 'ongoing' status (current: '{t['status']}')"
+        )
+
     cur.execute("""
         SELECT 1 FROM matches
         WHERE tournament_id = %s
@@ -197,9 +211,11 @@ def generate_bracket(tournament_id):
 
 
 # ---------------------------------------------------------------------------
-# FR-23  –  Update best_of format for a pending match
+# FR-23  –  Update best_of format for an entire round
 # PATCH /matches/<match_id>/format
 # Body JSON: { "best_of": 1|3|5 }
+# Updates all matches in the same (tournament_id, round_no) atomically.
+# Rejected if any match in that round is already completed.
 # ---------------------------------------------------------------------------
 
 @bp.route("/<int:match_id>/format", methods=["PATCH"])
@@ -212,19 +228,36 @@ def set_match_format(match_id):
 
     conn = db.get_db()
     with conn.cursor(row_factory=__import__("psycopg").rows.dict_row) as cur:
-        cur.execute("SELECT status FROM matches WHERE match_id = %s", (match_id,))
+        cur.execute(
+            "SELECT tournament_id, round_no, status FROM matches WHERE match_id = %s",
+            (match_id,),
+        )
         match = cur.fetchone()
         if not match:
             return jsonify({"error": "match not found"}), 404
-        if match["status"] == "completed":
-            return jsonify({"error": "cannot change format of a completed match"}), 400
+        if match["status"] == "bye":
+            return jsonify({"error": "cannot change format of a bye match"}), 400
 
-        cur.execute(
-            "UPDATE matches SET best_of = %s WHERE match_id = %s",
-            (best_of, match_id),
-        )
+        t_id    = match["tournament_id"]
+        round_no = match["round_no"]
 
-    return jsonify({"ok": True, "match_id": match_id, "best_of": best_of})
+        # Reject if any match in the round is already completed.
+        cur.execute("""
+            SELECT COUNT(*) AS n FROM matches
+            WHERE tournament_id = %s AND round_no = %s AND status = 'completed'
+        """, (t_id, round_no))
+        if cur.fetchone()["n"] > 0:
+            return jsonify({
+                "error": "cannot change format: a match in this round is already completed"
+            }), 409
+
+        # Update every match in the round (non-bye ones) atomically.
+        cur.execute("""
+            UPDATE matches SET best_of = %s
+            WHERE tournament_id = %s AND round_no = %s AND status <> 'bye'
+        """, (best_of, t_id, round_no))
+
+    return jsonify({"ok": True, "tournament_id": t_id, "round_no": round_no, "best_of": best_of})
 
 
 # ---------------------------------------------------------------------------
@@ -258,6 +291,10 @@ def enter_result(match_id):
         if match["status"] == "bye":
             return jsonify({"error": "cannot set result on a bye match"}), 400
 
+        # Both teams must be assigned before a result can be entered.
+        if not match["team1_id"] or not match["team2_id"]:
+            return jsonify({"error": "teams not yet assigned – previous round must complete first"}), 409
+
         # FR-28: correction is allowed only while the next match has not started.
         if match["status"] == "completed" and match["next_match_id"]:
             cur.execute("""
@@ -272,7 +309,6 @@ def enter_result(match_id):
         if winner_id not in (match["team1_id"], match["team2_id"]):
             return jsonify({"error": "winner_team_id must be one of the two teams"}), 400
 
-        # Validate scores against best_of format.
         err = _validate_bo_scores(
             t1s, t2s, winner_id,
             match["team1_id"], match["team2_id"],
@@ -334,6 +370,11 @@ def submit_report(match_id):
             return jsonify({"error": "match not found"}), 404
         if match["status"] not in ("pending", "scheduled"):
             return jsonify({"error": "match is not in a reportable state"}), 400
+
+        # Both teams must be assigned.
+        if not match["team1_id"] or not match["team2_id"]:
+            return jsonify({"error": "teams not yet assigned – previous round must complete first"}), 409
+
         if reporting_team_id not in (match["team1_id"], match["team2_id"]):
             return jsonify({"error": "reporting_team_id must be one of the two teams"}), 400
         if winner_id not in (match["team1_id"], match["team2_id"]):
@@ -347,13 +388,16 @@ def submit_report(match_id):
         if err:
             return jsonify({"error": err}), 400
 
-        cur.execute("""
-            INSERT INTO result_reports
-                (match_id, reported_by, reporting_team_id, team1_score, team2_score, winner_team_id)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            RETURNING report_id
-        """, (match_id, reported_by, reporting_team_id, t1s, t2s, winner_id))
-        report_id = cur.fetchone()["report_id"]
+        try:
+            cur.execute("""
+                INSERT INTO result_reports
+                    (match_id, reported_by, reporting_team_id, team1_score, team2_score, winner_team_id)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                RETURNING report_id
+            """, (match_id, reported_by, reporting_team_id, t1s, t2s, winner_id))
+            report_id = cur.fetchone()["report_id"]
+        except psycopg.errors.UniqueViolation:
+            return jsonify({"error": "this team has already submitted a report for this match"}), 409
 
     return jsonify({"report_id": report_id}), 201
 
@@ -467,5 +511,8 @@ def team_path(tournament_id, team_id):
         LEFT JOIN teams tw ON tw.team_id = p.winner_team_id
         ORDER BY p.round_no
     """, (tournament_id, team_id, team_id))
+
+    if not rows:
+        return jsonify({"error": "team has no matches in this tournament"}), 404
 
     return jsonify([dict(r) for r in rows])
