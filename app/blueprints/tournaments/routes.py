@@ -164,3 +164,255 @@ def update_tournament_status_route(tournament_id):
 
     finally:
         cur.close()
+
+@bp.route("/register", methods=["POST"])
+def register_team_route():
+    data = request.get_json()
+
+    db = get_db()
+    cur = db.cursor()
+
+    try:
+        cur.execute(
+            """
+            INSERT INTO registrations (
+                tournament_id,
+                team_id,
+                status
+            )
+            SELECT
+                t.tournament_id,
+                tm.team_id,
+                'pending'
+            FROM tournaments t
+            JOIN teams tm
+                ON tm.game_id = t.game_id
+            JOIN games g
+                ON g.game_id = t.game_id
+            WHERE
+                t.tournament_id = %s
+                AND tm.team_id = %s
+                AND t.status = 'registration_open'
+                AND tm.status = 'active'
+                AND (
+                    SELECT COUNT(*)
+                    FROM team_memberships tmem
+                    WHERE tmem.team_id = tm.team_id
+                      AND tmem.left_at IS NULL
+                ) = g.team_size
+
+            ON CONFLICT (tournament_id, team_id)
+            DO NOTHING
+
+            RETURNING
+                registration_id,
+                tournament_id,
+                team_id,
+                status,
+                registered_at;
+            """,
+            (
+                data["tournament_id"],
+                data["team_id"]
+            )
+        )
+
+        registration = cur.fetchone()
+
+        if registration is None:
+            db.rollback()
+
+            return jsonify({
+                "error": "Registration failed. The tournament may not be open, the team may not meet the requirements, or the team may already be registered."
+            }), 400
+
+        db.commit()
+
+        return jsonify({
+            "message": "Team successfully registered",
+            "registration": registration
+        }), 201
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        cur.close()
+
+@bp.route("/withdraw/<int:registration_id>", methods=["PUT"])
+def withdraw_registration_route(registration_id):
+    data = request.get_json()
+
+    db = get_db()
+    cur = db.cursor()
+
+    try:
+        cur.execute(
+            """
+            UPDATE registrations
+            SET status = 'withdrawn',
+                seed = NULL,
+                decided_by = %s,
+                decided_at = NOW()
+            WHERE registration_id = %s
+              AND status = 'pending'
+            RETURNING registration_id, tournament_id, team_id, status;
+            """,
+            (
+                data["user_id"],
+                registration_id
+            )
+        )
+
+        row = cur.fetchone()
+
+        if row is None:
+            db.rollback()
+            return jsonify({
+                "error": "Registration not found or cannot be withdrawn"
+            }), 404
+
+        db.commit()
+
+        return jsonify({
+            "message": "Registration withdrawn successfully",
+            "registration_id": row["registration_id"],
+            "tournament_id": row["tournament_id"],
+            "team_id": row["team_id"],
+            "status": row["status"]
+        }), 200
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        cur.close()
+
+@bp.route("/approve-registration", methods=["POST"])
+def approve_registration():
+    data = request.get_json()
+
+    db = get_db()
+    cur = db.cursor()
+
+    try:
+        cur.execute(
+            """
+            WITH target AS MATERIALIZED (
+                SELECT
+                    r.registration_id,
+                    r.tournament_id
+                FROM registrations r
+                WHERE r.registration_id = %s
+                  AND r.status = 'pending'
+            ),
+            locked_tournament AS MATERIALIZED (
+                SELECT
+                    t.tournament_id,
+                    t.max_teams
+                FROM tournaments t
+                JOIN target tr
+                  ON tr.tournament_id = t.tournament_id
+                FOR UPDATE OF t
+            ),
+            approval AS (
+                UPDATE registrations r
+                SET
+                    status = 'approved',
+                    decided_by = %s,
+                    decided_at = NOW()
+                FROM target tr
+                JOIN locked_tournament lt
+                  ON lt.tournament_id = tr.tournament_id
+                WHERE r.registration_id = tr.registration_id
+                  AND (
+                      SELECT COUNT(*)
+                      FROM registrations existing
+                      WHERE existing.tournament_id = lt.tournament_id
+                        AND existing.status = 'approved'
+                  ) < lt.max_teams
+                RETURNING r.registration_id
+            )
+            SELECT
+                CASE
+                    WHEN EXISTS (SELECT 1 FROM approval)
+                        THEN 'approved'
+                    ELSE 'not_approved'
+                END AS result;
+            """,
+            (
+                data["registration_id"],
+                data["decided_by"]
+            )
+        )
+
+        result = cur.fetchone()["result"]
+
+        db.commit()
+
+        if result == "approved":
+            return jsonify({
+                "message": "Registration approved"
+            }), 200
+
+        return jsonify({
+            "message": "Registration could not be approved. "
+                       "It may already be processed or the tournament "
+                       "has reached its maximum team capacity."
+        }), 409
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        cur.close()
+
+@bp.route("/reject", methods=["POST"])
+def reject_registration_route():
+    data = request.get_json()
+
+    db = get_db()
+    cur = db.cursor()
+
+    try:
+        cur.execute(
+            """
+            UPDATE registrations
+            SET
+                status = 'rejected',
+                decided_by = %s,
+                decided_at = NOW()
+            WHERE registration_id = %s
+            RETURNING registration_id, tournament_id, team_id, status;
+            """,
+            (
+                data["organizer_id"],
+                data["registration_id"]
+            )
+        )
+
+        row = cur.fetchone()
+
+        if row is None:
+            db.rollback()
+            return jsonify({"error": "Registration not found"}), 404
+
+        db.commit()
+
+        return jsonify({
+            "message": "Registration rejected",
+            "registration_id": row["registration_id"],
+            "tournament_id": row["tournament_id"],
+            "team_id": row["team_id"],
+            "status": row["status"]
+        }), 200
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        cur.close()
