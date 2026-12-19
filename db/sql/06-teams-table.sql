@@ -7,8 +7,8 @@
     status       VARCHAR(10) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disbanded')),
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
     disbanded_at TIMESTAMPTZ,
-    UNIQUE (game_id, name),
-    UNIQUE (game_id, tag),
     CHECK ((status = 'disbanded') = (disbanded_at IS NOT NULL))
 );
+CREATE UNIQUE INDEX teams_active_game_name_lower_key ON teams (game_id, LOWER(name)) WHERE status = 'active';
+CREATE UNIQUE INDEX teams_active_game_tag_lower_key  ON teams (game_id, LOWER(tag))  WHERE status = 'active';
 CREATE INDEX teams_captain_id_idx ON teams (captain_id);
