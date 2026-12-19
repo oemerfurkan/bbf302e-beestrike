@@ -178,7 +178,145 @@ def create_game():
 
     return jsonify({"game": dict(row)}), 201
 
+@bp.route("/games/<int:game_id>", methods=["PUT"])
+@role_required("admin")
+def update_game(game_id: int):
+    data = request.get_json(silent=True) or {}
+    name, err = _parse_string_field(data, "name", required=True, min_len=1, max_len=80)
+    if err:
+        return jsonify({"error": err}), 400
 
+    genre, err = _parse_string_field(data, "genre", required=False, min_len=1, max_len=40)
+    if err:
+        return jsonify({"error": err}), 400
+
+    team_size = data.get("team_size")
+    if not _is_strict_int(team_size) or not (1 <= team_size <= 10):
+        return jsonify({"error": "team_size must be an integer between 1 and 10"}), 400
+
+    conn = db.get_db()
+    try:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT game_id, name, genre, team_size
+                    FROM games
+                    WHERE game_id = %s
+                    FOR UPDATE
+                    """,
+                    (game_id,),
+                )
+                existing = cur.fetchone()
+                if existing is None:
+                    return jsonify({"error": "game not found"}), 404
+
+                # BS-001: Case-insensitive uniqueness excluding this game
+                cur.execute(
+                    """
+                    SELECT 1
+                    FROM games
+                    WHERE LOWER(name) = LOWER(%s) AND game_id <> %s
+                    LIMIT 1
+                    """,
+                    (name, game_id),
+                )
+                if cur.fetchone() is not None:
+                    return jsonify({"error": "a game with this name already exists"}), 409
+
+                if team_size != existing["team_size"]:
+                    # FR-003: Cannot change team_size while an unfinished, non-cancelled tournament exists
+                    cur.execute(
+                        """
+                        SELECT 1
+                        FROM tournaments
+                        WHERE game_id = %s
+                          AND status NOT IN ('finished', 'cancelled')
+                        LIMIT 1
+                        """,
+                        (game_id,),
+                    )
+                    if cur.fetchone() is not None:
+                        return jsonify(
+                            {
+                                "error": "cannot change team_size while an active tournament exists for this game"
+                            }
+                        ), 409
+
+                    # FR-003: Cannot lower team_size below any active team's current roster count
+                    cur.execute(
+                        """
+                        SELECT COALESCE(MAX(roster_count), 0) AS max_roster
+                        FROM (
+                            SELECT COUNT(tm.membership_id) AS roster_count
+                            FROM teams t
+                            LEFT JOIN team_memberships tm
+                              ON tm.team_id = t.team_id AND tm.left_at IS NULL
+                            WHERE t.game_id = %s AND t.status = 'active'
+                            GROUP BY t.team_id
+                        ) sub
+                        """,
+                        (game_id,),
+                    )
+                    max_roster = cur.fetchone()["max_roster"]
+                    if team_size < max_roster:
+                        return jsonify(
+                            {
+                                "error": f"team_size cannot be lower than the largest active roster ({max_roster})"
+                            }
+                        ), 409
+
+                cur.execute(
+                    """
+                    UPDATE games
+                    SET name = %s, genre = %s, team_size = %s
+                    WHERE game_id = %s
+                    RETURNING game_id, name, genre, team_size, created_at
+                    """,
+                    (name, genre, team_size, game_id),
+                )
+                row = cur.fetchone()
+    except psycopg.errors.UniqueViolation:
+        return jsonify({"error": "a game with this name already exists"}), 409
+
+    return jsonify({"game": dict(row)}), 200
+
+
+@bp.route("/games/<int:game_id>", methods=["DELETE"])
+@role_required("admin")
+def delete_game(game_id: int):
+    conn = db.get_db()
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT game_id FROM games WHERE game_id = %s FOR UPDATE",
+                (game_id,),
+            )
+            if cur.fetchone() is None:
+                return jsonify({"error": "game not found"}), 404
+
+            # BS-002 / FR-004: Reject deletion if any team or tournament references the game
+            cur.execute(
+                "SELECT 1 FROM teams WHERE game_id = %s LIMIT 1",
+                (game_id,),
+            )
+            if cur.fetchone() is not None:
+                return jsonify(
+                    {"error": "cannot delete game because teams reference it"}
+                ), 409
+
+            cur.execute(
+                "SELECT 1 FROM tournaments WHERE game_id = %s LIMIT 1",
+                (game_id,),
+            )
+            if cur.fetchone() is not None:
+                return jsonify(
+                    {"error": "cannot delete game because tournaments reference it"}
+                ), 409
+
+            cur.execute("DELETE FROM games WHERE game_id = %s", (game_id,))
+
+    return jsonify({"deleted": True, "game_id": game_id}), 200
 # ---------------------------------------------------------------------------
 # FR-005, FR-006, FR-007, Q-04: Team search, creation, and detail/roster
 # ---------------------------------------------------------------------------
