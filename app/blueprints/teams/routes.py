@@ -671,6 +671,7 @@ def list_team_join_requests(team_id: int):
                         WHERE tm2.user_id = jr.user_id
                           AND tm2.left_at IS NULL
                           AND t2.game_id = t.game_id
+                          AND t2.team_id <> t.team_id
                     )
                 ) AS can_accept
             FROM join_requests jr
