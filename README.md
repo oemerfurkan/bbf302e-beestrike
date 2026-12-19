@@ -70,9 +70,7 @@ app/
     stats/             placements, rankings, statistics, history
   templates/           Jinja2 templates
 db/
-  sql/                 ordered table SQL files (00-.. to 14-..) and RESET.sql
-  table-initializations/
-    schema.sql         reference schema (all 15 tables, constraints and indexes)
+  sql/                 ordered table SQL files (00-.. to 15-.., all 16 tables) and RESET.sql
   crud-*.sql           standalone raw SQL CRUD & complex query demonstrations
   seed.py              sample data generator
 tests/

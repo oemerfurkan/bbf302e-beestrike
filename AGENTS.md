@@ -33,14 +33,12 @@ app/
     stats/             # /stats         — dereceler, sıralamalar, istatistikler, durum geçmişi
   templates/           # base.html, index.html ve blueprint şablonları
 db/
-  table-initializations/
-    schema.sql         # 16 tablonun tek kaynak (source of truth) şeması + tablo bazlı dosyalar
+  sql/                 # 16 tablonun tek kaynak (source of truth) sıralı SQL dosyaları (00-.. .. 15-..) + RESET.sql
   crud-*.sql           # Ders için ham SQL CRUD ve karmaşık sorgu demoları
-  drop.sql             # Geliştirme ortamında tüm tabloları siler
   seed.py              # Faker ile deterministik (SEED=302) örnek veri üretici
 docs/                  # architecture.md + tek kaynak modül dokümanları (users/teams/tournaments/matches/stats.md) + er_diagram.png
 tests/                 # pytest test paketi (unit/, system/<modül>/, blueprints/<modül>/, conftest.py, factories.py)
-config.py / run.py     # .env tabanlı konfigürasyon ve giriş noktası
+config.py / dbtool.py / run.py # .env tabanlı konfigürasyon, şema CLI aracı ve giriş noktası
 ```
 
 ## 3. Ekip Sahipliği ve 16 Tablo
@@ -61,11 +59,11 @@ python -m venv .venv && pip install -r requirements.txt
 
 # Veritabanı oluşturma, şema yükleme ve örnek veri
 createdb beestrike
-psql -d beestrike -f db/table-initializations/schema.sql
+python dbtool.py apply
 python db/seed.py
 
 # Veritabanı sıfırlama (yalnızca geliştirme)
-psql -d beestrike -f db/drop.sql
+python dbtool.py reset
 
 # Uygulamayı çalıştırma
 flask --app run run --debug
@@ -80,6 +78,6 @@ pytest tests/unit      # yalnızca veritabanısız birim ve mimari testler
 - Tüm SQL sorguları ham ve parametreli (`%s`) olmalı; f-string / string birleştirme ile SQL oluşturma, şablonlara SQL koyma.
 - `app/system/` altındaki çekirdek paketlere kesinlikle `flask`, `app.db` veya `app.blueprints` import etme; bağlantıyı açık `conn` parametresiyle al, ortak hatalar için `app/system/core/errors.py` ve ortak varlık kontrolleri için `app/system/core/guards.py` kullan.
 - İş kuralları için `docs/<modül>.md` dosyalarındaki `BS-xxx` / `FR-xxx` tanımlarını tek kaynak olarak esas al.
-- Şema değişikliği yapılacaksa `db/table-initializations/schema.sql` ile ilgili tablo dosyasını ve `db/seed.py` dosyasını uyumlu tut.
+- Şema değişikliği yapılacaksa `db/sql/` altındaki ilgili sıralı tablo dosyasını (`00-..`–`15-..`), `db/sql/RESET.sql` dosyasını ve `db/seed.py` dosyasını uyumlu tut.
 - `.env` ve `*.local.*` / `*.local/` dosyalarını asla commit etme.
 - Detaylı kurallar için `.agents/rules/` altındaki modüler kural dosyalarına bak.

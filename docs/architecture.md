@@ -65,9 +65,8 @@ app/
     stats/                     # /stats — routes.py (app.system.stats kullanır)
   templates/                   # base.html (Tailwind CDN) ve Jinja2 şablonları
 db/
-  table-initializations/       # schema.sql (15 tablo tek kaynak) + tablo bazlı dosyalar
+  sql/                         # 16 tablonun tek kaynak sıralı SQL dosyaları (00-.. .. 15-..) + RESET.sql (dbtool.py)
   crud-*.sql                   # Ders kapsamındaki ham SQL CRUD & karmaşık sorgu demoları
-  drop.sql                     # Geliştirme sıfırlama betiği
   seed.py                      # Faker ile deterministik (SEED=302) örnek veri üretici
 tests/
   conftest.py                  # TEST_DATABASE_URL güvenlik kilidi, şema kurulumu, db_conn & clean_db
@@ -159,7 +158,7 @@ Testler `pytest` ile çalışır ve `app/` dizin yapısını birebir aynalar:
 - **`tests/unit/` (`@pytest.mark.unit`):** Veritabanı gerektirmez. `test_architecture.py` tüm `app/system/**/*.py` dosyalarının Flask'sız olduğunu (AST ile) ve şablonlarda SQL bulunmadığını otomatik doğrular.
 - **`tests/system/<modül>/` (`@pytest.mark.system`):** `db_conn` fixture'ı ile ayrı test veritabanında (`TEST_DATABASE_URL`, ör. `beestrike_test`) çalışır. Her test dış bir transaction açar ve bitişte `rollback()` yapar (içerideki `with conn.transaction():` çağrıları `SAVEPOINT` olarak çalışır).
 - **`tests/blueprints/<modül>/` (`@pytest.mark.http`):** `clean_db` + `client` fixture'ları ile gerçek Flask `commit()` / `close_db()` yaşam döngüsünü ve RBAC kurallarını test eder; her test öncesi ve sonrası `roles` korunarak diğer tablolar `TRUNCATE` edilir.
-- **Güvenlik Kilidi:** `tests/conftest.py`, hedef veritabanı adında `test` geçmiyorsa çalışmayı reddeder; oturum başında şemayı (`db/drop.sql` + `db/table-initializations/schema.sql`) otomatik yükler.
+- **Güvenlik Kilidi:** `tests/conftest.py`, hedef veritabanı adında `test` geçmiyorsa çalışmayı reddeder; oturum başında şemayı (`db/sql/RESET.sql` + sıralı `db/sql/NN-*.sql` dosyaları) otomatik yükler.
 
 ```bash
 pytest                # Tüm testler (unit + system + http)
