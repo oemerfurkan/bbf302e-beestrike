@@ -399,7 +399,10 @@ def team_detail_page(team_id: int):
                     AND NOT EXISTS (
                         SELECT 1 FROM team_memberships tm2
                         JOIN teams t2 ON tm2.team_id = t2.team_id
-                        WHERE tm2.user_id = jr.user_id AND tm2.left_at IS NULL AND t2.game_id = t.game_id
+                        WHERE tm2.user_id = jr.user_id
+                          AND tm2.left_at IS NULL
+                          AND t2.game_id = t.game_id
+                          AND t2.team_id <> t.team_id
                     )
                 ) AS can_accept
             FROM join_requests jr
@@ -412,7 +415,6 @@ def team_detail_page(team_id: int):
             """,
             (team_id,),
         )
-
     return render_template(
         "teams/detail.html",
         team=team,
@@ -625,6 +627,9 @@ def team_remove_member_action(team_id: int, member_user_id: int):
                 """,
                 (team_id, member_user_id),
             )
+            if cur.rowcount == 0:
+                flash("Member is not on the active roster.", "error")
+                return redirect(url_for("teams.team_detail_page", team_id=team_id))
     flash("Member removed from roster.", "success")
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 

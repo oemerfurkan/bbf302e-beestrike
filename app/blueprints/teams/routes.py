@@ -628,7 +628,7 @@ def send_join_request(team_id: int):
                 )
                 row = cur.fetchone()
     except psycopg.errors.UniqueViolation:
-        return jsonify({"error": "a join request to this team already exists"}), 409
+        return jsonify({"error": "you already have a pending join request for this team"}), 409
 
     return jsonify({"join_request": dict(row)}), 201
 
