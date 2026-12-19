@@ -555,6 +555,22 @@ def team_decide_request_action(team_id: int, request_id: int):
 
             cur.execute(
                 """
+                SELECT 1 FROM team_memberships
+                WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                LIMIT 1
+                """,
+                (team_id, req_row["user_id"]),
+            )
+            if cur.fetchone() is not None:
+                cur.execute(
+                    "UPDATE join_requests SET status = 'accepted', decided_by = %s, decided_at = now() WHERE request_id = %s",
+                    (user["user_id"], request_id),
+                )
+                flash("Player is already an active member; request marked accepted.", "success")
+                return redirect(url_for("teams.team_detail_page", team_id=team_id))
+
+            cur.execute(
+                """
                 SELECT 1 FROM team_memberships tm
                 JOIN teams t2 ON tm.team_id = t2.team_id
                 WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
