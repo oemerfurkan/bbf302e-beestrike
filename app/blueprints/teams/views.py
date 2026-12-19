@@ -450,11 +450,31 @@ def team_join_action(team_id: int):
                     flash("Team is not active.", "error")
                     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
+                cur.execute(
+                    "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
+                    (user["user_id"],),
+                )
+                u_row = cur.fetchone()
+                if u_row is None or not u_row["is_active"]:
+                    flash("Your account is inactive.", "error")
+                    return redirect(url_for("teams.team_detail_page", team_id=team_id))
+
+                cur.execute(
+                    """
+                    SELECT 1 FROM team_memberships
+                    WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                    LIMIT 1
+                    """,
+                    (team_id, user["user_id"]),
+                )
+                if cur.fetchone() is not None:
+                    flash("You are already an active member of this team.", "error")
+                    return redirect(url_for("teams.team_detail_page", team_id=team_id))
+
                 cur.execute("SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL", (team_id,))
                 if cur.fetchone()["cnt"] >= team["team_size"]:
                     flash("Team roster is already full.", "error")
                     return redirect(url_for("teams.team_detail_page", team_id=team_id))
-
                 cur.execute(
                     """
                     SELECT 1 FROM team_memberships tm
