@@ -465,19 +465,19 @@ def send_join_request(team_id: int):
                         {"error": "player already belongs to an active team in this game"}
                     ), 409
 
-                # FR-011 #4 (BS-013): At most one join request per player per team ever
+                # FR-011 #4 (BS-013): At most one pending join request per player per team
                 cur.execute(
                     """
                     SELECT 1
                     FROM join_requests
-                    WHERE team_id = %s AND user_id = %s
+                    WHERE team_id = %s AND user_id = %s AND status = 'pending'
                     LIMIT 1
                     """,
                     (team_id, user["user_id"]),
-                )
+                )  
                 if cur.fetchone() is not None:
                     return jsonify(
-                        {"error": "you have already sent a join request to this team"}
+                        {"error": "you already have a pending join request for this team"}
                     ), 409
 
                 cur.execute(
