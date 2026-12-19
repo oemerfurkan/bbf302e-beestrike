@@ -416,3 +416,57 @@ def reject_registration_route():
 
     finally:
         cur.close()
+
+@bp.route("/search", methods=["GET"])
+def get_tournaments():
+    db = get_db()
+    cur = db.cursor()
+
+    try:
+        # Read optional query parameters
+        game_id = request.args.get("game_id", type=int)
+        status = request.args.get("status")
+        start_date = request.args.get("start_date")
+        end_date = request.args.get("end_date")
+
+        cur.execute(
+            """
+            SELECT
+                t.tournament_id,
+                t.name AS tournament_name,
+                t.description,
+                t.game_id,
+                g.name AS game_name,
+                t.organizer_id,
+                t.status,
+                t.start_date,
+                t.end_date,
+                t.max_teams,
+                t.prize_pool,
+                t.created_at
+            FROM tournaments t
+            JOIN games g ON t.game_id = g.game_id
+            WHERE
+                (%s IS NULL OR t.game_id = %s)
+                AND (%s IS NULL OR t.status = %s)
+                AND (%s IS NULL OR t.start_date >= %s)
+                AND (%s IS NULL OR t.end_date <= %s)
+            ORDER BY t.start_date ASC;
+            """,
+            (
+                game_id, game_id,
+                status, status,
+                start_date, start_date,
+                end_date, end_date
+            )
+        )
+
+        tournaments = cur.fetchall()
+
+        return jsonify({
+            "tournaments": tournaments,
+            "count": len(tournaments)
+        }), 200
+
+    finally:
+        cur.close()
