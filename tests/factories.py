@@ -288,6 +288,7 @@ def create_match(
     result_entered_by: int | None = None,
     next_match_id: int | None = None,
     next_slot: int | None = None,
+    best_of: int = 1,
 ) -> int:
     """Insert a match row and return ``match_id``."""
     if status == "completed" and completed_at is None:
@@ -299,8 +300,8 @@ def create_match(
                 (tournament_id, round_no, match_no, team1_id, team2_id,
                  team1_score, team2_score, winner_team_id, status,
                  scheduled_at, completed_at, result_entered_by,
-                 next_match_id, next_slot)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                 next_match_id, next_slot, best_of)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING match_id
             """,
             (
@@ -318,6 +319,7 @@ def create_match(
                 result_entered_by,
                 next_match_id,
                 next_slot,
+                best_of,
             ),
         )
         return int(cur.fetchone()["match_id"])
@@ -337,9 +339,9 @@ def create_four_team_completed_bracket(
     """Create a 4-team single-elimination bracket with all 3 matches completed.
 
     Bracket outcome:
-      * Semifinal 1: team_ids[0] beats team_ids[2] (13-7)
-      * Semifinal 2: team_ids[1] beats team_ids[3] (13-11)
-      * Final:       team_ids[0] beats team_ids[1] (13-9)
+      * Semifinal 1 (Bo3): team_ids[0] beats team_ids[2] (2-0)
+      * Semifinal 2 (Bo3): team_ids[1] beats team_ids[3] (2-1)
+      * Final       (Bo5): team_ids[0] beats team_ids[1] (3-1)
     """
     assert len(team_ids) == 4, "Expected exactly 4 team_ids"
     t0, t1, t2, t3 = team_ids
@@ -361,12 +363,13 @@ def create_four_team_completed_bracket(
         match_no=1,
         team1_id=t0,
         team2_id=t1,
-        team1_score=13,
-        team2_score=9,
+        team1_score=3,
+        team2_score=1,
         winner_team_id=t0,
         status="completed",
         completed_at=ts,
         result_entered_by=organizer_id,
+        best_of=5,
     )
     create_match(
         conn,
@@ -375,14 +378,15 @@ def create_four_team_completed_bracket(
         match_no=1,
         team1_id=t0,
         team2_id=t2,
-        team1_score=13,
-        team2_score=7,
+        team1_score=2,
+        team2_score=0,
         winner_team_id=t0,
         status="completed",
         completed_at=ts,
         result_entered_by=organizer_id,
         next_match_id=final_id,
         next_slot=1,
+        best_of=3,
     )
     create_match(
         conn,
@@ -391,13 +395,14 @@ def create_four_team_completed_bracket(
         match_no=2,
         team1_id=t1,
         team2_id=t3,
-        team1_score=13,
-        team2_score=11,
+        team1_score=2,
+        team2_score=1,
         winner_team_id=t1,
         status="completed",
         completed_at=ts,
         result_entered_by=organizer_id,
         next_match_id=final_id,
         next_slot=2,
+        best_of=3,
     )
     return tournament_id

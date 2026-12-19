@@ -77,6 +77,7 @@
           <tr>
             <th class="px-4 py-3">Tournament</th>
             <th class="px-4 py-3">Round / Match</th>
+            <th class="px-4 py-3 text-center">Format</th>
             <th class="px-4 py-3 text-center">Score</th>
             <th class="px-4 py-3">Winner</th>
             <th class="px-4 py-3">Completed At</th>
@@ -91,6 +92,9 @@
                 </a>
               </td>
               <td class="px-4 py-3 text-slate-600">R{{ m.round_no }} · M{{ m.match_no }}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700">Bo{{ m.best_of }}</span>
+              </td>
               <td class="px-4 py-3 text-center font-mono font-bold">
                 {% if m.team1_id == result.team1_id %}
                   {{ result.team1_tag }} {{ m.team1_score }} – {{ m.team2_score }} {{ result.team2_tag }}
@@ -107,7 +111,7 @@
             </tr>
           {% else %}
             <tr>
-              <td colspan="5" class="px-4 py-8 text-center text-slate-500">These two teams have not played a completed match against each other yet.</td>
+              <td colspan="6" class="px-4 py-8 text-center text-slate-500">These two teams have not played a completed match against each other yet.</td>
             </tr>
           {% endfor %}
         </tbody>

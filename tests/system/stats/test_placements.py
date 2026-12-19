@@ -109,6 +109,7 @@ def test_finish_tournament_rejects_incomplete_match_and_double_finish(db_conn):
         team1_id=t1,
         team2_id=t2,
         status="scheduled",
+        best_of=3,
     )
 
     with pytest.raises(BusinessRuleError, match="incomplete"):

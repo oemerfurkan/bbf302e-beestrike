@@ -62,14 +62,15 @@ def test_player_stats_enforces_roster_date_window_and_excludes_byes(db_conn):
         match_no=1,
         team1_id=team_id,
         team2_id=opp_id,
-        team1_score=13,
-        team2_score=5,
+        team1_score=2,
+        team2_score=0,
         winner_team_id=team_id,
         status="completed",
         completed_at=datetime(2026, 2, 15, 18, 0, tzinfo=timezone.utc),
+        best_of=3,
     )
 
-    # Tournament 2 (March — ON ROSTER): 1 completed win + 1 bye (only win counts!).
+    # Tournament 2 (March — ON ROSTER): 1 completed Bo3 win + 1 bye (only win counts!).
     tr_during = create_tournament(
         db_conn,
         game_id=game_id,
@@ -84,11 +85,12 @@ def test_player_stats_enforces_roster_date_window_and_excludes_byes(db_conn):
         match_no=1,
         team1_id=team_id,
         team2_id=opp_id,
-        team1_score=13,
-        team2_score=8,
+        team1_score=2,
+        team2_score=1,
         winner_team_id=team_id,
         status="completed",
         completed_at=datetime(2026, 3, 15, 18, 0, tzinfo=timezone.utc),
+        best_of=3,
     )
     create_match(
         db_conn,
@@ -112,11 +114,12 @@ def test_player_stats_enforces_roster_date_window_and_excludes_byes(db_conn):
         match_no=1,
         team1_id=team_id,
         team2_id=opp_id,
-        team1_score=5,
-        team2_score=13,
+        team1_score=1,
+        team2_score=2,
         winner_team_id=opp_id,
         status="completed",
         completed_at=datetime(2026, 4, 15, 18, 0, tzinfo=timezone.utc),
+        best_of=3,
     )
 
     stats = get_player_stats(db_conn, target["user_id"])

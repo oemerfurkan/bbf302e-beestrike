@@ -133,6 +133,7 @@ class HeadToHeadMatchRow(TypedDict):
     tournament_name: str
     round_no: int
     match_no: int
+    best_of: int
     team1_id: int
     team2_id: int
     team1_score: int

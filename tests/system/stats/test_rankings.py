@@ -110,7 +110,7 @@ def test_head_to_head_aggregates_both_team_orders_and_excludes_incomplete(db_con
     tr2 = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], name="Cup 2")
     tr3 = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], name="Cup 3")
 
-    # Match 1: t1 as team1 beats t2 (13-10)
+    # Match 1 (Bo3): t1 as team1 beats t2 (2-1)
     create_match(
         db_conn,
         tournament_id=tr1,
@@ -118,12 +118,13 @@ def test_head_to_head_aggregates_both_team_orders_and_excludes_incomplete(db_con
         match_no=1,
         team1_id=t1,
         team2_id=t2,
-        team1_score=13,
-        team2_score=10,
+        team1_score=2,
+        team2_score=1,
         winner_team_id=t1,
         status="completed",
+        best_of=3,
     )
-    # Match 2: reversed slots — t2 as team1 beats t1 (16-14)
+    # Match 2 (Bo5): reversed slots — t2 as team1 beats t1 (3-2)
     create_match(
         db_conn,
         tournament_id=tr2,
@@ -131,10 +132,11 @@ def test_head_to_head_aggregates_both_team_orders_and_excludes_incomplete(db_con
         match_no=1,
         team1_id=t2,
         team2_id=t1,
-        team1_score=16,
-        team2_score=14,
+        team1_score=3,
+        team2_score=2,
         winner_team_id=t2,
         status="completed",
+        best_of=5,
     )
     # Match 3: scheduled (not completed) — must be excluded!
     create_match(
@@ -145,15 +147,17 @@ def test_head_to_head_aggregates_both_team_orders_and_excludes_incomplete(db_con
         team1_id=t1,
         team2_id=t2,
         status="scheduled",
+        best_of=3,
     )
 
     h2h = get_head_to_head(db_conn, t1, t2)
     assert h2h["matches_played"] == 2
     assert h2h["team1_wins"] == 1
     assert h2h["team2_wins"] == 1
-    assert h2h["team1_total_score"] == 27  # 13 + 14
-    assert h2h["team2_total_score"] == 26  # 10 + 16
+    assert h2h["team1_total_score"] == 4  # 2 + 2 maps won
+    assert h2h["team2_total_score"] == 4  # 1 + 3 maps won
     assert len(h2h["matches"]) == 2
+    assert {m["best_of"] for m in h2h["matches"]} == {3, 5}
 
 
 @pytest.mark.system

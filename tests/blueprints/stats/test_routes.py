@@ -157,7 +157,9 @@ def test_public_stats_endpoints_work_for_guests_and_map_errors(clean_db, client)
 
     h2h = client.get(f"/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[1]}")
     assert h2h.status_code == 200
-    assert h2h.get_json()["head_to_head"]["matches_played"] == 1
+    h2h_data = h2h.get_json()["head_to_head"]
+    assert h2h_data["matches_played"] == 1
+    assert h2h_data["matches"][0]["best_of"] == 5
     assert client.get("/stats/head-to-head").status_code == 400
     assert client.get(f"/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[0]}").status_code == 400
     assert client.get(f"/stats/head-to-head?team1_id={teams[0]}&team2_id=999999").status_code == 404

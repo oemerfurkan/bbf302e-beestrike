@@ -77,6 +77,7 @@ def test_public_stats_html_pages_render_for_guests(clean_db, client):
     assert h2h_page.status_code == 200
     h2h_html = h2h_page.get_data(as_text=True)
     assert "Hive 0" in h2h_html and "Hive 1" in h2h_html
+    assert "Bo5" in h2h_html
 
     # Missing entities return clean 404 HTML
     assert client.get("/stats/ui/tournaments/999999").status_code == 404

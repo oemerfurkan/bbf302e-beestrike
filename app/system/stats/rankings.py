@@ -258,6 +258,7 @@ def get_head_to_head(
                    tr.name AS tournament_name,
                    m.round_no,
                    m.match_no,
+                   m.best_of,
                    m.team1_id,
                    m.team2_id,
                    m.team1_score,

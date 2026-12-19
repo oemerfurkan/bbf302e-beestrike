@@ -4,7 +4,7 @@ Database safety policy:
   * Tests NEVER run against a non-test database: the target database name in
     ``TEST_DATABASE_URL`` (or derived from ``DATABASE_URL``) MUST contain
     ``"test"`` (case-insensitive), otherwise pytest refuses to touch it.
-  * Schema setup (``db/drop.sql`` + ``db/table-initializations/schema.sql``)
+  * Schema setup (``db/sql/RESET.sql`` + ordered ``db/sql/NN-*.sql`` files)
     runs once per test session, and ONLY when a DB-backed test is collected
     and executed (pure unit tests run completely offline).
   * ``db_conn`` wraps each ``tests/system/`` test in an outer transaction and
@@ -17,6 +17,7 @@ Database safety policy:
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 from typing import Any, Iterator
 from urllib.parse import urlsplit, urlunsplit
@@ -33,8 +34,18 @@ from config import Config
 load_dotenv()
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
-_DROP_SQL_PATH = _REPO_ROOT / "db" / "sql" / "RESET.sql"
-_SCHEMA_SQL_PATH = _REPO_ROOT / "db" / "table-initializations" / "schema.sql"
+_SQL_DIR = _REPO_ROOT / "db" / "sql"
+_DROP_SQL_PATH = _SQL_DIR / "RESET.sql"
+_SQL_FILE_RE = re.compile(r"^\d{2}-.+\.sql$")
+
+
+def _collect_schema_sql_files() -> list[Path]:
+    """Return ordered ``NN-*.sql`` schema files from ``db/sql/`` (matching ``dbtool.py``)."""
+    return sorted(
+        path
+        for path in _SQL_DIR.iterdir()
+        if path.is_file() and _SQL_FILE_RE.match(path.name)
+    )
 
 _DATA_TABLES_TO_TRUNCATE = (
     "tournament_status_history, placements, placement_tiers, result_reports, matches, "
@@ -124,8 +135,9 @@ def test_db_schema(test_database_url: str) -> str:
             ) from exc
 
     try:
-        conn.execute(_DROP_SQL_PATH.read_text(encoding="utf-8"))
-        conn.execute(_SCHEMA_SQL_PATH.read_text(encoding="utf-8"))
+        conn.execute(_DROP_SQL_PATH.read_text(encoding="utf-8-sig"))
+        for sql_file in _collect_schema_sql_files():
+            conn.execute(sql_file.read_text(encoding="utf-8-sig"))
     finally:
         conn.close()
 
