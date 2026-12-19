@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Stats modülünü kapsar.
-updated: 16.12.2026
+updated: 19.12.2026
 checklist: []
-changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-008 oyuncu istatistiklerinde esas alınan maç zamanı (tamamlanma zamanı, yoksa planlanan zaman) açıkça tanımlandı."]
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-008 oyuncu istatistiklerinde esas alınan maç zamanı (tamamlanma zamanı, yoksa planlanan zaman) açıkça tanımlandı.","19.12.2026: Seri formatı (Best of N) kapsamında BS-002, BS-007 ve FR-006 güncellendi; seri (maç) galibiyeti ile kazanılan harita/oyun skoru ayrımı netleştirildi."]
 ---
 # Stats
 
@@ -34,6 +34,7 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
   - Finalin kaybedeni **2.**,
   - Yarı finalde elenen takımlar **3. sırayı** paylaşır,
   - Daha erken turlarda elenen takımlar kendi elendikleri turun sıra aralığını (ör. 5.–8., 9.–16.) ödül almadan paylaşır.
+  - Derece hesaplaması karşılaşmaların seri formatından (Bo1/Bo3/Bo5) bağımsızdır; yalnızca tamamlanmış gerçek maçların kazanan ve kaybeden taraflarına göre belirlenir.
 - **BS-003 (Ödül Havuzu Dağıtım Kuralı):** Turnuvanın ödül havuzu, derecelendirilen takım sayısına göre aşağıdaki oranlarla bölüştürülür:
   - **3 veya daha fazla takımlı turnuva:** 1. sıraya **%50**, 2. sıraya **%30**, 3. sırayı paylaşan takımlara toplam **%20** (3. sırayı paylaşan takımlar arasında eşit bölünür). Daha alt sıralara ödül dağıtılmaz.
   - **2 takımlı turnuva:** 3. sıra bulunmadığından 1. sıraya **%70**, 2. sıraya **%30** dağıtılır.
@@ -51,8 +52,8 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
   - **Açıklama Notu:** İsteğe bağlı, en fazla 300 karakterlik açıklama metni (ör. iptal gerekçesi veya kapanış notu).
   - Durum geçmişi **yalnızca eklemelidir (*append-only*)**; geçmiş kayıtlar değiştirilmez ve silinmez.
 - **BS-006 (Türetilmiş İstatistik İlkesi):** Takım sıralamaları, galibiyet/mağlubiyet sayıları, kazanma oranları, oyuncu istatistikleri, kafa kafaya (*head-to-head*) kayıtlar ve kontrol paneli (*dashboard*) özet sayıları kalıcı olarak saklanmaz. Tüm bu metrikler her zaman sistemdeki resmi tamamlanmış maçlardan, kadro üyeliklerinden, turnuva kayıtlarından ve nihai derecelerden anlık olarak türetilir.
-- **BS-007 (İstatistiklerde Geçerli Maç Kuralı — Bye Hariç):** Tüm takım, oyuncu, sıralama ve kafa kafaya istatistik hesaplamalarında yalnızca **tamamlanmış** gerçek karşılaşmalar dikkate alınır. Hükmen tur atlama (*bye*), beklemedeki veya planlanmış maçlar istatistiklere dahil edilmez.
-- **BS-008 (Oyuncu İstatistiklerinde Kadro Tarih Aralığı Kuralı):** Tamamlanmış bir gerçek maç, yalnızca oyuncunun **maçın gerçekleştiği zamanda** — öncelikle maçın tamamlanma zamanı (`completed_at`), bu değer mevcut değilse planlanan zamanı (`scheduled_at`) esas alınarak — ilgili takımın aktif kadrosunda (katılım zamanı ile ayrılma zamanı dahil aralığında) bulunması halinde o oyuncunun istatistiklerine ve turnuva geçmişine sayılır.
+- **BS-007 (İstatistiklerde Geçerli Maç Kuralı — Bye Hariç ve Seri İlkesi):** Tüm takım, oyuncu, sıralama ve kafa kafaya istatistik hesaplamalarında yalnızca **tamamlanmış** gerçek karşılaşmalar dikkate alınır. Hükmen tur atlama (*bye*), beklemedeki veya planlanmış maçlar istatistiklere dahil edilmez. Seri formatı (**Bo1**, **Bo3** veya **Bo5**) ne olursa olsun tamamlanmış her gerçek karşılaşma oynanan maç, galibiyet, mağlubiyet ve kazanma oranı hesaplamalarında **tek bir maç (seri)** olarak sayılır; bir seride kazanılan harita/oyun sayıları oynanan maç veya galibiyet sayısını çoğaltmaz (bkz. [Matches](matches.md) `BS-011`).
+- **BS-008 (Oyuncu İstatistiklerinde Kadro Tarih Aralığı Kuralı):** Tamamlanmış bir gerçek maç, yalnızca oyuncunun **maçın gerçekleştiği zamanda** — öncelikle maçın tamamlanma zamanı, bu değer mevcut değilse planlanan zamanı esas alınarak — ilgili takımın aktif kadrosunda (katılım zamanı ile ayrılma zamanı dahil aralığında) bulunması halinde o oyuncunun istatistiklerine ve turnuva geçmişine sayılır.
 - **BS-009 (Oyun Bazında Takım Sıralaması ve Eşitlik Kuralı):** Her oyun için takım sıralaması; önce **galibiyet sayısına** (büyükten küçüğe), eşitlik halinde **kazanma oranına** (büyükten küçüğe) göre belirlenir. Hem galibiyet sayısı hem kazanma oranı eşit olan takımlar **aynı sıra numarasını** paylaşır (*yoğun sıralama / dense rank*) ve kendi aralarında takım adına göre **alfabetik** olarak listelenir.
 
 ### Stats Modülü Rol–Yetki Özeti
@@ -95,7 +96,7 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
 
 - **FR-005 (Oyuncu İstatistiklerini ve Turnuva Geçmişini Görüntüleme):** Misafirler dahil herkes, herhangi bir oyuncunun kariyer istatistiklerini (oynanan maç sayısı, galibiyet, mağlubiyet, kazanma oranı, katıldığı turnuva sayısı, en iyi derece ve şampiyonluk sayısı) ve turnuva bazlı geçmişini (katıldığı turnuvalar, oynadığı takım, o turnuvadaki maç/galibiyet/mağlubiyet sayıları ile takımın nihai derecesi ve ödülü) görüntüleyebilir (BS-006, BS-007, BS-008).
 
-- **FR-006 (Kafa Kafaya — Head-to-Head — Kayıtları Görüntüleme):** Misafirler dahil herkes, seçilen iki farklı takım arasındaki kafa kafaya rekabet özetini (toplam oynanan gerçek maç sayısı, her iki takımın birbirine karşı galibiyet sayıları ve toplam skor karşılaştırması) ve iki takımın karşılaştığı tüm tamamlanmış maçların (turnuva adları, skorlar ve tarihlerle) listesini görüntüleyebilir (BS-006, BS-007).
+- **FR-006 (Kafa Kafaya — Head-to-Head — Kayıtları Görüntüleme):** Misafirler dahil herkes, seçilen iki farklı takım arasındaki kafa kafaya rekabet özetini (toplam oynanan gerçek maç/seri sayısı, her iki takımın birbirine karşı seri galibiyet sayıları ve toplam seri skoru — yani kazanılan toplam harita/oyun sayısı — karşılaştırması) ve iki takımın karşılaştığı tüm tamamlanmış maçların (turnuva adları, seri formatları, seri skorları ve tarihlerle) listesini görüntüleyebilir (BS-006, BS-007).
 
 ### Yönetim Kontrol Paneli (Dashboard)
 

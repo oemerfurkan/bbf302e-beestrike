@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Tournaments modülünü kapsar.
-updated: 16.12.2026
+updated: 19.12.2026
 checklist: []
-changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: FR-005 iptal davranışı ve BS-010 karar izi netleştirildi; FR-012 otomatik kayıt geri çekme kapsamı yalnızca henüz başlamamış turnuvalarla (draft/registration_open/registration_closed) sınırlandırıldı."]
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: FR-005 iptal davranışı ve BS-010 karar izi netleştirildi; FR-012 otomatik kayıt geri çekme kapsamı yalnızca henüz başlamamış turnuvalarla (draft/registration_open/registration_closed) sınırlandırıldı.","19.12.2026: Aşama tablosuna tur seri formatı (Best of N) yönetimi eklendi; BS-005 durum geçmişi önceki durum kuralı ve FR-004 tamamlanma geçişi bütünlüğü netleştirildi."]
 ---
 # Tournaments
 
@@ -43,7 +43,7 @@ Turnuva, platformda desteklenen tek bir oyun için düzenlenen tek elemeli (*sin
   5. **Tamamlandı:** Final maçının resmi sonucu kesinleşmiş, nihai sıralama ve ödül dağılımı tamamlanmıştır. **Nihai durumdur**; sonradan değiştirilemez veya iptal edilemez.
   6. **İptal Edildi:** Turnuva tamamlanmadan sonlandırılmıştır. **Nihai durumdur**; turnuva tarihsel kayıt olarak görünür kalır.
 - **BS-004 (Turnuva Silme Yasağı ve Tarihsel Saklama):** Turnuvalar hiçbir koşulda fiziksel olarak silinmez. İptal edilmiş ve tamamlanmış olanlar dahil tüm turnuvalar sistemde tarihsel kayıt olarak korunur.
-- **BS-005 (Durum Geçmişi Kaydı):** Sistem, turnuva ilk oluşturulduğunda ve durumu her değiştiğinde **yalnızca eklemeli (*append-only*)** bir durum geçmişi kaydı tutar. Her kayıt; eski durum (ilk oluşturmada boştur; sonraki kayıtlarda yeni durumdan farklı olmak zorundadır), yeni durum, değişikliği gerçekleştiren yetkili, değişiklik zamanı ve isteğe bağlı açıklama notu (en fazla 300 karakter, ör. iptal gerekçesi) bilgilerini taşır (ayrıntılar için bkz. [Stats](stats.md) `BS-005`).
+- **BS-005 (Durum Geçmişi Kaydı):** Sistem, turnuva ilk oluşturulduğunda ve durumu her değiştiğinde **yalnızca eklemeli (*append-only*)** bir durum geçmişi kaydı tutar. Her kayıt; eski durum (yalnızca ilk oluşturma kaydında boştur; sonraki her durum değişikliğinde turnuvanın geçiş öncesindeki gerçek mevcut durumunu taşımak zorundadır ve yeni durumdan farklıdır), yeni durum, değişikliği gerçekleştiren yetkili, değişiklik zamanı ve isteğe bağlı açıklama notu (en fazla 300 karakter, ör. iptal gerekçesi) bilgilerini taşır (ayrıntılar için bkz. [Stats](stats.md) `BS-005`).
 
 ### Turnuva Aşamaları ve Geçiş Kuralları
 
@@ -53,8 +53,8 @@ Turnuvanın yaşam döngüsündeki tüm aşama geçişleri (kayıt açma, kayıt
 | :--- | :--- | :--- |
 | **Taslak (`'draft'`)** | Turnuva bilgilerini düzenleme (FR-003), iptal etme (FR-005) | Kayıt Açık, İptal Edildi |
 | **Kayıt Açık** | Takım kayıt başvurusu (FR-006), bekleyen kaydı geri çekme (FR-007), kayıt onay/red (FR-008), seri başı atama (FR-009), iptal etme (FR-005) | Kayıt Kapalı *(bekleyen kayıt kalmamış olması şartıyla)*, İptal Edildi |
-| **Kayıt Kapalı** | Seri başı atama/düzenleme (FR-009), fikstür oluşturma ve yeniden oluşturma, maç planlama, iptal etme (FR-005) | Devam Ediyor *(≥ 2 onaylı takım ve güncel fikstür şartıyla)*, İptal Edildi |
-| **Devam Ediyor** | Maç planlama/yeniden planlama, resmi sonuç girişi, kaptan sonuç raporları, rapor onay/red, sonuç düzeltme, iptal etme (FR-005) *(Fikstür ve seri başı kilitlidir)* | Tamamlandı *(bkz. [Stats](stats.md) `FR-001`)*, İptal Edildi |
+| **Kayıt Kapalı** | Seri başı atama/düzenleme (FR-009), fikstür oluşturma ve yeniden oluşturma, tur seri formatı belirleme, maç planlama, iptal etme (FR-005) | Devam Ediyor *(≥ 2 onaylı takım ve güncel fikstür şartıyla)*, İptal Edildi |
+| **Devam Ediyor** | Maç planlama/yeniden planlama, henüz kilitlenmemiş turların seri formatını değiştirme, resmi sonuç girişi, kaptan sonuç raporları, rapor onay/red, sonuç düzeltme, iptal etme (FR-005) *(Fikstür ve seri başı kilitlidir)* | Tamamlandı *(bkz. [Stats](stats.md) `FR-001`)*, İptal Edildi |
 | **Tamamlandı** | Yalnızca salt okunur görüntüleme (nihai durum; sonuçlar dondurulur, iptal edilemez) | *Yok* |
 | **İptal Edildi** | Yalnızca salt okunur görüntüleme (nihai durum; tarihsel kayıt olarak saklanır) | *Yok* |
 
@@ -118,9 +118,9 @@ Turnuva kaydı, aktif bir takımın belirli bir turnuvaya katılmak üzere yapt�
 - **FR-004 (Turnuva Durum Geçişleri):** Yalnızca turnuvanın **atanmış organizatörü**, turnuvayı izin verilen yaşam döngüsü sırasına göre bir sonraki aşamaya geçirebilir (**Taslak → Kayıt Açık → Kayıt Kapalı → Devam Ediyor → Tamamlandı**):
   - **Taslak → Kayıt Açık:** Turnuvayı takım başvurularına açar.
   - **Kayıt Açık → Kayıt Kapalı:** Yeni takım başvurularını kapatır. Bu geçişin yapılabilmesi için turnuvada **beklemede** durumunda hiçbir kayıt başvurusu kalmamış olması zorunludur (tüm bekleyen başvurular önce onaylanmalı, reddedilmeli veya geri çekilmelidir).
-  - **Kayıt Kapalı → Devam Ediyor:** Turnuvanın başlatılabilmesi için en az **2 onaylı takım** bulunması ve güncel onaylı takımlar ile güncel seri başlarını yansıtan fikstürün (*bracket*) oluşturulmuş olması zorunludur (2'den az onaylı takımla turnuva başlatılamaz; fikstür üretildikten sonra seri başı değiştirildiyse başlatmadan önce fikstür yeniden oluşturulmalıdır).
-  - **Devam Ediyor → Tamamlandı:** Bu geçişin ön koşulları ile derece ve ödül kayıtlarını içeren atomik etkileri [Stats](stats.md) dokümanındaki `FR-001` maddesinde belirtildiği gibidir.
-  - Her durum geçişi, karşılık gelen durum geçmişi kaydıyla (BS-005) birlikte tek bir atomik işlemde gerçekleştirilir. İzin verilmeyen veya geriye dönük geçişler reddedilir.
+  - **Kayıt Kapalı → Devam Ediyor:** Turnuvanın başlatılabilmesi için en az **2 onaylı takım** bulunması ve güncel onaylı takımlar ile güncel seri başlarını yansıtan fikstürün (*bracket*) oluşturulmuş olması zorunludur (2'den az onaylı takımla turnuva başlatılamaz; fikstür üretildikten sonra seri başı değiştirildiyse başlatmadan önce fikstür yeniden oluşturulmalıdır). Bu geçişle birlikte fikstür ve seri başı atamaları kilitlenir (bkz. [Matches](matches.md) `BS-006`).
+  - **Devam Ediyor → Tamamlandı:** Bu geçişin ön koşulları ile derece ve ödül kayıtlarını içeren atomik etkileri [Stats](stats.md) dokümanındaki `FR-001` maddesinde belirtildiği gibidir. Derece ve ödül kayıtları hesaplanıp dondurulmadan turnuvanın doğrudan **Tamamlandı** durumuna geçirilmesine izin verilmez.
+  - Her durum geçişi, geçiş öncesindeki gerçek durumu içeren karşılık gelen durum geçmişi kaydıyla (BS-005) birlikte tek bir atomik işlemde gerçekleştirilir. İzin verilmeyen, atlamalı veya geriye dönük geçişler (özellikle **Tamamlandı** veya **İptal Edildi** nihai durumlarından çıkış) reddedilir.
 
 - **FR-005 (Turnuva İptal Etme):** Yalnızca turnuvanın **atanmış organizatörü**, turnuvayı **Tamamlandı** (veya zaten **İptal Edildi**) durumuna geçmediği sürece herhangi bir aşamada iptal edebilir. **Tamamlandı** durumundaki turnuvalar iptal edilemez ve tamamlanmış olarak kalır. İptal işlemi turnuvanın durumunu **İptal Edildi** olarak günceller, durum geçmişi kaydını (isteğe bağlı iptal nedeni ile) atomik olarak yazar (BS-005) ve turnuva kaydını sistemde tarihsel veri olarak korur (BS-004). İptal anında mevcut olan kayıt ve maç satırları tarihsel anlık görüntü (*snapshot*) olarak korunur; turnuva artık aktif olmadığı için katılımcı takımların kadro çıkarma ve takım dağıtma üzerindeki turnuva kilidi otomatik olarak kalkar.
 

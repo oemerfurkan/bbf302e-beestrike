@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Users modülünü kapsar.
-updated: 16.12.2026
+updated: 19.12.2026
 checklist: []
-changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-006 gamertag büyük/küçük harf duyarlılığı netleştirildi; FR-015 hesap devre dışı bırakma ön koşullarına 'devam eden turnuvada tamamlanmamış maçı bulunan tek kişilik takım' engeli (4. madde) eklendi."]
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-006 gamertag büyük/küçük harf duyarlılığı netleştirildi; FR-015 hesap devre dışı bırakma ön koşullarına 'devam eden turnuvada tamamlanmamış maçı bulunan tek kişilik takım' engeli (4. madde) eklendi.","19.12.2026: Organizatör rol tanımına tur seri formatı (Best of N) yönetimi eklendi; FR-011 aktivite akışında maçların seri bazında tek karşılaşma olarak gösterildiği netleştirildi."]
 ---
 # Users
 
@@ -64,7 +64,7 @@ Roller kullanıcılara verilmiş yetki etiketleridir (tag). Bir kullanıcı bir 
 Şu anda sistemde 3 ana rol bulunmaktadır:
 1. **Player (`'player'`):** Kayıtlı her kullanıcının sahip olduğu temel yarışmacı rolüdür. Profil yönetme, takım kurma veya takımlara katılım isteği gönderme ve kendi aktivitesini görüntüleme yetkisi verir.
 2. **Admin (`'admin'`):** Platform yönetim rolüdür. Kullanıcı hesaplarını, rollerini ve oyun kataloğunu yönetme, turnuvaları başka organizatörlere devretme ve yönetim panelini görüntüleme yetkisi verir.
-3. **Organizer (`'organizer'`):** Turnuva yönetim rolüdür. Kendi turnuvalarını oluşturma ve yönetme, takım kayıtlarını onaylama, seri başı (seed) atama, fikstür (bracket) oluşturma, maç planlama, sonuç girme/onaylama ve kontrol panelini görüntüleme yetkisi verir.
+3. **Organizer (`'organizer'`):** Turnuva yönetim rolüdür. Kendi turnuvalarını oluşturma ve yönetme, takım kayıtlarını onaylama, seri başı (seed) atama, fikstür (bracket) oluşturma, tur seri formatı belirleme, maç planlama, sonuç girme/onaylama ve kontrol panelini görüntüleme yetkisi verir.
 
 Ayrıca kaptanlık ve misafirlik gibi ana olmayan örtük (implicit) roller bulunmaktadır:
 - **Captain (Kaptan):** Aktif bir takıma liderlik eden kullanıcıdır. Takım kadrosunu ve katılım isteklerini yönetme, kaptanlığı devretme, takımı dağıtma, takımı turnuvalara kaydetme ve maç sonucu raporlama yetkisine sahiptir.
@@ -177,7 +177,7 @@ Bir kullanıcı hesabı oluşturulduğu andan itibaren sistem boyunca kalıcı b
 - **FR-011 (Kişisel Aktivite Akışı):** Oturum açmış bir kullanıcı, platform üzerindeki kendi etkinliğini tarihe göre yeniden eskiye sıralı tek bir birleşik akışta görüntüleyebilir. Sistem bu akışta şu üç kaynağı birleştirerek sunar:
   - Kullanıcının mevcut ve geçmiş takım üyelikleri,
   - Üyesi olduğu takımların, **kullanıcının kadroda bulunduğu tarih aralığında** gerçekleştirdiği turnuva kayıtları,
-  - Kullanıcının kadroda bulunduğu tarih aralığında takımının oynadığı maçlar ve sonuçları (hükmen tur atlama / bye maçları hariç).
+  - Kullanıcının kadroda bulunduğu tarih aralığında takımının oynadığı maçlar (seri formatından bağımsız olarak her biri tek karşılaşma) ve sonuçları (hükmen tur atlama / bye maçları hariç).
 
 ### Rollerin Verilip Alınması
 
@@ -214,7 +214,7 @@ Adminler, rol yönetiminin (FR-012, FR-013) yanı sıra aşağıdaki kullanıcı
 
 ### Organizer İşlemleri
 
-Organizatörlerin turnuva oluşturma, düzenleme, durum geçişlerini yönetme, kayıt onaylama/reddetme, seri başı (seed) atama, fikstür (bracket) üretme, maç planlama, sonuç girme/onaylama, turnuvayı tamamlama ve kontrol paneli görüntüleme işlemleri [Tournaments](tournaments.md), [Matches](matches.md) ve [Stats](stats.md) modüllerinin kapsamındadır.
+Organizatörlerin turnuva oluşturma, düzenleme, durum geçişlerini yönetme, kayıt onaylama/reddetme, seri başı (seed) atama, fikstür (bracket) üretme, tur seri formatı belirleme, maç planlama, sonuç girme/onaylama, turnuvayı tamamlama ve kontrol paneli görüntüleme işlemleri [Tournaments](tournaments.md), [Matches](matches.md) ve [Stats](stats.md) modüllerinin kapsamındadır.
 
 **Users** modülü bağlamında `'organizer'` rolüne sahip kullanıcılar için geçerli kurallar şunlardır:
 - `'organizer'` rolü verildiğinde kullanıcının `'player'` yetkileri eksiksiz korunur (BS-008).
