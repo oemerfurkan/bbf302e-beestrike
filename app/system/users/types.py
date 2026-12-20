@@ -76,3 +76,18 @@ class PlayerActivityRow(TypedDict):
     match_id: int | None
     status: str
     details: str | None
+
+
+class ReassignableTournamentRow(TypedDict):
+    tournament_id: int
+    name: str
+    game_name: str
+    status: str
+    organizer_id: int
+    organizer_username: str
+
+
+class OrganizerOptionRow(TypedDict):
+    user_id: int
+    username: str
+    email: str

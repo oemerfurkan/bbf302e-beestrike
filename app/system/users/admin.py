@@ -25,6 +25,8 @@ from .types import (
     DEFAULT_SESSION_TIMEOUT_MINUTES,
     AdminUserListRow,
     BlockedOrganizerRow,
+    OrganizerOptionRow,
+    ReassignableTournamentRow,
     UserAccountRow,
 )
 
@@ -184,14 +186,19 @@ def deactivate_user(
       1. User exists and is currently active.
       2. User does not organize any unfinished tournament (status NOT IN finished/cancelled).
       3. User is not the last active admin.
+      4. User is not the sole active member of an active team that has an unfinished
+         ('pending' or 'scheduled') match in an 'ongoing' tournament (FR-015 #4).
 
     Effects (atomic):
       * Sets users.is_active = FALSE, deactivated_at = now().
       * Ends all open sessions with end_reason = 'deactivated'.
       * For each active team captained by the user: transfers captaincy to the
-        longest-standing active member, or disbands the team and withdraws its
-        pending/approved registrations in unfinished tournaments.
-      * Closes all remaining active team memberships of the user.
+        longest-standing active member, or disbands the team, rejects its pending
+        join requests, and withdraws its pending/approved registrations in
+        pre-start tournaments ('draft', 'registration_open', 'registration_closed')
+        per tournaments.md FR-012.
+      * Closes all remaining active team memberships of the user and rejects the
+        user's own pending join requests.
     """
     teams_transferred: list[dict[str, int]] = []
     teams_disbanded: list[int] = []
@@ -256,6 +263,60 @@ def deactivate_user(
             if len(active_admins) <= 1:
                 raise BusinessRuleError("Cannot deactivate the last active admin.")
 
+        # Lock all active teams where the user is currently an active member (TOCTOU guard)
+        cur.execute(
+            """
+            SELECT t.team_id
+            FROM teams t
+            JOIN team_memberships tm
+              ON tm.team_id = t.team_id
+             AND tm.user_id = %s
+             AND tm.left_at IS NULL
+            WHERE t.status = 'active'
+            ORDER BY t.team_id ASC
+            FOR UPDATE OF t
+            """,
+            (target_user_id,),
+        )
+        cur.fetchall()
+
+        # Guard 3 (FR-015 #4): sole active member of an active team with an unfinished
+        # match ('pending' or 'scheduled') in an 'ongoing' tournament cannot be deactivated.
+        cur.execute(
+            """
+            SELECT t.team_id, tr.tournament_id
+            FROM team_memberships tm
+            JOIN teams t
+              ON t.team_id = tm.team_id
+             AND t.status = 'active'
+            JOIN matches m
+              ON t.team_id IN (m.team1_id, m.team2_id)
+             AND m.status IN ('pending', 'scheduled')
+            JOIN tournaments tr
+              ON tr.tournament_id = m.tournament_id
+             AND tr.status = 'ongoing'
+            WHERE tm.user_id = %s
+              AND tm.left_at IS NULL
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM team_memberships tm_other
+                  JOIN users u_other
+                    ON u_other.user_id = tm_other.user_id
+                   AND u_other.is_active = TRUE
+                  WHERE tm_other.team_id = t.team_id
+                    AND tm_other.user_id <> %s
+                    AND tm_other.left_at IS NULL
+              )
+            LIMIT 1
+            """,
+            (target_user_id, target_user_id),
+        )
+        if cur.fetchone() is not None:
+            raise BusinessRuleError(
+                "Cannot deactivate the sole active member of a team with unfinished "
+                "matches in an ongoing tournament."
+            )
+
         # 1. Deactivate account
         cur.execute(
             """
@@ -299,12 +360,15 @@ def deactivate_user(
         for team_id in captained_teams:
             cur.execute(
                 """
-                SELECT user_id
-                FROM team_memberships
-                WHERE team_id = %s
-                  AND user_id <> %s
-                  AND left_at IS NULL
-                ORDER BY joined_at ASC, membership_id ASC
+                SELECT tm.user_id
+                FROM team_memberships tm
+                JOIN users u
+                  ON u.user_id = tm.user_id
+                 AND u.is_active = TRUE
+                WHERE tm.team_id = %s
+                  AND tm.user_id <> %s
+                  AND tm.left_at IS NULL
+                ORDER BY tm.joined_at ASC, tm.membership_id ASC
                 LIMIT 1
                 """,
                 (team_id, target_user_id),
@@ -375,7 +439,7 @@ def deactivate_user(
                     WHERE r.tournament_id = t.tournament_id
                       AND r.team_id = %s
                       AND r.status IN ('pending', 'approved')
-                      AND t.status NOT IN ('finished', 'cancelled')
+                      AND t.status IN ('draft', 'registration_open', 'registration_closed')
                     """,
                     (team_id,),
                 )
@@ -552,6 +616,50 @@ def revoke_role(
             raise NotFoundError(
                 f"User {target_user_id} does not hold the '{clean_role}' role."
             )
+
+
+def list_reassignable_tournaments(
+    conn: psycopg.Connection[Any],
+) -> list[ReassignableTournamentRow]:
+    """List unfinished tournaments eligible for organizer reassignment (FR-017)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT tr.tournament_id,
+                   tr.name,
+                   g.name AS game_name,
+                   tr.status,
+                   tr.organizer_id,
+                   u.username AS organizer_username
+            FROM tournaments tr
+            JOIN games g ON g.game_id = tr.game_id
+            JOIN users u ON u.user_id = tr.organizer_id
+            WHERE tr.status NOT IN ('finished', 'cancelled')
+            ORDER BY tr.start_date ASC, tr.tournament_id ASC
+            """
+        )
+        return cur.fetchall()
+
+
+def list_active_organizers(
+    conn: psycopg.Connection[Any],
+) -> list[OrganizerOptionRow]:
+    """List active users holding the 'organizer' role for reassignment pickers (FR-017)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT u.user_id,
+                   u.username,
+                   u.email
+            FROM users u
+            JOIN user_roles ur ON ur.user_id = u.user_id
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE u.is_active = TRUE
+              AND r.role_name = 'organizer'
+            ORDER BY u.username ASC, u.user_id ASC
+            """
+        )
+        return cur.fetchall()
 
 
 def reassign_tournament_organizer(
