@@ -105,16 +105,16 @@ def test_html_password_change_sessions_and_activity_pages(clean_db, flask_app):
         session_ids = [r["session_id"] for r in cur.fetchall()]
     assert len(session_ids) == 2
 
-    # Sessions page lists both active sessions
+    # Sessions page lists both active sessions (without exposing raw DB IDs in visible text)
     sessions_resp = c1.get("/me/sessions")
     assert sessions_resp.status_code == 200
-    assert f"#{session_ids[0]}".encode() in sessions_resp.data
-    assert f"#{session_ids[1]}".encode() in sessions_resp.data
+    assert f"/me/sessions/{session_ids[0]}/close".encode() in sessions_resp.data
+    assert f"/me/sessions/{session_ids[1]}/close".encode() in sessions_resp.data
 
     # Close the second device session from c1
     close_resp = c1.post(f"/me/sessions/{session_ids[1]}/close", follow_redirects=True)
     assert close_resp.status_code == 200
-    assert f"Session #{session_ids[1]} closed".encode() in close_resp.data
+    assert b"Session closed." in close_resp.data
 
     # Activity page (Q-03) renders team membership entry
     game_id = create_game(clean_db, name="Valorant", team_size=5)

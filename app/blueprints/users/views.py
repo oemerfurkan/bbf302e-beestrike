@@ -304,7 +304,7 @@ def close_session_action(session_id: int):
         resp.delete_cookie(SESSION_COOKIE_NAME)
         return resp
 
-    flash(f"Session #{session_id} closed.", "success")
+    flash("Session closed.", "success")
     return redirect(url_for("users.sessions_page"))
 
 
