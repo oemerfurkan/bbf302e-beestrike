@@ -8,18 +8,12 @@ from typing import Any
 
 import psycopg
 
+from app.system import teams as teams_system
+
 
 def list_games(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
     """Return all games ordered alphabetically for UI filter dropdowns."""
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT game_id, name, genre, team_size
-            FROM games
-            ORDER BY name ASC
-            """
-        )
-        return cur.fetchall()
+    return [dict(row) for row in teams_system.list_games(conn)]
 
 
 def list_teams(
@@ -27,38 +21,23 @@ def list_teams(
     game_id: int | None = None,
 ) -> list[dict[str, Any]]:
     """Return teams (optionally filtered by game) for H2H and stats selectors."""
-    with conn.cursor() as cur:
-        if game_id is not None:
-            cur.execute(
-                """
-                SELECT t.team_id,
-                       t.name,
-                       t.tag,
-                       t.status,
-                       g.game_id,
-                       g.name AS game_name
-                FROM teams t
-                JOIN games g ON g.game_id = t.game_id
-                WHERE t.game_id = %s
-                ORDER BY t.status ASC, t.name ASC
-                """,
-                (game_id,),
-            )
-        else:
-            cur.execute(
-                """
-                SELECT t.team_id,
-                       t.name,
-                       t.tag,
-                       t.status,
-                       g.game_id,
-                       g.name AS game_name
-                FROM teams t
-                JOIN games g ON g.game_id = t.game_id
-                ORDER BY g.name ASC, t.status ASC, t.name ASC
-                """
-            )
-        return cur.fetchall()
+    rows = teams_system.list_teams(conn, game_id=game_id)
+    items = [
+        {
+            "team_id": row["team_id"],
+            "name": row["team_name"],
+            "tag": row["tag"],
+            "status": row["status"],
+            "game_id": row["game_id"],
+            "game_name": row["game_name"],
+        }
+        for row in rows
+    ]
+    if game_id is not None:
+        items.sort(key=lambda r: (r["status"], r["name"].lower()))
+    else:
+        items.sort(key=lambda r: (r["game_name"].lower(), r["status"], r["name"].lower()))
+    return items
 
 
 def list_players(conn: psycopg.Connection[Any]) -> list[dict[str, Any]]:
