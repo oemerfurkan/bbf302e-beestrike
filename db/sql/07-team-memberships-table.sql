@@ -3,7 +3,7 @@
     team_id       INTEGER     NOT NULL REFERENCES teams (team_id),
     user_id       INTEGER     NOT NULL REFERENCES users (user_id),
     joined_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
-    left_at       TIMESTAMPTZ CHECK (left_at IS NULL OR left_at > joined_at),
+    left_at       TIMESTAMPTZ CHECK (left_at IS NULL OR left_at >= joined_at),
     leave_reason  VARCHAR(20) CHECK (leave_reason IN ('removed', 'team_disbanded')),
     CHECK ((left_at IS NULL) = (leave_reason IS NULL))
 );

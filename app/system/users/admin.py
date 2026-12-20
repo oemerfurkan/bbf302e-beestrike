@@ -323,7 +323,7 @@ def deactivate_user(
                 cur.execute(
                     """
                     UPDATE team_memberships
-                    SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+                    SET left_at = GREATEST(now(), joined_at),
                         leave_reason = 'removed'
                     WHERE team_id = %s
                       AND user_id = %s
@@ -347,7 +347,7 @@ def deactivate_user(
                 cur.execute(
                     """
                     UPDATE team_memberships
-                    SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+                    SET left_at = GREATEST(now(), joined_at),
                         leave_reason = 'team_disbanded'
                     WHERE team_id = %s
                       AND left_at IS NULL
@@ -386,7 +386,7 @@ def deactivate_user(
         cur.execute(
             """
             UPDATE team_memberships
-            SET left_at = GREATEST(now(), joined_at + INTERVAL '1 microsecond'),
+            SET left_at = GREATEST(now(), joined_at),
                 leave_reason = 'removed'
             WHERE user_id = %s
               AND left_at IS NULL

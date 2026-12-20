@@ -1,8 +1,8 @@
 ---
 comment: Bu doküman Teams modülünü kapsar.
-updated: 16.12.2026
+updated: 20.12.2026
 checklist: []
-changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-013 ve FR-011 'aynı anda en fazla bir beklemede istek' olarak güncellendi; FR-014 hesap devre dışı bırakmada devam eden turnuva ve çok üyeli takım kenar durumları kesinleştirildi."]
+changelog: ["5.12.2026: Dökümantasyon oluşturuldu.","16.12.2026: BS-013 ve FR-011 'aynı anda en fazla bir beklemede istek' olarak güncellendi; FR-014 hesap devre dışı bırakmada devam eden turnuva ve çok üyeli takım kenar durumları kesinleştirildi.","20.12.2026: BS-010 ayrılma zamanı kuralı 'katılım zamanından önce olamaz' olacak şekilde netleştirildi."]
 ---
 # Teams
 
@@ -72,7 +72,7 @@ Takım, oyuncuların belirli bir oyun kapsamında bir araya gelerek turnuvalara 
 - **BS-010 (Kadro Üyeliği ve Dönem Takibi):** Sistem, bir oyuncunun bir takıma her girişini ve çıkışını ayrı bir üyelik dönemi olarak kaydeder. Her üyelik dönemi şu bilgileri taşır:
   - İlgili takım ve oyuncu,
   - Katılım zamanı,
-  - Ayrılma zamanı (aktif üyeliklerde boştur; ayrılma gerçekleştiğinde katılım zamanından sonra olmak zorundadır),
+  - Ayrılma zamanı (aktif üyeliklerde boştur; ayrılma gerçekleştiğinde katılım zamanından önce olamaz),
   - Ayrılma nedeni (aktif üyeliklerde boştur; ayrılma gerçekleştiğinde ayrılma zamanıyla birlikte zorunludur — çıkarılma [kaptan tarafından veya kullanıcının hesabının devre dışı bırakılmasıyla] veya takımın dağıtılması).
 - **BS-011 (Üyelik Tekilliği ve Yeniden Katılım):** Bir oyuncu aynı takımın aktif kadrosunda aynı anda birden fazla kez bulunamaz. Ancak geçmişte ayrıldığı bir takıma şartları sağladığında yeniden katılabilir; önceki tüm dönemler kadro tarihçesinde saklanmaya devam eder.
 
