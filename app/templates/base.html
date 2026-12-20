@@ -19,16 +19,28 @@
           <a href="{{ url_for('stats.players_directory_page') }}" class="hover:text-amber-300 transition">Players</a>
           <a href="{{ url_for('stats.head_to_head_page') }}" class="hover:text-amber-300 transition">Head-to-Head</a>
           <a href="{{ url_for('stats.dashboard_page') }}" class="hover:text-amber-300 transition">Dashboard</a>
+          {% if current_user and 'admin' in current_user.roles %}
+            <a href="{{ url_for('users.admin_users_page') }}" class="text-amber-300 hover:text-amber-200 transition">Admin Users</a>
+          {% endif %}
         </div>
       </div>
-      <div class="flex items-center gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
         {% if current_user %}
-          <span class="text-slate-300 font-medium">{{ current_user.username }}</span>
+          <a href="{{ url_for('users.profile_page') }}" class="text-slate-200 hover:text-amber-300 font-semibold transition">{{ current_user.username }}</a>
           {% for role in current_user.roles %}
             <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 uppercase tracking-wide">{{ role }}</span>
           {% endfor %}
+          <a href="{{ url_for('users.sessions_page') }}" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 hover:text-amber-300 transition">Sessions</a>
+          <a href="{{ url_for('users.activity_page') }}" class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 hover:text-amber-300 transition">Activity</a>
+          <form method="post" action="{{ url_for('users.logout_action') }}" class="inline">
+            <button type="submit" class="px-2.5 py-1 rounded-md bg-rose-500/20 text-rose-200 border border-rose-400/30 hover:bg-rose-500/30 transition">
+              Sign Out
+            </button>
+          </form>
         {% else %}
           <span class="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Guest</span>
+          <a href="{{ url_for('users.login_page') }}" class="px-3 py-1 rounded-md bg-slate-800 text-slate-200 border border-slate-700 hover:border-amber-400 hover:text-amber-300 font-medium transition">Sign In</a>
+          <a href="{{ url_for('users.register_page') }}" class="px-3 py-1 rounded-md bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 transition">Register</a>
         {% endif %}
       </div>
     </div>

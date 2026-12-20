@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+  <div class="max-w-md mx-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
+      <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">FR-007 · Authentication</p>
+      <h1 class="text-2xl font-bold text-slate-900">Sign In to BeeStrike</h1>
+      <p class="text-sm text-slate-600 mt-1">
+        Enter your username and password to start a new session.
+      </p>
+
+      <form method="post" action="{{ url_for('users.login_page') }}" class="mt-6 space-y-4">
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
+
+        <div>
+          <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Username or Email</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            value="{{ username }}"
+            required
+            autocomplete="username"
+            placeholder="e.g. demo_player or player@beestrike.gg"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+          >
+        </div>
+
+        <div>
+          <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+          >
+        </div>
+
+        <button
+          type="submit"
+          class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 transition"
+        >
+          Sign In
+        </button>
+      </form>
+
+      <p class="mt-6 text-center text-sm text-slate-600">
+        New to BeeStrike?
+        <a href="{{ url_for('users.register_page') }}" class="font-semibold text-amber-700 hover:underline">
+          Create an account
+        </a>
+      </p>
+    </div>
+  </div>
+{% endblock %}

@@ -43,4 +43,47 @@
       <p class="text-sm text-slate-600 mt-1">Per-game tournament breakdown, active team counts, and ongoing tournament completion.</p>
     </a>
   </div>
+
+  <h2 class="text-lg font-semibold text-slate-800 mt-10 mb-4">Accounts, Profiles &amp; Administration</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    {% if current_user %}
+      <a href="{{ url_for('users.profile_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-001 · FR-009</div>
+        <h3 class="font-semibold text-slate-900">My Profile &amp; Security</h3>
+        <p class="text-sm text-slate-600 mt-1">Edit your gamertag, bio, country code, or update your account password.</p>
+      </a>
+
+      <a href="{{ url_for('users.sessions_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-005 · BS-010</div>
+        <h3 class="font-semibold text-slate-900">Active Sessions</h3>
+        <p class="text-sm text-slate-600 mt-1">Review open login sessions across devices and revoke any session immediately.</p>
+      </a>
+
+      <a href="{{ url_for('users.activity_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-011 · Q-03</div>
+        <h3 class="font-semibold text-slate-900">Personal Activity Feed</h3>
+        <p class="text-sm text-slate-600 mt-1">Unified timeline of your team memberships, registrations, and match results.</p>
+      </a>
+
+      {% if 'admin' in current_user.roles %}
+        <a href="{{ url_for('users.admin_users_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+          <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-012..FR-017 · Admin</div>
+          <h3 class="font-semibold text-slate-900">User &amp; Role Administration</h3>
+          <p class="text-sm text-slate-600 mt-1">Search accounts, manage roles, deactivate/reactivate users, and reassign organizers.</p>
+        </a>
+      {% endif %}
+    {% else %}
+      <a href="{{ url_for('users.login_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-007</div>
+        <h3 class="font-semibold text-slate-900">Sign In</h3>
+        <p class="text-sm text-slate-600 mt-1">Log in with your BeeStrike credentials to manage your profile, sessions, and activity.</p>
+      </a>
+
+      <a href="{{ url_for('users.register_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
+        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-006</div>
+        <h3 class="font-semibold text-slate-900">Create Account</h3>
+        <p class="text-sm text-slate-600 mt-1">Register as a new BeeStrike player and set up your public gamer profile.</p>
+      </a>
+    {% endif %}
+  </div>
 {% endblock %}
