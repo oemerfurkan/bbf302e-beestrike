@@ -185,6 +185,8 @@ def decide_join_request(
     if dec not in ("accepted", "rejected"):
         raise ValidationError("decision must be 'accepted' or 'rejected'")
 
+    auto_reject_error: str | None = None
+
     with conn.transaction():
         with conn.cursor() as cur:
             cur.execute(
@@ -242,79 +244,83 @@ def decide_join_request(
                     """,
                     (request_id,),
                 )
-                raise BusinessRuleError(
+                auto_reject_error = (
                     "requester account is inactive; request automatically rejected"
                 )
-
-            cur.execute(
-                """
-                SELECT 1
-                FROM team_memberships
-                WHERE team_id = %s AND user_id = %s AND left_at IS NULL
-                LIMIT 1
-                """,
-                (req_row["team_id"], req_row["user_id"]),
-            )
-            if cur.fetchone() is not None:
+            else:
                 cur.execute(
                     """
-                    UPDATE join_requests
-                    SET status = 'accepted', decided_by = %s, decided_at = now()
-                    WHERE request_id = %s
-                    RETURNING request_id, status, decided_by, decided_at
+                    SELECT 1
+                    FROM team_memberships
+                    WHERE team_id = %s AND user_id = %s AND left_at IS NULL
+                    LIMIT 1
                     """,
-                    (actor_user_id, request_id),
+                    (req_row["team_id"], req_row["user_id"]),
                 )
-                return cur.fetchone()
+                if cur.fetchone() is not None:
+                    cur.execute(
+                        """
+                        UPDATE join_requests
+                        SET status = 'accepted', decided_by = %s, decided_at = now()
+                        WHERE request_id = %s
+                        RETURNING request_id, status, decided_by, decided_at
+                        """,
+                        (actor_user_id, request_id),
+                    )
+                    return cur.fetchone()
 
-            cur.execute(
-                """
-                SELECT 1
-                FROM team_memberships tm
-                JOIN teams t2 ON tm.team_id = t2.team_id
-                WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
-                LIMIT 1
-                """,
-                (req_row["user_id"], req_row["game_id"]),
-            )
-            if cur.fetchone() is not None:
                 cur.execute(
                     """
-                    UPDATE join_requests
-                    SET status = 'rejected', decided_at = now()
-                    WHERE request_id = %s
+                    SELECT 1
+                    FROM team_memberships tm
+                    JOIN teams t2 ON tm.team_id = t2.team_id
+                    WHERE tm.user_id = %s AND tm.left_at IS NULL AND t2.game_id = %s
+                    LIMIT 1
                     """,
-                    (request_id,),
+                    (req_row["user_id"], req_row["game_id"]),
                 )
-                raise BusinessRuleError(
-                    "player is already on an active team for this game; request automatically rejected"
-                )
+                if cur.fetchone() is not None:
+                    cur.execute(
+                        """
+                        UPDATE join_requests
+                        SET status = 'rejected', decided_at = now()
+                        WHERE request_id = %s
+                        """,
+                        (request_id,),
+                    )
+                    auto_reject_error = (
+                        "player is already on an active team for this game; request automatically rejected"
+                    )
+                else:
+                    cur.execute(
+                        "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
+                        (req_row["team_id"],),
+                    )
+                    if cur.fetchone()["cnt"] >= req_row["team_size"]:
+                        raise BusinessRuleError("team roster is already full")
 
-            cur.execute(
-                "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
-                (req_row["team_id"],),
-            )
-            if cur.fetchone()["cnt"] >= req_row["team_size"]:
-                raise BusinessRuleError("team roster is already full")
+                    cur.execute(
+                        "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
+                        (req_row["team_id"], req_row["user_id"]),
+                    )
+                    cur.execute(
+                        """
+                        UPDATE join_requests
+                        SET status = 'accepted', decided_by = %s, decided_at = now()
+                        WHERE request_id = %s
+                        RETURNING request_id, status, decided_by, decided_at
+                        """,
+                        (actor_user_id, request_id),
+                    )
+                    updated = cur.fetchone()
+                    reject_other_pending_join_requests_in_game(
+                        cur,
+                        req_row["user_id"],
+                        req_row["game_id"],
+                        exclude_request_id=request_id,
+                    )
+                    return updated
 
-            cur.execute(
-                "INSERT INTO team_memberships (team_id, user_id) VALUES (%s, %s)",
-                (req_row["team_id"], req_row["user_id"]),
-            )
-            cur.execute(
-                """
-                UPDATE join_requests
-                SET status = 'accepted', decided_by = %s, decided_at = now()
-                WHERE request_id = %s
-                RETURNING request_id, status, decided_by, decided_at
-                """,
-                (actor_user_id, request_id),
-            )
-            updated = cur.fetchone()
-            reject_other_pending_join_requests_in_game(
-                cur,
-                req_row["user_id"],
-                req_row["game_id"],
-                exclude_request_id=request_id,
-            )
-            return updated
+    if auto_reject_error is not None:
+        raise BusinessRuleError(auto_reject_error)
+    raise AssertionError("unreachable")
