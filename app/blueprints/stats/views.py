@@ -3,7 +3,7 @@
 Owner:  Emre Erbekin
 Prefix: /stats (registered in app/__init__.py)
 Core:   app.system.stats (Flask-free domain + raw SQL layer)
-Spec:   docs/stats.md (FR-001 to FR-007)
+Spec:   docs/stats.md (FR-001 to FR-007), docs/endpoints.md
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from app.system.core.errors import (
     ValidationError,
 )
 
-from . import bp
+from . import views_bp
 
 
 def _parse_optional_int(raw: str | None) -> tuple[int | None, str | None]:
@@ -49,7 +49,7 @@ def _render_error(status_code: int, title: str, message: str):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/rankings", methods=["GET"])
+@views_bp.route("/rankings", methods=["GET"])
 def rankings_page():
     conn = get_db()
     games = stats_system.list_games(conn)
@@ -87,7 +87,7 @@ def rankings_page():
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/history", methods=["GET"])
+@views_bp.route("/history", methods=["GET"])
 def history_page():
     conn = get_db()
     games = stats_system.list_games(conn)
@@ -121,7 +121,7 @@ def history_page():
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/tournaments/<int:tournament_id>", methods=["GET"])
+@views_bp.route("/tournaments/<int:tournament_id>", methods=["GET"])
 def tournament_results_page(tournament_id: int):
     conn = get_db()
     tournament = stats_system.get_tournament_header(conn, tournament_id)
@@ -151,7 +151,7 @@ def tournament_results_page(tournament_id: int):
     )
 
 
-@bp.route("/ui/tournaments/<int:tournament_id>/finish", methods=["POST"])
+@views_bp.route("/tournaments/<int:tournament_id>/finish", methods=["POST"])
 def finish_tournament_form(tournament_id: int):
     user = get_current_user()
     if user is None:
@@ -199,7 +199,7 @@ def finish_tournament_form(tournament_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/teams/<int:team_id>", methods=["GET"])
+@views_bp.route("/teams/<int:team_id>", methods=["GET"])
 def team_stats_page(team_id: int):
     conn = get_db()
     try:
@@ -220,14 +220,14 @@ def team_stats_page(team_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/players", methods=["GET"])
+@views_bp.route("/players", methods=["GET"])
 def players_directory_page():
     conn = get_db()
     players = stats_system.list_players(conn)
     return render_template("stats/players_directory.html", players=players)
 
 
-@bp.route("/ui/players/<int:user_id>", methods=["GET"])
+@views_bp.route("/players/<int:user_id>", methods=["GET"])
 def player_stats_page(user_id: int):
     conn = get_db()
     try:
@@ -248,7 +248,7 @@ def player_stats_page(user_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/head-to-head", methods=["GET"])
+@views_bp.route("/head-to-head", methods=["GET"])
 def head_to_head_page():
     conn = get_db()
     teams = stats_system.list_teams(conn)
@@ -281,7 +281,7 @@ def head_to_head_page():
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/ui/dashboard", methods=["GET"])
+@views_bp.route("/dashboard", methods=["GET"])
 def dashboard_page():
     user = get_current_user()
     if user is None:

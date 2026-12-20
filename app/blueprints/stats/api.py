@@ -1,9 +1,9 @@
-"""HTTP / Flask routes for statistics, rankings, placements, and history.
+"""JSON API routes for statistics, rankings, placements, and history.
 
 Owner:  Emre Erbekin
-Prefix: /stats (registered in app/__init__.py)
+Prefix: /api/stats (registered in app/__init__.py)
 Core:   app.system.stats (Flask-free domain + raw SQL layer)
-Spec:   docs/stats.md (FR-001 to FR-007)
+Spec:   docs/stats.md (FR-001 to FR-007), docs/endpoints.md
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from app.system.core.errors import (
     ValidationError,
 )
 
-from . import bp
+from . import api_bp
 
 
 def _error_response(exc: DomainError):
@@ -58,7 +58,7 @@ def _parse_int_query_param(name: str, *, required: bool = False) -> int | None:
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/tournaments/<int:tournament_id>/finish", methods=["POST"])
+@api_bp.route("/tournaments/<int:tournament_id>/finish", methods=["POST"])
 @role_required("organizer")
 def finish_tournament(tournament_id: int):
     actor = get_current_user()
@@ -85,7 +85,7 @@ def finish_tournament(tournament_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/tournaments/history", methods=["GET"])
+@api_bp.route("/tournaments/history", methods=["GET"])
 def tournament_history():
     try:
         game_id = _parse_int_query_param("game_id", required=False)
@@ -103,7 +103,7 @@ def tournament_history():
     return jsonify({"tournaments": [dict(row) for row in rows]}), 200
 
 
-@bp.route("/tournaments/<int:tournament_id>/placements", methods=["GET"])
+@api_bp.route("/tournaments/<int:tournament_id>/placements", methods=["GET"])
 def tournament_placements(tournament_id: int):
     try:
         rows = stats_system.get_tournament_placements(get_db(), tournament_id)
@@ -113,7 +113,7 @@ def tournament_placements(tournament_id: int):
     return jsonify({"tournament_id": tournament_id, "placements": [dict(row) for row in rows]}), 200
 
 
-@bp.route("/tournaments/<int:tournament_id>/history", methods=["GET"])
+@api_bp.route("/tournaments/<int:tournament_id>/history", methods=["GET"])
 def tournament_status_timeline(tournament_id: int):
     try:
         rows = stats_system.get_tournament_status_history(get_db(), tournament_id)
@@ -128,7 +128,7 @@ def tournament_status_timeline(tournament_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/games/<int:game_id>/rankings", methods=["GET"])
+@api_bp.route("/games/<int:game_id>/rankings", methods=["GET"])
 def game_team_rankings(game_id: int):
     try:
         rows = stats_system.get_team_rankings(get_db(), game_id)
@@ -143,7 +143,7 @@ def game_team_rankings(game_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/teams/<int:team_id>", methods=["GET"])
+@api_bp.route("/teams/<int:team_id>", methods=["GET"])
 def team_statistics(team_id: int):
     conn = get_db()
     try:
@@ -168,7 +168,7 @@ def team_statistics(team_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/players/<int:user_id>", methods=["GET"])
+@api_bp.route("/players/<int:user_id>", methods=["GET"])
 def player_statistics(user_id: int):
     conn = get_db()
     try:
@@ -193,7 +193,7 @@ def player_statistics(user_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/head-to-head", methods=["GET"])
+@api_bp.route("/head-to-head", methods=["GET"])
 def head_to_head():
     try:
         team1_id = _parse_int_query_param("team1_id", required=True)
@@ -210,7 +210,7 @@ def head_to_head():
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/dashboard", methods=["GET"])
+@api_bp.route("/dashboard", methods=["GET"])
 @role_required("admin", "organizer")
 def dashboard():
     try:
