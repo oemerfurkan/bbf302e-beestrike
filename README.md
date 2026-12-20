@@ -1,3 +1,5 @@
+![BeeStrike Esports Tournament Management Platform](assets/banner.png)
+
 # BeeStrike: Esports Tournament Management Platform
 
 Term project for BBF 302E Database Systems (Fall 2026, ITU).
