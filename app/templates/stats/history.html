@@ -1,79 +1,80 @@
 {% extends "base.html" %}
-{% block title %}Tournament History{% endblock %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Tournament Archive{% endblock %}
 
 {% block content %}
-  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Tournament History</h1>
-      <p class="text-sm text-slate-600 mt-1">Archived finished and cancelled tournaments with champions and completion timestamps.</p>
+      <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Archive</p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-white">Tournament History</h1>
+      <p class="text-sm text-slate-400 mt-1">Completed and cancelled tournaments with champions, prizes, and event timelines.</p>
     </div>
+
     <form method="get" action="{{ url_for('stats.history_page') }}" class="flex flex-wrap items-center gap-2">
-      <select name="game_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+      <select name="game_id" class="bs-input rounded-xl px-3.5 py-2 text-sm">
         <option value="">All Games</option>
         {% for g in games %}
           <option value="{{ g.game_id }}" {% if g.game_id == selected_game_id %}selected{% endif %}>{{ g.name }}</option>
         {% endfor %}
       </select>
-      <select name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-        <option value="" {% if selected_status == '' %}selected{% endif %}>Finished &amp; Cancelled</option>
-        <option value="finished" {% if selected_status == 'finished' %}selected{% endif %}>Finished Only</option>
+      <select name="status" class="bs-input rounded-xl px-3.5 py-2 text-sm">
+        <option value="" {% if selected_status == '' %}selected{% endif %}>All Archived</option>
+        <option value="finished" {% if selected_status == 'finished' %}selected{% endif %}>Completed Only</option>
         <option value="cancelled" {% if selected_status == 'cancelled' %}selected{% endif %}>Cancelled Only</option>
       </select>
-      <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">Filter</button>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-sm font-semibold hover:bg-amber-400 transition">
+        Filter
+      </button>
     </form>
   </div>
 
   {% if error %}
-    <div class="mb-4 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ error }}</div>
+    <div class="mb-5 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-sm">{{ error }}</div>
   {% endif %}
 
-  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+  <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+      <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
         <tr>
-          <th class="px-4 py-3">Tournament</th>
-          <th class="px-4 py-3">Game</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Champion</th>
-          <th class="px-4 py-3 text-right">Prize Pool</th>
-          <th class="px-4 py-3">Ended At</th>
-          <th class="px-4 py-3 text-right">Details</th>
+          <th class="px-5 py-3.5">Tournament</th>
+          <th class="px-5 py-3.5">Game</th>
+          <th class="px-5 py-3.5">Status</th>
+          <th class="px-5 py-3.5">Champion</th>
+          <th class="px-5 py-3.5 text-right">Prize Pool</th>
+          <th class="px-5 py-3.5">Ended</th>
+          <th class="px-5 py-3.5 text-right">Results</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-slate-800/70">
         {% for tr in tournaments %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-semibold text-slate-900">{{ tr.tournament_name }}</td>
-            <td class="px-4 py-3 text-slate-700">{{ tr.game_name }}</td>
-            <td class="px-4 py-3">
-              {% if tr.status == 'finished' %}
-                <span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">finished</span>
-              {% else %}
-                <span class="px-2 py-0.5 rounded-full text-xs bg-rose-50 text-rose-700 border border-rose-200">cancelled</span>
-              {% endif %}
-            </td>
-            <td class="px-4 py-3">
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-5 py-3.5 font-semibold text-white">{{ tr.tournament_name }}</td>
+            <td class="px-5 py-3.5 text-slate-300">{{ tr.game_name }}</td>
+            <td class="px-5 py-3.5">{{ status_badge(tr.status) }}</td>
+            <td class="px-5 py-3.5">
               {% if tr.champion_team_id %}
-                <a href="{{ url_for('stats.team_stats_page', team_id=tr.champion_team_id) }}" class="font-medium text-amber-700 hover:underline">
-                  {{ tr.champion_team_name }} [{{ tr.champion_team_tag }}]
+                <a href="{{ url_for('stats.team_stats_page', team_id=tr.champion_team_id) }}" class="inline-flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200 transition">
+                  <span>{{ tr.champion_team_name }}</span>
+                  <span class="text-xs font-mono-num text-slate-400">[{{ tr.champion_team_tag }}]</span>
                 </a>
               {% else %}
-                <span class="text-slate-400">—</span>
+                <span class="text-slate-500">—</span>
               {% endif %}
             </td>
-            <td class="px-4 py-3 text-right tabular-nums">${{ "%.2f"|format(tr.prize_pool) }}</td>
-            <td class="px-4 py-3 text-slate-600 text-xs">
+            <td class="px-5 py-3.5 text-right font-mono-num font-semibold text-slate-200">${{ "%.2f"|format(tr.prize_pool) }}</td>
+            <td class="px-5 py-3.5 text-slate-400 text-xs font-mono-num whitespace-nowrap">
               {% if tr.ended_at %}{{ tr.ended_at.strftime('%Y-%m-%d %H:%M UTC') }}{% else %}{{ tr.end_date }}{% endif %}
             </td>
-            <td class="px-4 py-3 text-right">
-              <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}" class="text-amber-700 font-medium hover:underline">
-                Placements &amp; Timeline →
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}"
+                 class="inline-flex items-center gap-1 text-amber-400 font-semibold hover:text-amber-300 transition">
+                Standings &rarr;
               </a>
             </td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-500">No archived tournaments match the current filter.</td>
+            <td colspan="7" class="px-5 py-12 text-center text-slate-400">No archived tournaments match your filter.</td>
           </tr>
         {% endfor %}
       </tbody>

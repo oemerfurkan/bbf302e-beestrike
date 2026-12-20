@@ -1,50 +1,53 @@
 {% extends "base.html" %}
-{% block title %}{{ tournament.tournament_name }} — Results{% endblock %}
+{% from "_macros.html" import status_badge, status_label, place_badge %}
+{% block title %}{{ tournament.tournament_name }} — Standings{% endblock %}
 
 {% block content %}
-  <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <div class="flex items-center gap-2 text-xs text-slate-500 mb-1">
-        <span>{{ tournament.game_name }}</span>
-        <span>·</span>
-        <span>Organizer: {{ tournament.organizer_username }}</span>
-        <span>·</span>
-        <span>{{ tournament.start_date }} to {{ tournament.end_date }}</span>
+  <!-- Tournament Hero Header -->
+  <section class="rounded-3xl border border-slate-800 bg-slate-900/90 bs-hex-grid p-6 sm:p-8 mb-8 shadow-xl shadow-black/30">
+    <div class="flex flex-wrap items-start justify-between gap-6">
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
+            {{ tournament.game_name }}
+          </span>
+          <span class="text-slate-500">·</span>
+          <span>Hosted by <strong class="text-white">{{ tournament.organizer_username }}</strong></span>
+          <span class="text-slate-500">·</span>
+          <span class="font-mono-num text-slate-400">{{ tournament.start_date }} – {{ tournament.end_date }}</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-bold text-white">{{ tournament.tournament_name }}</h1>
+        {% if tournament.description %}
+          <p class="text-sm text-slate-300 max-w-2xl leading-relaxed">{{ tournament.description }}</p>
+        {% endif %}
       </div>
-      <h1 class="text-2xl font-bold text-slate-900">{{ tournament.tournament_name }}</h1>
-      {% if tournament.description %}
-        <p class="text-sm text-slate-600 mt-1 max-w-2xl">{{ tournament.description }}</p>
-      {% endif %}
-    </div>
-    <div class="flex items-center gap-3">
-      <div class="text-right">
-        <div class="text-xs text-slate-500 uppercase">Prize Pool</div>
-        <div class="text-lg font-bold text-slate-900">${{ "%.2f"|format(tournament.prize_pool) }}</div>
+
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Prize Pool</div>
+          <div class="text-2xl font-display font-bold text-amber-400 font-mono-num">${{ "%.2f"|format(tournament.prize_pool) }}</div>
+        </div>
+        <div>{{ status_badge(tournament.status) }}</div>
       </div>
-      <span class="px-3 py-1 rounded-full text-xs font-semibold uppercase
-        {% if tournament.status == 'finished' %}bg-emerald-100 text-emerald-800
-        {% elif tournament.status == 'ongoing' %}bg-amber-100 text-amber-800
-        {% elif tournament.status == 'cancelled' %}bg-rose-100 text-rose-800
-        {% else %}bg-slate-200 text-slate-800{% endif %}">
-        {{ tournament.status }}
-      </span>
     </div>
-  </div>
+  </section>
 
   {% if can_finish %}
-    <div class="bg-amber-50 border border-amber-300 rounded-xl p-5 mb-8">
-      <h2 class="text-base font-semibold text-amber-950">Finish Tournament &amp; Freeze Placements (FR-001)</h2>
-      <p class="text-sm text-amber-900 mt-1">
-        Once all non-bye matches (including the final) are completed, finalizing this tournament atomically
-        records BCNF placement tiers, team placements, prize shares (rounded down), and the status history entry.
+    <div class="rounded-2xl bg-amber-500/10 border border-amber-500/35 p-6 mb-8">
+      <h2 class="text-base font-bold text-amber-300">Finalize Tournament &amp; Award Prizes</h2>
+      <p class="text-sm text-slate-300 mt-1">
+        Once every match (including the Grand Final) is completed, finalize this event to lock in final standings and prize payouts.
       </p>
-      <form method="post" action="{{ url_for('stats.finish_tournament_form', tournament_id=tournament.tournament_id) }}" class="mt-4 flex flex-wrap gap-3 items-end">
+      <form method="post"
+            action="{{ url_for('stats.finish_tournament_form', tournament_id=tournament.tournament_id) }}"
+            data-confirm="Finalize this tournament and lock final standings and prizes?"
+            class="mt-4 flex flex-wrap gap-3 items-end">
         <div class="flex-1 min-w-[240px]">
-          <label for="note" class="block text-xs font-medium text-amber-950 mb-1">Closing Note (optional, max 300 chars)</label>
-          <input id="note" name="note" type="text" maxlength="300" placeholder="e.g. Final match verified; prizes frozen."
-                 class="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-sm">
+          <label for="note" class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Closing Note (optional)</label>
+          <input id="note" name="note" type="text" maxlength="300" placeholder="e.g. Grand Final verified — congrats to the champions!"
+                 class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
         </div>
-        <button type="submit" class="px-5 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-sm font-semibold hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
           Finish Tournament
         </button>
       </form>
@@ -53,40 +56,42 @@
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2">
-      <h2 class="text-lg font-semibold text-slate-900 mb-3">Final Placements &amp; Prizes</h2>
-      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+      <h2 class="text-lg font-bold text-white mb-3">Final Standings &amp; Prizes</h2>
+      <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
             <tr>
-              <th class="px-4 py-3">Place</th>
-              <th class="px-4 py-3">Team</th>
-              <th class="px-4 py-3 text-right">Eliminated Round</th>
-              <th class="px-4 py-3 text-right">Prize</th>
+              <th class="px-5 py-3.5">Place</th>
+              <th class="px-5 py-3.5">Team</th>
+              <th class="px-5 py-3.5 text-right">Result</th>
+              <th class="px-5 py-3.5 text-right">Prize</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200">
+          <tbody class="divide-y divide-slate-800/70">
             {% for p in placements %}
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3 font-bold text-slate-900">
-                  {% if p.place_from == p.place_to %}#{{ p.place_from }}{% else %}#{{ p.place_from }}–{{ p.place_to }}{% endif %}
-                </td>
-                <td class="px-4 py-3">
-                  <a href="{{ url_for('stats.team_stats_page', team_id=p.team_id) }}" class="font-semibold text-amber-700 hover:underline">
+              <tr class="hover:bg-slate-800/40 transition {% if p.place_from == 1 %}bg-amber-500/5{% endif %}">
+                <td class="px-5 py-3.5">{{ place_badge(p.place_from, p.place_to) }}</td>
+                <td class="px-5 py-3.5">
+                  <a href="{{ url_for('stats.team_stats_page', team_id=p.team_id) }}" class="font-semibold text-white hover:text-amber-400 transition">
                     {{ p.team_name }}
                   </a>
-                  <span class="ml-1 text-xs font-mono text-slate-500">[{{ p.team_tag }}]</span>
+                  <span class="ml-1.5 px-1.5 py-0.5 rounded bg-slate-800 text-xs font-mono-num text-slate-400">[{{ p.team_tag }}]</span>
                 </td>
-                <td class="px-4 py-3 text-right text-slate-600">
-                  {% if p.eliminated_round %}Round {{ p.eliminated_round }}{% else %}<span class="text-emerald-700 font-medium">Champion</span>{% endif %}
+                <td class="px-5 py-3.5 text-right">
+                  {% if p.eliminated_round %}
+                    <span class="text-slate-400 text-xs">Eliminated Round {{ p.eliminated_round }}</span>
+                  {% else %}
+                    <span class="text-amber-300 font-semibold text-xs uppercase tracking-wide">Champion</span>
+                  {% endif %}
                 </td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-slate-900">
+                <td class="px-5 py-3.5 text-right font-mono-num font-bold {% if p.prize_amount > 0 %}text-emerald-400{% else %}text-slate-500{% endif %}">
                   ${{ "%.2f"|format(p.prize_amount) }}
                 </td>
               </tr>
             {% else %}
               <tr>
-                <td colspan="4" class="px-4 py-8 text-center text-slate-500">
-                  No final placements recorded yet (placements are frozen when the tournament finishes).
+                <td colspan="4" class="px-5 py-12 text-center text-slate-400">
+                  Final standings will appear here once the tournament is completed.
                 </td>
               </tr>
             {% endfor %}
@@ -96,27 +101,29 @@
     </div>
 
     <div>
-      <h2 class="text-lg font-semibold text-slate-900 mb-3">Status Timeline (Append-Only)</h2>
-      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <h2 class="text-lg font-bold text-white mb-3">Event Timeline</h2>
+      <div class="bs-card rounded-2xl p-5 shadow-xl shadow-black/25">
         {% if timeline %}
-          <ol class="relative border-l border-slate-200 ml-2 space-y-5">
+          <ol class="relative border-l border-slate-700/80 ml-2 space-y-5">
             {% for item in timeline %}
-              <li class="ml-4">
-                <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-amber-500 border-2 border-white"></span>
-                <div class="text-xs text-slate-500">
-                  {{ item.changed_at.strftime('%Y-%m-%d %H:%M UTC') }} · {{ item.changed_by_username }}
+              <li class="ml-5">
+                <span class="absolute -left-1.5 mt-1.5 w-3 h-3 rounded-full bg-amber-400 ring-4 ring-slate-900"></span>
+                <div class="text-xs text-slate-400 font-mono-num">
+                  {{ item.changed_at.strftime('%Y-%m-%d %H:%M UTC') }}
+                  <span class="text-slate-500">·</span>
+                  <span class="font-sans text-slate-300">{{ item.changed_by_username }}</span>
                 </div>
-                <div class="text-sm font-semibold text-slate-900 mt-0.5">
-                  {% if item.old_status %}{{ item.old_status }} → {% endif %}{{ item.new_status }}
+                <div class="text-sm font-semibold text-white mt-1">
+                  {% if item.old_status %}{{ status_label(item.old_status) }} &rarr; {% endif %}{{ status_label(item.new_status) }}
                 </div>
                 {% if item.note %}
-                  <p class="text-xs text-slate-600 mt-1 bg-slate-50 rounded p-2 border border-slate-100">{{ item.note }}</p>
+                  <p class="text-xs text-slate-300 mt-1.5 bg-slate-950/60 rounded-lg p-2.5 border border-slate-800/80">{{ item.note }}</p>
                 {% endif %}
               </li>
             {% endfor %}
           </ol>
         {% else %}
-          <p class="text-sm text-slate-500 text-center py-4">No status history recorded.</p>
+          <p class="text-sm text-slate-400 text-center py-6">No timeline events recorded yet.</p>
         {% endif %}
       </div>
     </div>

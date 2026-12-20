@@ -1,110 +1,104 @@
 {% extends "base.html" %}
-{% block title %}Admin &amp; Organizer Dashboard{% endblock %}
+{% from "_macros.html" import stat_card %}
+{% block title %}Organizer &amp; Admin Dashboard{% endblock %}
 
 {% block content %}
   <div class="mb-6">
-    <h1 class="text-2xl font-bold text-slate-900">Admin &amp; Organizer Dashboard</h1>
-    <p class="text-sm text-slate-600 mt-1">Live derived platform summary per game — active teams and tournament counts by status (FR-007 · Q-13).</p>
+    <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Operations Hub</p>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white">Platform Dashboard</h1>
+    <p class="text-sm text-slate-400 mt-1">Overview of active squads per game, tournament lifecycle counts, and live events ready to wrap up.</p>
   </div>
 
-  <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-      <div class="text-xs text-slate-500 uppercase">Games</div>
-      <div class="text-2xl font-bold text-slate-900 mt-1">{{ totals.games }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-      <div class="text-xs text-slate-500 uppercase">Active Teams</div>
-      <div class="text-2xl font-bold text-slate-900 mt-1">{{ totals.active_teams }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-      <div class="text-xs text-slate-500 uppercase">Total Tournaments</div>
-      <div class="text-2xl font-bold text-slate-900 mt-1">{{ totals.total_tournaments }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-      <div class="text-xs text-slate-500 uppercase">Ongoing</div>
-      <div class="text-2xl font-bold text-amber-600 mt-1">{{ totals.ongoing_tournaments }}</div>
-    </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4">
-      <div class="text-xs text-slate-500 uppercase">Finished</div>
-      <div class="text-2xl font-bold text-emerald-700 mt-1">{{ totals.finished_tournaments }}</div>
-    </div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+    {{ stat_card('Games', totals.games, 'Supported titles', 'slate') }}
+    {{ stat_card('Active Teams', totals.active_teams, 'Competing squads', 'sky') }}
+    {{ stat_card('Tournaments', totals.total_tournaments, 'All time', 'slate') }}
+    {{ stat_card('Live Now', totals.ongoing_tournaments, 'In progress', 'amber') }}
+    {{ stat_card('Completed', totals.finished_tournaments, 'Finalized events', 'emerald') }}
   </div>
 
-  <h2 class="text-lg font-semibold text-slate-900 mb-3">Per-Game Breakdown</h2>
-  <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm mb-8">
+  <h2 class="text-lg font-bold text-white mb-3">Per-Game Breakdown</h2>
+  <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25 mb-8">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+      <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
         <tr>
-          <th class="px-4 py-3">Game</th>
-          <th class="px-4 py-3 text-right">Active Teams</th>
-          <th class="px-4 py-3 text-right">Total</th>
-          <th class="px-4 py-3 text-right">Draft</th>
-          <th class="px-4 py-3 text-right">Reg Open</th>
-          <th class="px-4 py-3 text-right">Reg Closed</th>
-          <th class="px-4 py-3 text-right">Ongoing</th>
-          <th class="px-4 py-3 text-right">Finished</th>
-          <th class="px-4 py-3 text-right">Cancelled</th>
+          <th class="px-5 py-3.5">Game</th>
+          <th class="px-4 py-3.5 text-right">Active Teams</th>
+          <th class="px-4 py-3.5 text-right">Total</th>
+          <th class="px-4 py-3.5 text-right">Draft</th>
+          <th class="px-4 py-3.5 text-right">Open</th>
+          <th class="px-4 py-3.5 text-right">Closed</th>
+          <th class="px-4 py-3.5 text-right">Live</th>
+          <th class="px-4 py-3.5 text-right">Completed</th>
+          <th class="px-4 py-3.5 text-right">Cancelled</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-slate-800/70">
         {% for g in games %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3">
-              <a href="{{ url_for('stats.rankings_page', game_id=g.game_id) }}" class="font-semibold text-amber-700 hover:underline">
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-5 py-3.5">
+              <a href="{{ url_for('stats.rankings_page', game_id=g.game_id) }}" class="font-semibold text-white hover:text-amber-400 transition">
                 {{ g.game_name }}
               </a>
-              <span class="text-xs text-slate-500 ml-1">({{ g.team_size }}v{{ g.team_size }})</span>
+              <span class="ml-1.5 text-xs font-mono-num text-slate-500">({{ g.team_size }}v{{ g.team_size }})</span>
             </td>
-            <td class="px-4 py-3 text-right tabular-nums font-medium">{{ g.active_teams }}</td>
-            <td class="px-4 py-3 text-right tabular-nums font-semibold">{{ g.total_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ g.draft_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-blue-700">{{ g.registration_open_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-indigo-700">{{ g.registration_closed_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-amber-700 font-medium">{{ g.ongoing_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-emerald-700 font-medium">{{ g.finished_tournaments }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-rose-700">{{ g.cancelled_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-slate-200">{{ g.active_teams }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num font-bold text-white">{{ g.total_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-slate-400">{{ g.draft_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-sky-400">{{ g.registration_open_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-indigo-400">{{ g.registration_closed_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-amber-400 font-semibold">{{ g.ongoing_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-emerald-400 font-semibold">{{ g.finished_tournaments }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-rose-400">{{ g.cancelled_tournaments }}</td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="9" class="px-4 py-8 text-center text-slate-500">No games in catalog yet.</td>
+            <td colspan="9" class="px-5 py-12 text-center text-slate-400">No games added yet.</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <h2 class="text-lg font-semibold text-slate-900 mb-3">Ongoing Tournaments (Ready to Finish)</h2>
-  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+  <h2 class="text-lg font-bold text-white mb-3">Live Tournaments</h2>
+  <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+      <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
         <tr>
-          <th class="px-4 py-3">Tournament</th>
-          <th class="px-4 py-3">Game</th>
-          <th class="px-4 py-3">Organizer</th>
-          <th class="px-4 py-3 text-right">Matches Completed</th>
-          <th class="px-4 py-3 text-right">Prize Pool</th>
-          <th class="px-4 py-3 text-right">Action</th>
+          <th class="px-5 py-3.5">Tournament</th>
+          <th class="px-5 py-3.5">Game</th>
+          <th class="px-5 py-3.5">Organizer</th>
+          <th class="px-5 py-3.5 text-right">Match Progress</th>
+          <th class="px-5 py-3.5 text-right">Prize Pool</th>
+          <th class="px-5 py-3.5 text-right">Action</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-slate-800/70">
         {% for tr in ongoing_tournaments %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-semibold text-slate-900">{{ tr.tournament_name }}</td>
-            <td class="px-4 py-3 text-slate-700">{{ tr.game_name }}</td>
-            <td class="px-4 py-3 text-slate-600">{{ tr.organizer_username }}</td>
-            <td class="px-4 py-3 text-right tabular-nums">
-              {{ tr.completed_matches }} / {{ tr.total_matches }}
+          {% set prog = (100 * tr.completed_matches / tr.total_matches) if tr.total_matches > 0 else 0 %}
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-5 py-3.5 font-semibold text-white">{{ tr.tournament_name }}</td>
+            <td class="px-5 py-3.5 text-slate-300">{{ tr.game_name }}</td>
+            <td class="px-5 py-3.5 text-slate-400">{{ tr.organizer_username }}</td>
+            <td class="px-5 py-3.5 text-right">
+              <div class="inline-flex items-center gap-2.5 justify-end">
+                <div class="w-20 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
+                  <div class="h-full rounded-full {% if prog >= 100 %}bg-emerald-400{% else %}bg-amber-400{% endif %}" style="width: {{ '%.0f'|format(prog) }}%"></div>
+                </div>
+                <span class="font-mono-num text-xs text-slate-200">{{ tr.completed_matches }} / {{ tr.total_matches }}</span>
+              </div>
             </td>
-            <td class="px-4 py-3 text-right tabular-nums">${{ "%.2f"|format(tr.prize_pool) }}</td>
-            <td class="px-4 py-3 text-right">
-              <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}" class="text-amber-700 font-semibold hover:underline">
-                Review / Finish →
+            <td class="px-5 py-3.5 text-right font-mono-num font-semibold text-amber-300">${{ "%.2f"|format(tr.prize_pool) }}</td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}"
+                 class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition">
+                Review / Finish &rarr;
               </a>
             </td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="6" class="px-4 py-8 text-center text-slate-500">No ongoing tournaments right now.</td>
+            <td colspan="6" class="px-5 py-12 text-center text-slate-400">No live tournaments running right now.</td>
           </tr>
         {% endfor %}
       </tbody>

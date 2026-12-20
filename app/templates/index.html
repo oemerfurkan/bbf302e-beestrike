@@ -2,87 +2,125 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-  <div class="bg-slate-900 text-white rounded-2xl p-8 mb-8 border border-amber-500/30 shadow-sm">
-    <p class="text-amber-400 text-xs font-semibold uppercase tracking-widest mb-2">BBF 302E Database Systems</p>
-    <h1 class="text-3xl font-bold tracking-tight">BeeStrike Esports Platform</h1>
-    <p class="mt-2 text-slate-300 max-w-2xl text-sm">
-      Single-elimination tournament management, roster history tracking, bracket progression,
-      verified match reporting, frozen BCNF placements, and real-time derived statistics on PostgreSQL.
-    </p>
+  <!-- Hero Banner -->
+  <section class="relative overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/90 bs-hex-grid p-8 sm:p-12 mb-10 shadow-2xl shadow-black/40">
+    <div class="relative max-w-2xl">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold tracking-wide mb-4">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        Competitive Amateur Esports
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-bold text-white leading-tight">
+        BeeStrike Esports Platform
+      </h1>
+      <p class="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed">
+        Compete in single-elimination tournaments, climb game leaderboards, compare head-to-head rivalries,
+        and build your competitive career from first match to championship trophy.
+      </p>
+      <div class="mt-7 flex flex-wrap items-center gap-3">
+        <a href="{{ url_for('stats.rankings_page') }}"
+           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
+          Explore Rankings
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </a>
+        {% if current_user %}
+          <a href="{{ url_for('users.profile_page') }}"
+             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800/90 text-white font-semibold text-sm border border-slate-700 hover:border-amber-500/40 transition">
+            My Profile
+          </a>
+        {% else %}
+          <a href="{{ url_for('users.register_page') }}"
+             class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800/90 text-white font-semibold text-sm border border-slate-700 hover:border-amber-500/40 transition">
+            Create Free Account
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Compete & Explore -->
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-lg font-bold text-white">Compete &amp; Explore</h2>
+    <span class="text-xs text-slate-400">Live leaderboards &amp; match archives</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
+    <a href="{{ url_for('stats.rankings_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7zm0-5H4a2 2 0 002 4h1m10-4h3a2 2 0 01-2 4h-1"/></svg>
+      </div>
+      <h3 class="font-bold text-white text-base">Team Rankings</h3>
+      <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">Official game leaderboards ranked by series wins and overall win rate.</p>
+    </a>
+
+    <a href="{{ url_for('stats.history_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+      <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h3 class="font-bold text-white text-base">Tournament Archive</h3>
+      <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">Browse past champions, final standings, prize payouts, and event timelines.</p>
+    </a>
+
+    <a href="{{ url_for('stats.players_directory_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+      <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </div>
+      <h3 class="font-bold text-white text-base">Player Careers</h3>
+      <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">Inspect individual win rates, titles, and verified tournament records.</p>
+    </a>
+
+    <a href="{{ url_for('stats.head_to_head_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+      <div class="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-400 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      </div>
+      <h3 class="font-bold text-white text-base">Head-to-Head</h3>
+      <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">Compare any two rival squads across every Best-of-N series they have played.</p>
+    </a>
+
+    <a href="{{ url_for('stats.dashboard_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+      <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      </div>
+      <h3 class="font-bold text-white text-base">Organizer &amp; Admin Hub</h3>
+      <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">Track active teams per game, monitor live events, and finalize completed brackets.</p>
+    </a>
   </div>
 
-  <h2 class="text-lg font-semibold text-slate-800 mb-4">Statistics, Rankings &amp; History</h2>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-    <a href="{{ url_for('stats.rankings_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-      <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-003 · Q-10</div>
-      <h3 class="font-semibold text-slate-900">Team Rankings</h3>
-      <p class="text-sm text-slate-600 mt-1">Dense-ranked leaderboards per game by wins and win rate, excluding bye matches.</p>
-    </a>
-
-    <a href="{{ url_for('stats.history_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-      <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-002</div>
-      <h3 class="font-semibold text-slate-900">Tournament History</h3>
-      <p class="text-sm text-slate-600 mt-1">Finished and cancelled tournaments, champions, frozen placements, and status timelines.</p>
-    </a>
-
-    <a href="{{ url_for('stats.players_directory_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-      <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-005 · Q-11</div>
-      <h3 class="font-semibold text-slate-900">Player Statistics</h3>
-      <p class="text-sm text-slate-600 mt-1">Career metrics and per-tournament history respecting active roster date windows.</p>
-    </a>
-
-    <a href="{{ url_for('stats.head_to_head_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-      <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-006 · Q-12</div>
-      <h3 class="font-semibold text-slate-900">Head-to-Head</h3>
-      <p class="text-sm text-slate-600 mt-1">Compare any two teams across all completed matches regardless of bracket side.</p>
-    </a>
-
-    <a href="{{ url_for('stats.dashboard_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-      <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-007 · Q-13 · Protected</div>
-      <h3 class="font-semibold text-slate-900">Admin &amp; Organizer Dashboard</h3>
-      <p class="text-sm text-slate-600 mt-1">Per-game tournament breakdown, active team counts, and ongoing tournament completion.</p>
-    </a>
+  <!-- Your Account -->
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-lg font-bold text-white">Your Account</h2>
+    <span class="text-xs text-slate-400">Profile, security &amp; activity</span>
   </div>
-
-  <h2 class="text-lg font-semibold text-slate-800 mt-10 mb-4">Accounts, Profiles &amp; Administration</h2>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
     {% if current_user %}
-      <a href="{{ url_for('users.profile_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-001 · FR-009</div>
-        <h3 class="font-semibold text-slate-900">My Profile &amp; Security</h3>
-        <p class="text-sm text-slate-600 mt-1">Edit your gamertag, bio, country code, or update your account password.</p>
+      <a href="{{ url_for('users.profile_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h3 class="font-bold text-white text-base">My Profile &amp; Security</h3>
+        <p class="text-sm text-slate-400 mt-1.5">Customize your gamertag, country, bio, or update your account password.</p>
       </a>
 
-      <a href="{{ url_for('users.sessions_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-005 · BS-010</div>
-        <h3 class="font-semibold text-slate-900">Active Sessions</h3>
-        <p class="text-sm text-slate-600 mt-1">Review open login sessions across devices and revoke any session immediately.</p>
+      <a href="{{ url_for('users.sessions_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h3 class="font-bold text-white text-base">Active Sessions</h3>
+        <p class="text-sm text-slate-400 mt-1.5">Review signed-in devices and revoke any session immediately.</p>
       </a>
 
-      <a href="{{ url_for('users.activity_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-011 · Q-03</div>
-        <h3 class="font-semibold text-slate-900">Personal Activity Feed</h3>
-        <p class="text-sm text-slate-600 mt-1">Unified timeline of your team memberships, registrations, and match results.</p>
+      <a href="{{ url_for('users.activity_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h3 class="font-bold text-white text-base">Personal Activity</h3>
+        <p class="text-sm text-slate-400 mt-1.5">Follow your roster history, tournament registrations, and match results.</p>
       </a>
 
       {% if 'admin' in current_user.roles %}
-        <a href="{{ url_for('users.admin_users_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-          <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-012..FR-017 · Admin</div>
-          <h3 class="font-semibold text-slate-900">User &amp; Role Administration</h3>
-          <p class="text-sm text-slate-600 mt-1">Search accounts, manage roles, deactivate/reactivate users, and reassign organizers.</p>
+        <a href="{{ url_for('users.admin_users_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block border-amber-500/30">
+          <h3 class="font-bold text-amber-300 text-base">User &amp; Role Administration</h3>
+          <p class="text-sm text-slate-400 mt-1.5">Manage accounts, assign organizer roles, and transfer active tournaments.</p>
         </a>
       {% endif %}
     {% else %}
-      <a href="{{ url_for('users.login_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-007</div>
-        <h3 class="font-semibold text-slate-900">Sign In</h3>
-        <p class="text-sm text-slate-600 mt-1">Log in with your BeeStrike credentials to manage your profile, sessions, and activity.</p>
+      <a href="{{ url_for('users.login_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h3 class="font-bold text-white text-base">Sign In</h3>
+        <p class="text-sm text-slate-400 mt-1.5">Access your profile, active sessions, and competitive match timeline.</p>
       </a>
 
-      <a href="{{ url_for('users.register_page') }}" class="block bg-white rounded-xl p-5 border border-slate-200 hover:border-amber-400 hover:shadow transition">
-        <div class="text-xs font-semibold text-amber-600 uppercase mb-1">FR-006</div>
-        <h3 class="font-semibold text-slate-900">Create Account</h3>
-        <p class="text-sm text-slate-600 mt-1">Register as a new BeeStrike player and set up your public gamer profile.</p>
+      <a href="{{ url_for('users.register_page') }}" class="bs-card bs-card-interactive rounded-2xl p-6 block border-amber-500/30">
+        <h3 class="font-bold text-amber-300 text-base">Create Account</h3>
+        <p class="text-sm text-slate-400 mt-1.5">Register as a new BeeStrike player and claim your public gamertag.</p>
       </a>
     {% endif %}
   </div>

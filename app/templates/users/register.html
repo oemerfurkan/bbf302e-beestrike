@@ -1,32 +1,41 @@
 {% extends "base.html" %}
+{% from "_macros.html" import brand_logo %}
 {% block title %}Create Account{% endblock %}
 
 {% block content %}
-  <div class="max-w-md mx-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
-      <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">FR-006 · Registration</p>
-      <h1 class="text-2xl font-bold text-slate-900">Create Your Account</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Every new account automatically receives the default <span class="font-semibold text-slate-800">player</span> role.
+  <div class="max-w-md mx-auto my-6">
+    <div class="bs-card rounded-3xl p-8 shadow-2xl shadow-black/40">
+      <div class="mb-5">
+        <a href="{{ url_for('index') }}" class="bs-logo-trigger inline-block mb-4" aria-label="BeeStrike Home">
+          {{ brand_logo('h-12 w-auto') }}
+        </a>
+        <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Join the Arena</p>
+        <h1 class="text-2xl font-bold text-white mt-0.5">Create Your Account</h1>
+      </div>
+
+      <p class="text-sm text-slate-400">
+        Set up your player account to join squads, enter tournaments, and track your career stats.
       </p>
 
       <form method="post" action="{{ url_for('users.register_page') }}" class="mt-6 space-y-4">
         <div>
-          <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+          <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Username</label>
           <input
             id="username"
             name="username"
             type="text"
             value="{{ form_data.username }}"
             required
+            minlength="3"
+            maxlength="30"
             autocomplete="username"
-            placeholder="3-50 characters"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            placeholder="3–30 characters"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="email" class="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
+          <label for="email" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Email Address</label>
           <input
             id="email"
             name="email"
@@ -35,12 +44,12 @@
             required
             autocomplete="email"
             placeholder="player@beestrike.gg"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Password</label>
           <input
             id="password"
             name="password"
@@ -49,12 +58,12 @@
             minlength="8"
             autocomplete="new-password"
             placeholder="At least 8 characters"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="confirm_password" class="block text-sm font-medium text-slate-700 mb-1">Confirm Password</label>
+          <label for="confirm_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Confirm Password</label>
           <input
             id="confirm_password"
             name="confirm_password"
@@ -63,21 +72,21 @@
             minlength="8"
             autocomplete="new-password"
             placeholder="Re-enter your password"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <button
           type="submit"
-          class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 transition"
+          class="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition"
         >
           Create Account
         </button>
       </form>
 
-      <p class="mt-6 text-center text-sm text-slate-600">
+      <p class="mt-6 pt-5 border-t border-slate-800 text-center text-sm text-slate-400">
         Already have an account?
-        <a href="{{ url_for('users.login_page') }}" class="font-semibold text-amber-700 hover:underline">
+        <a href="{{ url_for('users.login_page') }}" class="font-semibold text-amber-400 hover:text-amber-300 transition">
           Sign in
         </a>
       </p>

@@ -1,76 +1,82 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
 {% block title %}My Activity{% endblock %}
 
 {% block content %}
-  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div>
-      <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">FR-011 · Q-03</p>
-      <h1 class="text-2xl font-bold text-slate-900">Personal Activity Timeline</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Chronological view of your team memberships, tournament registrations, and match history across active roster windows.
+      <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Timeline</p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-white">Personal Activity</h1>
+      <p class="text-sm text-slate-400 mt-1">
+        Your recent team memberships, tournament registrations, and competitive match results.
       </p>
     </div>
-    <a href="{{ url_for('users.profile_page') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:text-amber-700 transition">
+    <a href="{{ url_for('users.profile_page') }}"
+       class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/40 hover:text-amber-300 transition">
       &larr; Back to Profile
     </a>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
-    <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
-        <tr>
-          <th class="px-4 py-3">Date</th>
-          <th class="px-4 py-3">Type</th>
-          <th class="px-4 py-3">Game</th>
-          <th class="px-4 py-3">Team</th>
-          <th class="px-4 py-3">Tournament</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Details</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-200">
+  {% if activity %}
+    <div class="bs-card rounded-2xl p-6 shadow-xl shadow-black/25">
+      <ol class="relative border-l border-slate-700/80 ml-3 space-y-6">
         {% for item in activity %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 text-xs text-slate-600 tabular-nums whitespace-nowrap">
-              {{ item.activity_at.strftime('%Y-%m-%d %H:%M') if item.activity_at else '—' }}
-            </td>
-            <td class="px-4 py-3 whitespace-nowrap">
-              {% if item.activity_type == 'team_membership' %}
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Team</span>
-              {% elif item.activity_type == 'registration' %}
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Registration</span>
-              {% else %}
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Match</span>
-              {% endif %}
-            </td>
-            <td class="px-4 py-3 text-slate-700">{{ item.game_name }}</td>
-            <td class="px-4 py-3 font-medium text-slate-900">
-              <a href="{{ url_for('stats.team_stats_page', team_id=item.team_id) }}" class="text-amber-700 hover:underline">
-                [{{ item.team_tag }}] {{ item.team_name }}
-              </a>
-            </td>
-            <td class="px-4 py-3 text-slate-700">
-              {% if item.tournament_id and item.tournament_name %}
-                <a href="{{ url_for('stats.tournament_results_page', tournament_id=item.tournament_id) }}" class="hover:text-amber-700 hover:underline">
-                  {{ item.tournament_name }}
-                </a>
-              {% else %}
-                <span class="text-slate-400">—</span>
-              {% endif %}
-            </td>
-            <td class="px-4 py-3">
-              <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700">{{ item.status }}</span>
-            </td>
-            <td class="px-4 py-3 text-xs text-slate-600">{{ item.details or '—' }}</td>
-          </tr>
-        {% else %}
-          <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-500">
-              No recorded team, registration, or match activity yet.
-            </td>
-          </tr>
+          <li class="ml-6">
+            <span class="absolute -left-2.5 mt-1 w-5 h-5 rounded-full flex items-center justify-center ring-4 ring-slate-900
+              {% if item.activity_type == 'team_membership' %}bg-sky-500/25 border border-sky-400/50 text-sky-300
+              {% elif item.activity_type == 'registration' %}bg-amber-500/25 border border-amber-400/50 text-amber-300
+              {% else %}bg-emerald-500/25 border border-emerald-400/50 text-emerald-300{% endif %}">
+              <span class="w-1.5 h-1.5 rounded-full
+                {% if item.activity_type == 'team_membership' %}bg-sky-400
+                {% elif item.activity_type == 'registration' %}bg-amber-400
+                {% else %}bg-emerald-400{% endif %}"></span>
+            </span>
+
+            <div class="rounded-xl bg-slate-950/55 border border-slate-800/80 p-4 hover:border-slate-700 transition">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  {% if item.activity_type == 'team_membership' %}
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">Roster</span>
+                  {% elif item.activity_type == 'registration' %}
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Registration</span>
+                  {% else %}
+                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Match</span>
+                  {% endif %}
+                  <span class="text-xs font-medium text-slate-300">{{ item.game_name }}</span>
+                  {{ status_badge(item.status) }}
+                </div>
+                <span class="text-xs font-mono-num text-slate-400">
+                  {{ item.activity_at.strftime('%Y-%m-%d %H:%M UTC') if item.activity_at else '—' }}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div class="text-slate-200">
+                  <a href="{{ url_for('stats.team_stats_page', team_id=item.team_id) }}" class="font-semibold text-amber-300 hover:text-amber-200 transition">
+                    [{{ item.team_tag }}] {{ item.team_name }}
+                  </a>
+                  {% if item.tournament_id and item.tournament_name %}
+                    <span class="text-slate-500 mx-1.5">in</span>
+                    <a href="{{ url_for('stats.tournament_results_page', tournament_id=item.tournament_id) }}" class="font-semibold text-white hover:text-amber-300 transition">
+                      {{ item.tournament_name }}
+                    </a>
+                  {% endif %}
+                </div>
+                {% if item.details %}
+                  <span class="text-xs font-mono-num px-2 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700/70">
+                    {{ item.details|capitalize }}
+                  </span>
+                {% endif %}
+              </div>
+            </div>
+          </li>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+      </ol>
+    </div>
+  {% else %}
+    <div class="bs-card rounded-2xl p-12 text-center">
+      <p class="text-slate-300 font-semibold">No activity yet</p>
+      <p class="text-sm text-slate-400 mt-1">Join a team or enter a tournament to see your competitive timeline here.</p>
+    </div>
+  {% endif %}
 {% endblock %}

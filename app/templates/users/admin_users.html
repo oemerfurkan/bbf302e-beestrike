@@ -1,35 +1,36 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status_badge, status_label %}
 {% block title %}Admin — User Management{% endblock %}
 
 {% block content %}
   <div class="mb-6">
-    <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">FR-012..FR-017 · Q-01 &amp; Q-02 · Protected</p>
-    <h1 class="text-2xl font-bold text-slate-900">User, Role &amp; Organizer Administration</h1>
-    <p class="text-sm text-slate-600 mt-1">
-      Search user accounts, manage roles, deactivate/reactivate accounts, and reassign tournaments for blocked organizers.
+    <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Administration</p>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white">User &amp; Role Management</h1>
+    <p class="text-sm text-slate-400 mt-1">
+      Search accounts, manage organizer and admin permissions, deactivate users, and transfer active tournament ownership.
     </p>
   </div>
 
   <!-- Filter Bar -->
-  <form method="get" action="{{ url_for('users.admin_users_page') }}" class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap items-end gap-4 shadow-sm">
+  <form method="get" action="{{ url_for('users.admin_users_page') }}" class="bs-card rounded-2xl p-4 mb-6 flex flex-wrap items-end gap-4">
     <div class="flex-1 min-w-[200px]">
-      <label for="search" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Search Username or Email</label>
+      <label for="search" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Search Username or Email</label>
       <input
         id="search"
         name="search"
         type="text"
         value="{{ search }}"
         placeholder="Filter by username or email..."
-        class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+        class="bs-input w-full rounded-xl px-3.5 py-2 text-sm"
       >
     </div>
 
     <div class="w-44">
-      <label for="is_active" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Account Status</label>
+      <label for="is_active" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Account Status</label>
       <select
         id="is_active"
         name="is_active"
-        class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+        class="bs-input w-full rounded-xl px-3.5 py-2 text-sm"
       >
         <option value="" {% if status_filter == '' %}selected{% endif %}>All Accounts</option>
         <option value="true" {% if status_filter == 'true' %}selected{% endif %}>Active Only</option>
@@ -38,57 +39,56 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-amber-400 hover:bg-slate-800 transition">
+      <button type="submit" class="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-amber-400 transition">
         Apply Filter
       </button>
       {% if search or status_filter %}
-        <a href="{{ url_for('users.admin_users_page') }}" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+        <a href="{{ url_for('users.admin_users_page') }}" class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-sm font-medium text-slate-300 hover:text-white transition">
           Reset
         </a>
       {% endif %}
     </div>
   </form>
 
-  <!-- Q-01: User Directory & Role/Status Actions -->
-  <h2 class="text-lg font-semibold text-slate-900 mb-3">User Accounts ({{ users|length }})</h2>
-  <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm mb-8">
+  <!-- User Directory -->
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="text-lg font-bold text-white">User Accounts</h2>
+    <span class="text-xs font-mono-num text-slate-400">{{ users|length }} total</span>
+  </div>
+  <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25 mb-8">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+      <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
         <tr>
-          <th class="px-4 py-3">User</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Roles</th>
-          <th class="px-4 py-3 text-right">Sessions</th>
-          <th class="px-4 py-3 text-right">Teams</th>
-          <th class="px-4 py-3">Grant Role</th>
-          <th class="px-4 py-3 text-right">Account</th>
+          <th class="px-5 py-3.5">User</th>
+          <th class="px-4 py-3.5">Status</th>
+          <th class="px-4 py-3.5">Roles</th>
+          <th class="px-4 py-3.5 text-right">Sessions</th>
+          <th class="px-4 py-3.5 text-right">Teams</th>
+          <th class="px-4 py-3.5">Grant Role</th>
+          <th class="px-5 py-3.5 text-right">Account</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-slate-800/70">
         {% for u in users %}
-          <tr class="hover:bg-slate-50 align-top">
-            <td class="px-4 py-3">
-              <div class="font-semibold text-slate-900">{{ u.username }}</div>
-              <div class="text-xs text-slate-500">{{ u.email }} · #{{ u.user_id }}</div>
+          <tr class="hover:bg-slate-800/40 transition align-middle">
+            <td class="px-5 py-3.5">
+              <div class="font-semibold text-white">{{ u.username }}</div>
+              <div class="text-xs text-slate-400">{{ u.email }}</div>
             </td>
-            <td class="px-4 py-3 whitespace-nowrap">
-              {% if u.is_active %}
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Active</span>
-              {% else %}
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">Inactive</span>
-              {% endif %}
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              {% if u.is_active %}{{ status_badge('active') }}{% else %}{{ status_badge('inactive') }}{% endif %}
             </td>
-            <td class="px-4 py-3">
+            <td class="px-4 py-3.5">
               <div class="flex flex-wrap items-center gap-1.5">
                 {% for role in u.role_list %}
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     {{ role }}
                     {% if role != 'player' %}
                       <form method="post" action="{{ url_for('users.admin_revoke_role_action', user_id=u.user_id, role_name=role) }}" class="inline">
                         <button
                           type="submit"
                           title="Revoke {{ role }}"
-                          class="ml-0.5 text-rose-600 hover:text-rose-800 font-bold leading-none"
+                          class="ml-0.5 text-rose-400 hover:text-rose-300 font-bold leading-none"
                         >&times;</button>
                       </form>
                     {% endif %}
@@ -96,36 +96,41 @@
                 {% endfor %}
               </div>
             </td>
-            <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ u.active_session_count }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ u.active_team_count }}</td>
-            <td class="px-4 py-3 whitespace-nowrap">
+            <td class="px-4 py-3.5 text-right font-mono-num text-slate-300">{{ u.active_session_count }}</td>
+            <td class="px-4 py-3.5 text-right font-mono-num text-slate-300">{{ u.active_team_count }}</td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
               {% set missing_roles = [] %}
               {% for r in ['organizer', 'admin'] %}
                 {% if r not in u.role_list %}
                   {% set _ = missing_roles.append(r) %}
                 {% endif %}
               {% endfor %}
-              {% if missing_roles %}
+              {% if u.is_active and missing_roles %}
                 <form method="post" action="{{ url_for('users.admin_grant_role_action', user_id=u.user_id) }}" class="inline-flex items-center gap-1.5">
-                  <select name="role" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                  <select name="role" class="bs-input rounded-lg px-2 py-1 text-xs">
                     {% for r in missing_roles %}
                       <option value="{{ r }}">{{ r }}</option>
                     {% endfor %}
                   </select>
-                  <button type="submit" class="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-400 hover:bg-slate-800 transition">
+                  <button type="submit" class="rounded-lg bg-amber-500/20 border border-amber-500/35 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-500/30 transition">
                     Grant
                   </button>
                 </form>
+              {% elif not u.is_active %}
+                <span class="text-xs text-slate-500">Inactive</span>
               {% else %}
-                <span class="text-xs text-slate-400">All roles</span>
+                <span class="text-xs text-slate-500">All roles</span>
               {% endif %}
             </td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
               {% if u.is_active %}
-                <form method="post" action="{{ url_for('users.admin_deactivate_action', user_id=u.user_id) }}" class="inline">
+                <form method="post"
+                      action="{{ url_for('users.admin_deactivate_action', user_id=u.user_id) }}"
+                      data-confirm="Deactivate account '{{ u.username }}'? Their open sessions will be closed."
+                      class="inline">
                   <button
                     type="submit"
-                    class="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition"
+                    class="rounded-lg border border-rose-500/30 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-300 hover:bg-rose-500/25 transition"
                   >
                     Deactivate
                   </button>
@@ -134,7 +139,7 @@
                 <form method="post" action="{{ url_for('users.admin_activate_action', user_id=u.user_id) }}" class="inline">
                   <button
                     type="submit"
-                    class="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition"
+                    class="rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 transition"
                   >
                     Activate
                   </button>
@@ -144,42 +149,42 @@
           </tr>
         {% else %}
           <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-500">No users matched the current filter.</td>
+            <td colspan="7" class="px-5 py-12 text-center text-slate-400">No users matched the current filter.</td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  <!-- Q-02: Blocked Organizers -->
   <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Organizers with Active Tournaments -->
     <section>
-      <h2 class="text-lg font-semibold text-slate-900 mb-3">Blocked Organizers (Q-02)</h2>
-      <p class="text-xs text-slate-600 mb-3">
-        Organizers who own unfinished tournaments cannot have their organizer role revoked or account deactivated until those tournaments are reassigned.
+      <h2 class="text-lg font-bold text-white mb-1">Protected Organizers</h2>
+      <p class="text-xs text-slate-400 mb-3">
+        Organizers managing active tournaments must transfer their events before their role can be revoked or account deactivated.
       </p>
-      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+      <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
             <tr>
-              <th class="px-4 py-3">Organizer</th>
-              <th class="px-4 py-3 text-right">Unfinished</th>
-              <th class="px-4 py-3 text-right">Active Admins</th>
+              <th class="px-5 py-3">Organizer</th>
+              <th class="px-4 py-3 text-right">Active Events</th>
+              <th class="px-5 py-3 text-right">Active Admins</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200">
+          <tbody class="divide-y divide-slate-800/70">
             {% for org in blocked_organizers %}
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3">
-                  <div class="font-semibold text-slate-900">{{ org.username }}</div>
-                  <div class="text-xs text-slate-500">{{ org.email }}</div>
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-5 py-3">
+                  <div class="font-semibold text-white">{{ org.username }}</div>
+                  <div class="text-xs text-slate-400">{{ org.email }}</div>
                 </td>
-                <td class="px-4 py-3 text-right tabular-nums font-semibold text-amber-700">{{ org.unfinished_tournaments }}</td>
-                <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ org.active_admin_count }}</td>
+                <td class="px-4 py-3 text-right font-mono-num font-bold text-amber-400">{{ org.unfinished_tournaments }}</td>
+                <td class="px-5 py-3 text-right font-mono-num text-slate-300">{{ org.active_admin_count }}</td>
               </tr>
             {% else %}
               <tr>
-                <td colspan="3" class="px-4 py-6 text-center text-slate-500">No blocked organizers right now.</td>
+                <td colspan="3" class="px-5 py-8 text-center text-slate-400">No protected organizers right now.</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -187,39 +192,39 @@
       </div>
     </section>
 
-    <!-- FR-017: Reassign Tournament Organizer -->
+    <!-- Reassign Tournament Organizer -->
     <section>
-      <h2 class="text-lg font-semibold text-slate-900 mb-3">Reassign Tournament Organizer (FR-017)</h2>
-      <p class="text-xs text-slate-600 mb-3">
-        Transfer ownership of any unfinished tournament to another active user who holds the organizer role.
+      <h2 class="text-lg font-bold text-white mb-1">Transfer Tournament Ownership</h2>
+      <p class="text-xs text-slate-400 mb-3">
+        Reassign any active tournament to another organizer.
       </p>
-      <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto shadow-sm">
+      <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
             <tr>
-              <th class="px-4 py-3">Tournament</th>
+              <th class="px-5 py-3">Tournament</th>
               <th class="px-4 py-3">Current</th>
-              <th class="px-4 py-3 text-right">Reassign To</th>
+              <th class="px-5 py-3 text-right">Assign To</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-200">
+          <tbody class="divide-y divide-slate-800/70">
             {% for tr in tournaments %}
-              <tr class="hover:bg-slate-50">
-                <td class="px-4 py-3">
-                  <div class="font-semibold text-slate-900">{{ tr.name }}</div>
-                  <div class="text-xs text-slate-500">{{ tr.game_name }} · {{ tr.status }}</div>
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-5 py-3">
+                  <div class="font-semibold text-white">{{ tr.name }}</div>
+                  <div class="text-xs text-slate-400">{{ tr.game_name }} · {{ status_label(tr.status) }}</div>
                 </td>
-                <td class="px-4 py-3 text-xs font-medium text-slate-700">{{ tr.organizer_username }}</td>
-                <td class="px-4 py-3 text-right">
+                <td class="px-4 py-3 text-xs font-medium text-slate-300">{{ tr.organizer_username }}</td>
+                <td class="px-5 py-3 text-right">
                   <form method="post" action="{{ url_for('users.admin_reassign_tournament_action', tournament_id=tr.tournament_id) }}" class="inline-flex items-center gap-1.5">
-                    <select name="organizer_id" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800">
+                    <select name="organizer_id" class="bs-input rounded-lg px-2 py-1 text-xs">
                       {% for org in organizers %}
                         <option value="{{ org.user_id }}" {% if org.user_id == tr.organizer_id %}selected{% endif %}>
                           {{ org.username }}
                         </option>
                       {% endfor %}
                     </select>
-                    <button type="submit" class="rounded bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-400 hover:bg-slate-800 transition">
+                    <button type="submit" class="rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-400 transition">
                       Save
                     </button>
                   </form>
@@ -227,7 +232,7 @@
               </tr>
             {% else %}
               <tr>
-                <td colspan="3" class="px-4 py-6 text-center text-slate-500">No unfinished tournaments to reassign.</td>
+                <td colspan="3" class="px-5 py-8 text-center text-slate-400">No active tournaments available to transfer.</td>
               </tr>
             {% endfor %}
           </tbody>

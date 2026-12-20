@@ -1,13 +1,20 @@
 {% extends "base.html" %}
+{% from "_macros.html" import brand_logo %}
 {% block title %}Sign In{% endblock %}
 
 {% block content %}
-  <div class="max-w-md mx-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
-      <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">FR-007 · Authentication</p>
-      <h1 class="text-2xl font-bold text-slate-900">Sign In to BeeStrike</h1>
-      <p class="text-sm text-slate-600 mt-1">
-        Enter your username and password to start a new session.
+  <div class="max-w-md mx-auto my-6">
+    <div class="bs-card rounded-3xl p-8 shadow-2xl shadow-black/40">
+      <div class="mb-5">
+        <a href="{{ url_for('index') }}" class="bs-logo-trigger inline-block mb-4" aria-label="BeeStrike Home">
+          {{ brand_logo('h-12 w-auto') }}
+        </a>
+        <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Welcome Back</p>
+        <h1 class="text-2xl font-bold text-white mt-0.5">Sign In to BeeStrike</h1>
+      </div>
+
+      <p class="text-sm text-slate-400">
+        Sign in with your username or email to access your profile, teams, and tournaments.
       </p>
 
       <form method="post" action="{{ url_for('users.login_page') }}" class="mt-6 space-y-4">
@@ -16,7 +23,7 @@
         {% endif %}
 
         <div>
-          <label for="username" class="block text-sm font-medium text-slate-700 mb-1">Username or Email</label>
+          <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Username or Email</label>
           <input
             id="username"
             name="username"
@@ -24,13 +31,13 @@
             value="{{ username }}"
             required
             autocomplete="username"
-            placeholder="e.g. demo_player or player@beestrike.gg"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            placeholder="e.g. striker_tr or player@beestrike.gg"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="password" class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+          <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Password</label>
           <input
             id="password"
             name="password"
@@ -38,21 +45,21 @@
             required
             autocomplete="current-password"
             placeholder="Enter your password"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <button
           type="submit"
-          class="w-full rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-amber-400 hover:bg-slate-800 transition"
+          class="w-full rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition"
         >
           Sign In
         </button>
       </form>
 
-      <p class="mt-6 text-center text-sm text-slate-600">
+      <p class="mt-6 pt-5 border-t border-slate-800 text-center text-sm text-slate-400">
         New to BeeStrike?
-        <a href="{{ url_for('users.register_page') }}" class="font-semibold text-amber-700 hover:underline">
+        <a href="{{ url_for('users.register_page') }}" class="font-semibold text-amber-400 hover:text-amber-300 transition">
           Create an account
         </a>
       </p>

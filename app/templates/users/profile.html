@@ -1,70 +1,83 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
 {% block title %}My Profile{% endblock %}
 
 {% block content %}
-  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">Account &amp; Player Profile</p>
-      <h1 class="text-2xl font-bold text-slate-900">{{ user.username }}</h1>
-      <p class="text-sm text-slate-600 mt-1">{{ user.email }}</p>
+  <!-- Profile Header -->
+  <div class="bs-card rounded-3xl p-6 sm:p-8 mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-4">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400/25 to-amber-600/15 border border-amber-500/35 text-amber-300 font-display font-bold text-xl flex items-center justify-center uppercase">
+        {{ (profile.gamertag if profile else user.username)[:2] }}
+      </div>
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h1 class="text-2xl font-bold text-white">{{ user.username }}</h1>
+          {{ status_badge('active') }}
+        </div>
+        <p class="text-sm text-slate-400 mt-0.5">{{ user.email }}</p>
+        <div class="flex flex-wrap items-center gap-1.5 mt-2">
+          {% for role in user.roles %}
+            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              {{ role }}
+            </span>
+          {% endfor %}
+        </div>
+      </div>
     </div>
+
     <div class="flex flex-wrap items-center gap-2">
       {% if profile %}
-        <a href="{{ url_for('users.public_profile_page', user_id=user.user_id) }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:text-amber-700 transition">
+        <a href="{{ url_for('users.public_profile_page', user_id=user.user_id) }}"
+           class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/40 hover:text-amber-300 transition">
           Public Profile
         </a>
       {% endif %}
-      <a href="{{ url_for('users.sessions_page') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:text-amber-700 transition">
+      <a href="{{ url_for('stats.player_stats_page', user_id=user.user_id) }}"
+         class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/40 hover:text-amber-300 transition">
+        Career Stats
+      </a>
+      <a href="{{ url_for('users.sessions_page') }}"
+         class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/40 hover:text-amber-300 transition">
         Active Sessions
       </a>
-      <a href="{{ url_for('users.activity_page') }}" class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-amber-400 hover:text-amber-700 transition">
+      <a href="{{ url_for('users.activity_page') }}"
+         class="rounded-xl bg-slate-800 border border-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-500/40 hover:text-amber-300 transition">
         Activity Feed
       </a>
     </div>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="font-medium text-slate-700">Assigned Roles:</span>
-      {% for role in user.roles %}
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wide bg-amber-50 text-amber-800 border border-amber-200">{{ role }}</span>
-      {% endfor %}
-    </div>
-    <div class="text-xs text-slate-500">
-      User ID #{{ user.user_id }} · Status:
-      <span class="font-semibold text-emerald-700">Active</span>
-    </div>
-  </div>
-
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <section class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-      <div class="mb-4">
-        <p class="text-xs font-semibold uppercase tracking-widest text-amber-600">FR-001 · Player Profile</p>
-        <h2 class="text-lg font-bold text-slate-900 mt-0.5">
+    <!-- Player Profile Form -->
+    <section class="lg:col-span-2 bs-card rounded-2xl p-6 shadow-xl shadow-black/25">
+      <div class="mb-5">
+        <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Public Identity</p>
+        <h2 class="text-lg font-bold text-white mt-0.5">
           {% if profile %}Update Player Profile{% else %}Create Player Profile{% endif %}
         </h2>
-        <p class="text-sm text-slate-600 mt-1">
-          Your gamertag and bio appear on your public profile page and player listings.
+        <p class="text-sm text-slate-400 mt-1">
+          Your gamertag and bio appear on your public profile and player directory listings.
         </p>
       </div>
 
       <form method="post" action="{{ url_for('users.profile_page') }}" class="space-y-4">
         <div>
-          <label for="gamertag" class="block text-sm font-medium text-slate-700 mb-1">Gamertag *</label>
+          <label for="gamertag" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Gamertag *</label>
           <input
             id="gamertag"
             name="gamertag"
             type="text"
             required
+            maxlength="30"
             value="{{ profile.gamertag if profile else '' }}"
             placeholder="e.g. StrikerTR"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="country_code" class="block text-sm font-medium text-slate-700 mb-1">Country Code (ISO-2)</label>
+            <label for="country_code" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Country Code (2 letters)</label>
             <input
               id="country_code"
               name="country_code"
@@ -72,42 +85,43 @@
               maxlength="2"
               value="{{ profile.country_code if profile and profile.country_code else '' }}"
               placeholder="e.g. TR"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm uppercase text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm uppercase"
             >
           </div>
 
           <div>
-            <label for="birth_date" class="block text-sm font-medium text-slate-700 mb-1">Birth Date</label>
+            <label for="birth_date" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Birth Date</label>
             <input
               id="birth_date"
               name="birth_date"
               type="date"
               value="{{ profile.birth_date.isoformat() if profile and profile.birth_date else '' }}"
-              class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             >
           </div>
         </div>
 
         <div>
-          <label for="bio" class="block text-sm font-medium text-slate-700 mb-1">Bio</label>
+          <label for="bio" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Bio</label>
           <textarea
             id="bio"
             name="bio"
             rows="4"
-            placeholder="Share your main roles, favorite games, or tournament background..."
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            maxlength="500"
+            placeholder="Share your main roles, favorite titles, or competitive background..."
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >{{ profile.bio if profile and profile.bio else '' }}</textarea>
         </div>
 
-        <div class="flex items-center justify-between pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
           {% if profile and profile.updated_at %}
-            <span class="text-xs text-slate-500">Last updated: {{ profile.updated_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
+            <span class="text-xs text-slate-400 font-mono-num">Updated {{ profile.updated_at.strftime('%Y-%m-%d %H:%M UTC') }}</span>
           {% else %}
-            <span class="text-xs text-slate-500">No profile saved yet.</span>
+            <span class="text-xs text-slate-500">No public profile saved yet.</span>
           {% endif %}
           <button
             type="submit"
-            class="rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-amber-400 hover:bg-slate-800 transition"
+            class="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition"
           >
             Save Profile
           </button>
@@ -115,30 +129,31 @@
       </form>
     </section>
 
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-      <div class="mb-4">
-        <p class="text-xs font-semibold uppercase tracking-widest text-amber-600">FR-009 · BS-013</p>
-        <h2 class="text-lg font-bold text-slate-900 mt-0.5">Change Password</h2>
-        <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-          For security (BS-013), changing your password immediately terminates all active sessions across devices and signs you out.
+    <!-- Security / Change Password -->
+    <section class="bs-card rounded-2xl p-6 shadow-xl shadow-black/25">
+      <div class="mb-5">
+        <p class="text-xs font-semibold uppercase tracking-widest text-rose-400">Account Security</p>
+        <h2 class="text-lg font-bold text-white mt-0.5">Change Password</h2>
+        <p class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2.5 mt-2.5 leading-relaxed">
+          Updating your password signs you out of all active devices immediately.
         </p>
       </div>
 
       <form method="post" action="{{ url_for('users.change_password_action') }}" class="space-y-4">
         <div>
-          <label for="current_password" class="block text-sm font-medium text-slate-700 mb-1">Current Password</label>
+          <label for="current_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Current Password</label>
           <input
             id="current_password"
             name="current_password"
             type="password"
             required
             autocomplete="current-password"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="new_password" class="block text-sm font-medium text-slate-700 mb-1">New Password</label>
+          <label for="new_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">New Password</label>
           <input
             id="new_password"
             name="new_password"
@@ -147,12 +162,12 @@
             minlength="8"
             autocomplete="new-password"
             placeholder="At least 8 characters"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <div>
-          <label for="confirm_password" class="block text-sm font-medium text-slate-700 mb-1">Confirm New Password</label>
+          <label for="confirm_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Confirm New Password</label>
           <input
             id="confirm_password"
             name="confirm_password"
@@ -160,13 +175,13 @@
             required
             minlength="8"
             autocomplete="new-password"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+            class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm"
           >
         </div>
 
         <button
           type="submit"
-          class="w-full rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800 transition"
+          class="w-full rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 transition"
         >
           Update Password &amp; Sign Out
         </button>

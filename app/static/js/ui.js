@@ -1,0 +1,68 @@
+/* BeeStrike progressive-enhancement UI interactions (no external dependencies). */
+
+document.addEventListener("DOMContentLoaded", () => {
+  // 1. Mobile navigation drawer toggle
+  const navToggle = document.querySelector("[data-nav-toggle]");
+  const navMenu = document.querySelector("[data-nav-menu]");
+  if (navToggle && navMenu) {
+    navToggle.addEventListener("click", () => {
+      const isHidden = navMenu.classList.toggle("hidden");
+      navToggle.setAttribute("aria-expanded", String(!isHidden));
+    });
+  }
+
+  // 2. Dismissible toast / flash banners
+  document.querySelectorAll("[data-dismiss-toast]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const toast = btn.closest("[data-toast]");
+      if (toast) {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-4px)";
+        toast.style.transition = "opacity 160ms ease, transform 160ms ease";
+        setTimeout(() => toast.remove(), 170);
+      }
+    });
+  });
+
+  // 3. Confirmation prompt for destructive or irreversible form actions
+  document.querySelectorAll("[data-confirm]").forEach((el) => {
+    const handler = (event) => {
+      const message = el.getAttribute("data-confirm");
+      if (message && !window.confirm(message)) {
+        event.preventDefault();
+      }
+    };
+    if (el.tagName === "FORM") {
+      el.addEventListener("submit", handler);
+    } else {
+      el.addEventListener("click", handler);
+    }
+  });
+
+  // 4. Instant client-side search filter for tables / lists
+  document.querySelectorAll("[data-filter-input]").forEach((input) => {
+    const targetName = input.getAttribute("data-filter-input");
+    const rows = document.querySelectorAll(`[data-filter-row="${targetName}"]`);
+    const countEl = document.querySelector(`[data-filter-count="${targetName}"]`);
+    const emptyEl = document.querySelector(`[data-filter-empty="${targetName}"]`);
+
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      let visible = 0;
+
+      rows.forEach((row) => {
+        const text = (row.getAttribute("data-filter-text") || row.textContent || "").toLowerCase();
+        const match = !query || text.includes(query);
+        row.classList.toggle("hidden", !match);
+        if (match) visible += 1;
+      });
+
+      if (countEl) {
+        countEl.textContent = String(visible);
+      }
+      if (emptyEl) {
+        emptyEl.classList.toggle("hidden", visible > 0 || rows.length === 0);
+      }
+    });
+  });
+});

@@ -1,77 +1,98 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status_badge, rank_badge, win_rate_bar %}
 {% block title %}Team Rankings{% endblock %}
 
 {% block content %}
-  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div>
-      <h1 class="text-2xl font-bold text-slate-900">Team Rankings by Game</h1>
-      <p class="text-sm text-slate-600 mt-1">Dense-ranked by wins, then win rate, then alphabetically. Bye matches are excluded.</p>
+      <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Leaderboards</p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-white">Team Rankings</h1>
+      <p class="text-sm text-slate-400 mt-1">Official standings ranked by series victories and win rate.</p>
     </div>
+
     <form method="get" action="{{ url_for('stats.rankings_page') }}" class="flex items-center gap-2">
-      <label for="game_id" class="text-sm font-medium text-slate-700">Game:</label>
-      <select id="game_id" name="game_id" onchange="this.form.submit()" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+      <label for="game_id" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Game</label>
+      <select id="game_id" name="game_id" onchange="this.form.submit()" class="bs-input rounded-xl px-3.5 py-2 text-sm">
         {% for g in games %}
           <option value="{{ g.game_id }}" {% if g.game_id == selected_game_id %}selected{% endif %}>
             {{ g.name }} ({{ g.team_size }}v{{ g.team_size }})
           </option>
         {% endfor %}
       </select>
-      <button type="submit" class="px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-slate-800">View</button>
+      <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-sm font-semibold hover:bg-amber-400 transition">
+        View
+      </button>
     </form>
   </div>
 
   {% if error %}
-    <div class="mb-4 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm">{{ error }}</div>
+    <div class="mb-5 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-sm">{{ error }}</div>
   {% endif %}
 
   {% if selected_game %}
-    <div class="mb-4 flex items-center gap-3 text-sm text-slate-600">
-      <span class="font-semibold text-slate-900">{{ selected_game.name }}</span>
+    <div class="mb-6 flex flex-wrap items-center gap-3 text-sm">
+      <span class="font-display font-bold text-white text-base">{{ selected_game.name }}</span>
       {% if selected_game.genre %}
-        <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-xs">{{ selected_game.genre }}</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-xs font-medium">{{ selected_game.genre }}</span>
       {% endif %}
-      <span>Team Size: {{ selected_game.team_size }}</span>
+      <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold font-mono-num">
+        {{ selected_game.team_size }}v{{ selected_game.team_size }}
+      </span>
     </div>
   {% endif %}
 
-  <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+  {% if rankings|length >= 3 %}
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      {% for row in rankings[:3] %}
+        <a href="{{ url_for('stats.team_stats_page', team_id=row.team_id) }}"
+           class="bs-card bs-card-interactive rounded-2xl p-5 block {% if row.rank == 1 %}border-amber-400/40 bg-gradient-to-b from-amber-500/10 to-slate-900/80{% endif %}">
+          <div class="flex items-center justify-between mb-3">
+            {{ rank_badge(row.rank) }}
+            {{ status_badge(row.team_status) }}
+          </div>
+          <div class="font-display font-bold text-lg text-white truncate">{{ row.team_name }}</div>
+          <div class="text-xs font-mono-num text-amber-400/90 mt-0.5">[{{ row.team_tag }}]</div>
+          <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-mono-num"><strong class="text-emerald-400">{{ row.wins }}W</strong> – <strong class="text-rose-400">{{ row.losses }}L</strong></span>
+            <span class="font-mono-num font-semibold text-slate-200">{{ "%.1f"|format(row.win_rate) }}% WR</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
     <table class="w-full text-sm text-left">
-      <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+      <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
         <tr>
-          <th class="px-4 py-3 w-16">Rank</th>
-          <th class="px-4 py-3">Team</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3 text-right">Played</th>
-          <th class="px-4 py-3 text-right">Wins</th>
-          <th class="px-4 py-3 text-right">Losses</th>
-          <th class="px-4 py-3 text-right">Win Rate</th>
+          <th class="px-5 py-3.5 w-20">Rank</th>
+          <th class="px-5 py-3.5">Team</th>
+          <th class="px-5 py-3.5">Status</th>
+          <th class="px-5 py-3.5 text-right">Played</th>
+          <th class="px-5 py-3.5 text-right">Wins</th>
+          <th class="px-5 py-3.5 text-right">Losses</th>
+          <th class="px-5 py-3.5 text-right">Win Rate</th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-slate-200">
+      <tbody class="divide-y divide-slate-800/70">
         {% for row in rankings %}
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-bold text-slate-900">#{{ row.rank }}</td>
-            <td class="px-4 py-3">
-              <a href="{{ url_for('stats.team_stats_page', team_id=row.team_id) }}" class="font-semibold text-amber-700 hover:underline">
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="px-5 py-3.5">{{ rank_badge(row.rank) }}</td>
+            <td class="px-5 py-3.5">
+              <a href="{{ url_for('stats.team_stats_page', team_id=row.team_id) }}" class="font-semibold text-white hover:text-amber-400 transition">
                 {{ row.team_name }}
               </a>
-              <span class="ml-1.5 text-xs font-mono text-slate-500">[{{ row.team_tag }}]</span>
+              <span class="ml-2 px-1.5 py-0.5 rounded bg-slate-800/90 text-xs font-mono-num text-slate-400">[{{ row.team_tag }}]</span>
             </td>
-            <td class="px-4 py-3">
-              {% if row.team_status == 'active' %}
-                <span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700 border border-emerald-200">active</span>
-              {% else %}
-                <span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600 border border-slate-300">disbanded</span>
-              {% endif %}
-            </td>
-            <td class="px-4 py-3 text-right tabular-nums">{{ row.matches_played }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-emerald-700 font-medium">{{ row.wins }}</td>
-            <td class="px-4 py-3 text-right tabular-nums text-rose-700">{{ row.losses }}</td>
-            <td class="px-4 py-3 text-right tabular-nums font-semibold">{{ "%.2f"|format(row.win_rate) }}%</td>
+            <td class="px-5 py-3.5">{{ status_badge(row.team_status) }}</td>
+            <td class="px-5 py-3.5 text-right font-mono-num text-slate-300">{{ row.matches_played }}</td>
+            <td class="px-5 py-3.5 text-right font-mono-num text-emerald-400 font-semibold">{{ row.wins }}</td>
+            <td class="px-5 py-3.5 text-right font-mono-num text-rose-400">{{ row.losses }}</td>
+            <td class="px-5 py-3.5 text-right">{{ win_rate_bar(row.win_rate) }}</td>
           </tr>
         {% else %}
           <tr>
-            <td colspan="7" class="px-4 py-8 text-center text-slate-500">No teams found for this game.</td>
+            <td colspan="7" class="px-5 py-12 text-center text-slate-400">No teams ranked for this game yet.</td>
           </tr>
         {% endfor %}
       </tbody>

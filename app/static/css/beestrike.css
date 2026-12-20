@@ -1,0 +1,136 @@
+/* BeeStrike Esports Platform — Dark Arena Design System */
+
+:root {
+  --bs-bg: #070b14;
+  --bs-surface: #0f172a;
+  --bs-surface-elevated: #131e35;
+  --bs-border: rgba(148, 163, 184, 0.14);
+  --bs-accent: #f59e0b;
+  --bs-accent-glow: rgba(245, 158, 11, 0.22);
+}
+
+html {
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bs-bg);
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -15%, rgba(245, 158, 11, 0.12), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 95% 15%, rgba(56, 189, 248, 0.06), transparent 65%);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, .font-display {
+  font-family: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle honeycomb grid pattern for hero banners */
+.bs-hex-grid {
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.16), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.1), transparent 45%),
+    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+/* Card hover elevation */
+.bs-card {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid var(--bs-border);
+  backdrop-filter: blur(8px);
+}
+
+.bs-card-interactive {
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.bs-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(245, 158, 11, 0.15);
+}
+
+/* Form inputs dark styling */
+.bs-input {
+  background-color: rgba(2, 6, 23, 0.75);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  color: #f8fafc;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.bs-input:focus {
+  outline: none;
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
+.bs-input::placeholder {
+  color: #64748b;
+}
+
+/* Toast entrance animation */
+@keyframes bsFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bs-toast {
+  animation: bsFadeSlide 220ms ease-out;
+}
+
+/* Animated BeeStrike logo crosshair lock-on */
+.bs-logo-crosshair {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 650ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.bs-logo-trigger:hover .bs-logo-crosshair,
+.bs-logo-trigger:focus-visible .bs-logo-crosshair {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-logo-crosshair {
+    transition: none;
+  }
+  .bs-logo-trigger:hover .bs-logo-crosshair,
+  .bs-logo-trigger:focus-visible .bs-logo-crosshair {
+    transform: none;
+  }
+}
+
+/* Custom subtle dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b14;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
