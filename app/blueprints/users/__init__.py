@@ -1,5 +1,6 @@
 from flask import Blueprint
 
-bp = Blueprint("users", __name__)
+api_bp = Blueprint("users_api", __name__)
+views_bp = Blueprint("users", __name__)
 
-from . import routes  # noqa: E402,F401
+from . import api, views  # noqa: E402,F401

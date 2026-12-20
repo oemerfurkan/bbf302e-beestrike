@@ -17,9 +17,11 @@ def create_app(config_class=Config):
     from .blueprints.stats import views_bp as stats_views_bp
     from .blueprints.teams import bp as teams_bp
     from .blueprints.tournaments import bp as tournaments_bp
-    from .blueprints.users import bp as users_bp
+    from .blueprints.users import api_bp as users_api_bp
+    from .blueprints.users import views_bp as users_views_bp
 
-    app.register_blueprint(users_bp)
+    app.register_blueprint(users_views_bp)
+    app.register_blueprint(users_api_bp, url_prefix="/api")
     app.register_blueprint(teams_bp, url_prefix="/teams")
     app.register_blueprint(tournaments_bp, url_prefix="/tournaments")
     app.register_blueprint(matches_bp, url_prefix="/matches")
