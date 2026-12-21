@@ -1,5 +1,10 @@
 from flask import Blueprint
 
-bp = Blueprint("tournaments", __name__)
+# New architecture: separate API and views blueprints
+api_bp = Blueprint("tournaments_api", __name__)
+views_bp = Blueprint("tournaments", __name__)
 
-from . import routes  # noqa: E402,F401
+from . import api, views  # noqa: E402,F401
+
+# Backward-compat alias kept for any teammate code that imports `bp`
+bp = views_bp
