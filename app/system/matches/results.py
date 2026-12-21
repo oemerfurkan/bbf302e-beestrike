@@ -185,6 +185,18 @@ def enter_result(
             (actor_user_id, match_id),
         )
 
+        # FR-009: when correcting a result, also close pending reports on the next match
+        # (the participant slot was just rewritten; old reports reference stale context)
+        if match["status"] == "completed" and match["next_match_id"]:
+            cur.execute(
+                """
+                UPDATE result_reports
+                SET status = 'closed', reviewed_at = now(), reviewed_by = %s
+                WHERE match_id = %s AND status = 'pending'
+                """,
+                (actor_user_id, match["next_match_id"]),
+            )
+
     return {"match_id": match_id, "winner_team_id": winner_team_id}
 
 

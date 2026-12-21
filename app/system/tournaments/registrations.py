@@ -139,12 +139,13 @@ def register_team(
 ) -> dict[str, Any]:
     """Submit a registration for a team (captain only). Returns the new registration row."""
     with conn.transaction(), conn.cursor() as cur:
-        # Fetch tournament
+        # Fetch and lock tournament (FOR UPDATE to prevent concurrent over-registration)
         cur.execute(
             """
             SELECT tournament_id, status, max_teams, game_id
             FROM tournaments
             WHERE tournament_id = %s
+            FOR UPDATE
             """,
             (tournament_id,),
         )
@@ -292,6 +293,39 @@ def approve_registration(
                 f"(current: '{t['status']}')."
             )
 
+        # Re-validate team is still active, same game, and has a full roster (FR-008)
+        cur.execute(
+            "SELECT game_id, status FROM teams WHERE team_id = %s",
+            (reg["team_id"],),
+        )
+        team = cur.fetchone()
+        if team is None:
+            raise NotFoundError(f"Team {reg['team_id']} no longer exists.")
+        if team["status"] != "active":
+            raise BusinessRuleError(
+                "Team is no longer active and cannot be approved."
+            )
+        if team["game_id"] != t["game_id"]:
+            raise BusinessRuleError(
+                "Team's game no longer matches the tournament's game."
+            )
+
+        cur.execute("SELECT team_size FROM games WHERE game_id = %s", (t["game_id"],))
+        game = cur.fetchone()
+        cur.execute(
+            """
+            SELECT COUNT(*) AS n FROM team_memberships
+            WHERE team_id = %s AND left_at IS NULL
+            """,
+            (reg["team_id"],),
+        )
+        roster_count = cur.fetchone()["n"]
+        if roster_count != game["team_size"]:
+            raise BusinessRuleError(
+                f"Team must have exactly {game['team_size']} active members "
+                f"(currently {roster_count}). Cannot approve."
+            )
+
         # Re-check capacity (TOCTOU)
         cur.execute(
             """
@@ -336,14 +370,19 @@ def reject_registration(
                 f"(current status: '{reg['status']}')."
             )
 
-        # Verify organizer
+        # Verify organizer and tournament status
         cur.execute(
-            "SELECT organizer_id FROM tournaments WHERE tournament_id = %s",
+            "SELECT organizer_id, status FROM tournaments WHERE tournament_id = %s",
             (reg["tournament_id"],),
         )
         t = cur.fetchone()
         if t["organizer_id"] != actor_user_id:
             raise AuthorizationError("Only the assigned organizer can reject registrations.")
+        if t["status"] != "registration_open":
+            raise BusinessRuleError(
+                f"Registrations can only be rejected while tournament is in "
+                f"'registration_open' status (current: '{t['status']}')."
+            )
 
         cur.execute(
             """

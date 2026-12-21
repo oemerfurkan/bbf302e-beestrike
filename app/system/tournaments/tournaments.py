@@ -9,6 +9,7 @@ DomainError subclasses; never import Flask here.
 """
 from __future__ import annotations
 
+from datetime import date as _date
 from decimal import Decimal
 from typing import Any
 
@@ -238,6 +239,14 @@ def create_tournament(
     if prize_pool < Decimal("0"):
         raise ValidationError("prize_pool cannot be negative.")
 
+    try:
+        s_date = _date.fromisoformat(str(start_date))
+        e_date = _date.fromisoformat(str(end_date))
+    except (ValueError, TypeError):
+        raise ValidationError("start_date and end_date must be valid dates (YYYY-MM-DD).")
+    if e_date < s_date:
+        raise ValidationError("end_date cannot be before start_date.")
+
     with conn.transaction(), conn.cursor() as cur:
         ensure_game_exists(conn, game_id)
         cur.execute(
@@ -336,6 +345,18 @@ def update_tournament(
 
         if not updates:
             return dict(t)
+
+        # Validate effective date range (either field may come from the existing row)
+        effective_start = updates.get("start_date", t["start_date"])
+        effective_end = updates.get("end_date", t["end_date"])
+        if effective_start is not None and effective_end is not None:
+            try:
+                s = _date.fromisoformat(str(effective_start))
+                e = _date.fromisoformat(str(effective_end))
+            except (ValueError, TypeError):
+                raise ValidationError("start_date and end_date must be valid dates (YYYY-MM-DD).")
+            if e < s:
+                raise ValidationError("end_date cannot be before start_date.")
 
         set_clause = ", ".join(f"{col} = %s" for col in updates)
         values = list(updates.values()) + [tournament_id]

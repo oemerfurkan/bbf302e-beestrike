@@ -374,6 +374,25 @@ def schedule_match(
         if not scheduled_at:
             raise ValidationError("scheduled_at is required.")
 
+        # Validate scheduled_at falls within tournament date range (FR-003)
+        cur.execute(
+            """
+            SELECT
+                %s::timestamptz::date < %s::date AS before_start,
+                %s::timestamptz::date > %s::date AS after_end
+            """,
+            (scheduled_at, row["start_date"], scheduled_at, row["end_date"]),
+        )
+        date_check = cur.fetchone()
+        if date_check["before_start"]:
+            raise ValidationError(
+                "scheduled_at cannot be before the tournament start date."
+            )
+        if date_check["after_end"]:
+            raise ValidationError(
+                "scheduled_at cannot be after the tournament end date."
+            )
+
         cur.execute(
             """
             UPDATE matches
@@ -441,6 +460,21 @@ def set_round_format(
             raise BusinessRuleError(
                 "Cannot change format: at least one match in this round is already completed."
             )
+
+        # Reject if any match in round has already started (scheduled_at <= now)
+        if row["tournament_status"] == "ongoing":
+            cur.execute(
+                """
+                SELECT COUNT(*) AS n FROM matches
+                WHERE tournament_id = %s AND round_no = %s
+                  AND status = 'scheduled' AND scheduled_at <= now()
+                """,
+                (t_id, round_no),
+            )
+            if cur.fetchone()["n"] > 0:
+                raise BusinessRuleError(
+                    "Cannot change format: at least one match in this round has already started."
+                )
 
         # Reject if any match in round has a pending report (BS-011)
         cur.execute(
