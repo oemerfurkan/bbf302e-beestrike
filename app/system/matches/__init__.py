@@ -2,11 +2,12 @@
 
 Owner:  Muhammet Ahmet Saydam
 Tables: matches, result_reports
-Spec:   docs/matches.md (FR-002..FR-009)
+Spec:   docs/matches.md (BS-001..BS-011, FR-001..FR-010)
 
 Submodules:
-  * bracket.py  — Bracket generation, scheduling, format changes
-  * results.py  — Result entry, captain reports, confirm/reject
+  * types.py    — TypedDict return shapes
+  * bracket.py  — Bracket generation, readiness verification, scheduling, round format changes
+  * results.py  — Result entry/correction, captain reports, review queue, confirm/reject
 """
 from .bracket import (
     generate_bracket,
@@ -15,6 +16,7 @@ from .bracket import (
     get_upcoming_matches,
     schedule_match,
     set_round_format,
+    verify_bracket_ready_for_start,
 )
 from .results import (
     confirm_report,
@@ -24,8 +26,20 @@ from .results import (
     reject_report,
     submit_report,
 )
+from .types import (
+    BracketMatchRow,
+    MatchReportRow,
+    NeedsReviewMatchRow,
+    TeamPathRow,
+    UpcomingMatchRow,
+)
 
 __all__ = [
+    "BracketMatchRow",
+    "MatchReportRow",
+    "NeedsReviewMatchRow",
+    "TeamPathRow",
+    "UpcomingMatchRow",
     "confirm_report",
     "enter_result",
     "generate_bracket",
@@ -38,4 +52,5 @@ __all__ = [
     "schedule_match",
     "set_round_format",
     "submit_report",
+    "verify_bracket_ready_for_start",
 ]
