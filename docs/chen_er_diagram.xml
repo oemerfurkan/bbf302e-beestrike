@@ -1,0 +1,1246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="BeeStrike-Chen-ER-Planar" pages="2">
+  <diagram id="beestrike-er-skeleton" name="1. ER Skeleton (0 Crossings)">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="4900" pageHeight="3000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s_title" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;fontSize=17;align=left;spacingLeft=16;" value="&lt;b&gt;BeeStrike — Conceptual ER Diagram (Chen / EER Notation)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size:12px;&#39;&gt;Planar Zero-Crossing Entity-Relationship Skeleton&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="620" x="50" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="s_leg_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=#999999;strokeWidth=1.2;" value="" vertex="1">
+          <mxGeometry height="500" width="650" x="50" y="2400" as="geometry" />
+        </mxCell>
+        <mxCell id="s_leg_t" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;" value="&lt;b&gt;Chen / EER Legend&lt;/b&gt;" vertex="1">
+          <mxGeometry height="26" width="300" x="68" y="2412" as="geometry" />
+        </mxCell>
+        <mxCell id="s_l1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=11;" value="Strong Entity" vertex="1">
+          <mxGeometry height="36" width="115" x="70" y="2450" as="geometry" />
+        </mxCell>
+        <mxCell id="s_l2" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=11;" value="Weak Entity" vertex="1">
+          <mxGeometry height="36" width="115" x="200" y="2450" as="geometry" />
+        </mxCell>
+        <mxCell id="s_l3" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=10;" value="Relationship" vertex="1">
+          <mxGeometry height="52" width="110" x="330" y="2442" as="geometry" />
+        </mxCell>
+        <mxCell id="s_l4" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=10;" value="Identifying Rel." vertex="1">
+          <mxGeometry height="52" width="120" x="455" y="2442" as="geometry" />
+        </mxCell>
+        <mxCell id="s_l5" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=12;" value="• &lt;b&gt;Single Line ( — )&lt;/b&gt; : Partial participation (nullable / optional)&lt;br/&gt;• &lt;b&gt;Double Line ( ═ )&lt;/b&gt; : Total participation (NOT NULL / mandatory)&lt;br/&gt;• &lt;b&gt;1, N, M&lt;/b&gt; : Cardinality · &lt;b&gt;has_role&lt;/b&gt; → &lt;code&gt;user_roles&lt;/code&gt; · &lt;b&gt;earns_placement&lt;/b&gt; → &lt;code&gt;placements&lt;/code&gt;" vertex="1">
+          <mxGeometry height="85" width="610" x="70" y="2510" as="geometry" />
+        </mxCell>
+        <mxCell id="s_lm_users" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=12;" value="Users (5 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2615" as="geometry" />
+        </mxCell>
+        <mxCell id="s_lm_teams" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=12;" value="Teams (4 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="380" y="2615" as="geometry" />
+        </mxCell>
+        <mxCell id="s_lm_tournaments" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=12;" value="Tournaments (2 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2667" as="geometry" />
+        </mxCell>
+        <mxCell id="s_lm_matches" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=12;" value="Matches (2 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="380" y="2667" as="geometry" />
+        </mxCell>
+        <mxCell id="s_lm_stats" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=12;" value="Stats (3 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2719" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Tournament" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=14;" value="Tournament" vertex="1">
+          <mxGeometry height="60" width="170" x="2065" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="s_User" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="User" vertex="1">
+          <mxGeometry height="64" width="160" x="2070" y="1418" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Team" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Team" vertex="1">
+          <mxGeometry height="64" width="160" x="2070" y="2588" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Registration" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=14;" value="Registration" vertex="1">
+          <mxGeometry height="60" width="160" x="340" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="s_TournamentStatusHistory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=14;" value="TournamentStatusHistory" vertex="1">
+          <mxGeometry height="60" width="220" x="1510" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="s_PlayerProfile" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="PlayerProfile" vertex="1">
+          <mxGeometry height="60" width="160" x="1140" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="s_UserSession" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="UserSession" vertex="1">
+          <mxGeometry height="60" width="160" x="940" y="1230" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Role" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Role" vertex="1">
+          <mxGeometry height="60" width="140" x="1010" y="1650" as="geometry" />
+        </mxCell>
+        <mxCell id="s_TeamMembership" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="TeamMembership" vertex="1">
+          <mxGeometry height="60" width="180" x="1390" y="1950" as="geometry" />
+        </mxCell>
+        <mxCell id="s_JoinRequest" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="JoinRequest" vertex="1">
+          <mxGeometry height="60" width="160" x="1720" y="2050" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Match" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=14;" value="Match" vertex="1">
+          <mxGeometry height="64" width="160" x="3220" y="1418" as="geometry" />
+        </mxCell>
+        <mxCell id="s_ResultReport" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=14;" value="ResultReport" vertex="1">
+          <mxGeometry height="60" width="160" x="2500" y="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="s_Game" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Game" vertex="1">
+          <mxGeometry height="60" width="140" x="4010" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="s_PlacementTier" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=14;" value="PlacementTier" vertex="1">
+          <mxGeometry height="60" width="170" x="4515" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_has_profile" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.6;fontStyle=1;fontSize=11;" value="has_profile" vertex="1">
+          <mxGeometry height="60" width="130" x="1620" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_11" edge="1" parent="1" source="s_rel_has_profile" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_12" edge="1" parent="1" source="s_rel_has_profile" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_PlayerProfile" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_opens" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="opens" vertex="1">
+          <mxGeometry height="52" width="105" x="1532" y="1329" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_13" edge="1" parent="1" source="s_rel_opens" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_14" edge="1" parent="1" source="s_rel_opens" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_UserSession" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_has_role" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_role" vertex="1">
+          <mxGeometry height="58" width="120" x="1517" y="1565" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_15" edge="1" parent="1" source="s_rel_has_role" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="M (holder)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_16" edge="1" parent="1" source="s_rel_has_role" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Role" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_17" edge="1" parent="1" source="s_rel_has_role" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;" target="s_User" value="1 (granted_by)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1850" y="1580" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="s_rel_organizes" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="organizes" vertex="1">
+          <mxGeometry height="56" width="120" x="2090" y="837" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_18" edge="1" parent="1" source="s_rel_organizes" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_19" edge="1" parent="1" source="s_rel_organizes" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_captains" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="captains" vertex="1">
+          <mxGeometry height="54" width="115" x="2092" y="2008" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_20" edge="1" parent="1" source="s_rel_captains" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_21" edge="1" parent="1" source="s_rel_captains" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_logs_status" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="logs_status" vertex="1">
+          <mxGeometry height="56" width="125" x="1822" y="492" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_22" edge="1" parent="1" source="s_rel_logs_status" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_23" edge="1" parent="1" source="s_rel_logs_status" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_TournamentStatusHistory" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_changes_status" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="changes_status" vertex="1">
+          <mxGeometry height="58" width="138" x="1816" y="1076" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_24" edge="1" parent="1" source="s_rel_changes_status" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_25" edge="1" parent="1" source="s_rel_changes_status" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_TournamentStatusHistory" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_receives_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="receives_reg" vertex="1">
+          <mxGeometry height="58" width="130" x="1220" y="836" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_26" edge="1" parent="1" source="s_rel_receives_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_27" edge="1" parent="1" source="s_rel_receives_reg" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Registration" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_decides_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="decides_reg" vertex="1">
+          <mxGeometry height="56" width="125" x="1119" y="1422" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_28" edge="1" parent="1" source="s_rel_decides_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_29" edge="1" parent="1" source="s_rel_decides_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Registration" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_submits_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="submits" vertex="1">
+          <mxGeometry height="54" width="115" x="968" y="1832" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_30" edge="1" parent="1" source="s_rel_submits_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_31" edge="1" parent="1" source="s_rel_submits_reg" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Registration" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_plays_in" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_in" vertex="1">
+          <mxGeometry height="54" width="115" x="1664" y="1762" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_32" edge="1" parent="1" source="s_rel_plays_in" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_33" edge="1" parent="1" source="s_rel_plays_in" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_TeamMembership" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_has_member" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_member" vertex="1">
+          <mxGeometry height="56" width="128" x="1751" y="2272" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_34" edge="1" parent="1" source="s_rel_has_member" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_35" edge="1" parent="1" source="s_rel_has_member" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_TeamMembership" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_sends_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="sends" vertex="1">
+          <mxGeometry height="50" width="105" x="1999" y="1742" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_36" edge="1" parent="1" source="s_rel_sends_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1 (applicant)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_37" edge="1" parent="1" source="s_rel_sends_req" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_decides_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="decides_req" vertex="1">
+          <mxGeometry height="54" width="120" x="1831" y="1757" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_38" edge="1" parent="1" source="s_rel_decides_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1 (decider)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_39" edge="1" parent="1" source="s_rel_decides_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_receives_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="receives_req" vertex="1">
+          <mxGeometry height="56" width="128" x="1911" y="2322" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_40" edge="1" parent="1" source="s_rel_receives_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_41" edge="1" parent="1" source="s_rel_receives_req" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_contains" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="contains" vertex="1">
+          <mxGeometry height="54" width="115" x="2668" y="838" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_42" edge="1" parent="1" source="s_rel_contains" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_43" edge="1" parent="1" source="s_rel_contains" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_enters_result" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="enters_result" vertex="1">
+          <mxGeometry height="56" width="130" x="2660" y="1422" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_44" edge="1" parent="1" source="s_rel_enters_result" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_45" edge="1" parent="1" source="s_rel_enters_result" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_plays_team1" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_slot1" vertex="1">
+          <mxGeometry height="52" width="118" x="2562" y="2137" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_46" edge="1" parent="1" source="s_rel_plays_team1" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1 (team1)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_47" edge="1" parent="1" source="s_rel_plays_team1" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_plays_team2" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_slot2" vertex="1">
+          <mxGeometry height="52" width="118" x="2734" y="2076" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_48" edge="1" parent="1" source="s_rel_plays_team2" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1 (team2)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_49" edge="1" parent="1" source="s_rel_plays_team2" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_wins_match" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="wins" vertex="1">
+          <mxGeometry height="48" width="100" x="2911" y="2013" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_50" edge="1" parent="1" source="s_rel_wins_match" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1 (winner)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_51" edge="1" parent="1" source="s_rel_wins_match" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_advances_to" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="advances_to" vertex="1">
+          <mxGeometry height="56" width="125" x="3238" y="1182" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_52" edge="1" parent="1" source="s_rel_advances_to" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1.0;exitDx=0;exitDy=0;entryX=0.3;entryY=0.0;entryDx=0;entryDy=0;" target="s_Match" value="1 (next_match)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_53" edge="1" parent="1" source="s_rel_advances_to" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;entryX=0.7;entryY=0.0;entryDx=0;entryDy=0;" target="s_Match" value="N (prev_match)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_has_report" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_report" vertex="1">
+          <mxGeometry height="54" width="120" x="2880" y="1658" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_54" edge="1" parent="1" source="s_rel_has_report" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Match" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_55" edge="1" parent="1" source="s_rel_has_report" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_reports" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="reports" vertex="1">
+          <mxGeometry height="50" width="105" x="2353" y="1623" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_56" edge="1" parent="1" source="s_rel_reports" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1 (reporter)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_57" edge="1" parent="1" source="s_rel_reports" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_reviews" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="reviews" vertex="1">
+          <mxGeometry height="50" width="105" x="2272" y="1697" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_58" edge="1" parent="1" source="s_rel_reviews" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_User" value="1 (reviewer)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_59" edge="1" parent="1" source="s_rel_reviews" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_submitted_by" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="submitted_by" vertex="1">
+          <mxGeometry height="54" width="125" x="2207" y="2242" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_60" edge="1" parent="1" source="s_rel_submitted_by" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1 (reporting)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_61" edge="1" parent="1" source="s_rel_submitted_by" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_claims_winner" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="claims_winner" vertex="1">
+          <mxGeometry height="54" width="130" x="2375" y="2231" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_62" edge="1" parent="1" source="s_rel_claims_winner" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="1 (winner)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_63" edge="1" parent="1" source="s_rel_claims_winner" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_featured_in" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="featured_in" vertex="1">
+          <mxGeometry height="56" width="125" x="3052" y="837" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_64" edge="1" parent="1" source="s_rel_featured_in" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_65" edge="1" parent="1" source="s_rel_featured_in" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Game" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_played_by" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="played_by" vertex="1">
+          <mxGeometry height="54" width="120" x="3055" y="2008" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_66" edge="1" parent="1" source="s_rel_played_by" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_67" edge="1" parent="1" source="s_rel_played_by" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Game" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_defines_tier" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.6;fontStyle=1;fontSize=11;" value="defines_tier" vertex="1">
+          <mxGeometry height="60" width="135" x="3308" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_68" edge="1" parent="1" source="s_rel_defines_tier" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_69" edge="1" parent="1" source="s_rel_defines_tier" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_PlacementTier" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_rel_earns_placement" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="earns_placement" vertex="1">
+          <mxGeometry height="64" width="150" x="3300" y="2003" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_70" edge="1" parent="1" source="s_rel_earns_placement" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_Team" value="M">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s_e_71" edge="1" parent="1" source="s_rel_earns_placement" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="s_PlacementTier" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="beestrike-er-full" name="2. Full Chen ER (w/ Attributes)">
+    <mxGraphModel dx="2275" dy="1600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="4900" pageHeight="3000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f_title" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;fontSize=17;align=left;spacingLeft=16;" value="&lt;b&gt;BeeStrike — Conceptual ER Diagram (Chen / EER Notation)&lt;/b&gt;&lt;br/&gt;&lt;font style=&#39;font-size:12px;&#39;&gt;Full Chen / EER Diagram with Attributes (16 Relational Tables)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="620" x="50" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="f_leg_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fafafa;strokeColor=#999999;strokeWidth=1.2;" value="" vertex="1">
+          <mxGeometry height="500" width="650" x="50" y="2400" as="geometry" />
+        </mxCell>
+        <mxCell id="f_leg_t" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontSize=14;" value="&lt;b&gt;Chen / EER Legend&lt;/b&gt;" vertex="1">
+          <mxGeometry height="26" width="300" x="68" y="2412" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=11;" value="Strong Entity" vertex="1">
+          <mxGeometry height="36" width="115" x="70" y="2450" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l2" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=2;fontStyle=1;fontSize=11;" value="Weak Entity" vertex="1">
+          <mxGeometry height="36" width="115" x="200" y="2450" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l3" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=10;" value="Relationship" vertex="1">
+          <mxGeometry height="52" width="110" x="330" y="2442" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l4" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=10;" value="Identifying Rel." vertex="1">
+          <mxGeometry height="52" width="120" x="455" y="2442" as="geometry" />
+        </mxCell>
+        <mxCell id="f_l5" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=12;" value="• &lt;b&gt;Single Line ( — )&lt;/b&gt; : Partial participation (nullable / optional)&lt;br/&gt;• &lt;b&gt;Double Line ( ═ )&lt;/b&gt; : Total participation (NOT NULL / mandatory)&lt;br/&gt;• &lt;b&gt;1, N, M&lt;/b&gt; : Cardinality · &lt;b&gt;has_role&lt;/b&gt; → &lt;code&gt;user_roles&lt;/code&gt; · &lt;b&gt;earns_placement&lt;/b&gt; → &lt;code&gt;placements&lt;/code&gt;" vertex="1">
+          <mxGeometry height="85" width="610" x="70" y="2510" as="geometry" />
+        </mxCell>
+        <mxCell id="f_lm_users" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=12;" value="Users (5 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2615" as="geometry" />
+        </mxCell>
+        <mxCell id="f_lm_teams" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=12;" value="Teams (4 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="380" y="2615" as="geometry" />
+        </mxCell>
+        <mxCell id="f_lm_tournaments" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=12;" value="Tournaments (2 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2667" as="geometry" />
+        </mxCell>
+        <mxCell id="f_lm_matches" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=12;" value="Matches (2 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="380" y="2667" as="geometry" />
+        </mxCell>
+        <mxCell id="f_lm_stats" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=12;" value="Stats (3 tables)" vertex="1">
+          <mxGeometry height="36" width="290" x="70" y="2719" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Tournament" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=14;" value="Tournament" vertex="1">
+          <mxGeometry height="60" width="170" x="2065" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_tournament_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;tournament_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="128" x="1773" y="228" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_11" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_tournament_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_name" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="name" vertex="1">
+          <mxGeometry height="32" width="84" x="1837" y="171" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_12" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_description" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="description" vertex="1">
+          <mxGeometry height="32" width="112" x="1897" y="126" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_13" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_description" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="2009" y="98" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_14" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_start_date" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="start_date" vertex="1">
+          <mxGeometry height="32" width="104" x="2109" y="89" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_15" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_start_date" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_end_date" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="end_date" vertex="1">
+          <mxGeometry height="32" width="88" x="2226" y="102" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_16" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_end_date" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_max_teams" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="max_teams" vertex="1">
+          <mxGeometry height="32" width="96" x="2316" y="134" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_17" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_max_teams" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_prize_pool" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="prize_pool" vertex="1">
+          <mxGeometry height="32" width="104" x="2381" y="182" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_18" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_prize_pool" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Tournament_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="2415" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_19" edge="1" parent="1" source="f_Tournament" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Tournament_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_User" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="User" vertex="1">
+          <mxGeometry height="64" width="160" x="2070" y="1418" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_user_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;user_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="84" x="2223" y="1262" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_20" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_user_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_username" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="username" vertex="1">
+          <mxGeometry height="32" width="88" x="2270" y="1289" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_21" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_username" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_email" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="email" vertex="1">
+          <mxGeometry height="32" width="84" x="2311" y="1325" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_22" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_email" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_password_hash" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="password_hash" vertex="1">
+          <mxGeometry height="32" width="128" x="2316" y="1367" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_23" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_password_hash" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_is_active" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="is_active" vertex="1">
+          <mxGeometry height="32" width="96" x="2170" y="1247" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_24" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_is_active" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="2039" y="1245" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_25" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_User_deactivated_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="deactivated_at" vertex="1">
+          <mxGeometry height="32" width="136" x="1967" y="1262" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_26" edge="1" parent="1" source="f_User" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_User_deactivated_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Team" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Team" vertex="1">
+          <mxGeometry height="64" width="160" x="2070" y="2588" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_team_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;team_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="84" x="1854" y="2678" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_27" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_team_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_name" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="name" vertex="1">
+          <mxGeometry height="32" width="84" x="1936" y="2742" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_28" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_tag" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="tag" vertex="1">
+          <mxGeometry height="32" width="84" x="2050" y="2775" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_29" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_tag" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="2176" y="2774" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_30" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="2278" y="2738" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_31" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Team_disbanded_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="disbanded_at" vertex="1">
+          <mxGeometry height="32" width="120" x="2346" y="2675" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_32" edge="1" parent="1" source="f_Team" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Team_disbanded_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Registration" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#b36b00;strokeWidth=2;fontStyle=1;fontSize=14;" value="Registration" vertex="1">
+          <mxGeometry height="60" width="160" x="340" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Registration_registration_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;registration_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="144" x="222" y="1311" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_33" edge="1" parent="1" source="f_Registration" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Registration_registration_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Registration_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="184" y="1364" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_34" edge="1" parent="1" source="f_Registration" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Registration_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Registration_seed" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="seed" vertex="1">
+          <mxGeometry height="32" width="84" x="158" y="1434" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_35" edge="1" parent="1" source="f_Registration" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Registration_seed" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Registration_registered_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="registered_at" vertex="1">
+          <mxGeometry height="32" width="128" x="162" y="1504" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_36" edge="1" parent="1" source="f_Registration" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Registration_registered_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Registration_decided_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="decided_at" vertex="1">
+          <mxGeometry height="32" width="104" x="242" y="1557" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_37" edge="1" parent="1" source="f_Registration" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Registration_decided_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_TournamentStatusHistory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=14;" value="TournamentStatusHistory" vertex="1">
+          <mxGeometry height="60" width="220" x="1510" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TournamentStatusHistory_history_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;history_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="104" x="1355" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_38" edge="1" parent="1" source="f_TournamentStatusHistory" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TournamentStatusHistory_history_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TournamentStatusHistory_old_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="old_status" vertex="1">
+          <mxGeometry height="32" width="104" x="1412" y="652" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_39" edge="1" parent="1" source="f_TournamentStatusHistory" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TournamentStatusHistory_old_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TournamentStatusHistory_new_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="new_status" vertex="1">
+          <mxGeometry height="32" width="104" x="1511" y="618" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_40" edge="1" parent="1" source="f_TournamentStatusHistory" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TournamentStatusHistory_new_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TournamentStatusHistory_changed_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="changed_at" vertex="1">
+          <mxGeometry height="32" width="104" x="1625" y="618" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_41" edge="1" parent="1" source="f_TournamentStatusHistory" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TournamentStatusHistory_changed_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TournamentStatusHistory_note" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="note" vertex="1">
+          <mxGeometry height="32" width="84" x="1365" y="778" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_42" edge="1" parent="1" source="f_TournamentStatusHistory" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TournamentStatusHistory_note" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_PlayerProfile" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="PlayerProfile" vertex="1">
+          <mxGeometry height="60" width="160" x="1140" y="1000" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlayerProfile_gamertag" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="gamertag" vertex="1">
+          <mxGeometry height="32" width="88" x="977" y="1003" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_43" edge="1" parent="1" source="f_PlayerProfile" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlayerProfile_gamertag" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlayerProfile_country_code" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="country_code" vertex="1">
+          <mxGeometry height="32" width="120" x="996" y="942" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_44" edge="1" parent="1" source="f_PlayerProfile" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlayerProfile_country_code" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlayerProfile_birth_date" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="birth_date" vertex="1">
+          <mxGeometry height="32" width="104" x="1083" y="901" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_45" edge="1" parent="1" source="f_PlayerProfile" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlayerProfile_birth_date" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlayerProfile_bio" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="bio" vertex="1">
+          <mxGeometry height="32" width="84" x="1195" y="889" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_46" edge="1" parent="1" source="f_PlayerProfile" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlayerProfile_bio" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlayerProfile_updated_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="updated_at" vertex="1">
+          <mxGeometry height="32" width="104" x="987" y="1067" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_47" edge="1" parent="1" source="f_PlayerProfile" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlayerProfile_updated_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_UserSession" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="UserSession" vertex="1">
+          <mxGeometry height="60" width="160" x="940" y="1230" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_session_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;session_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="104" x="866" y="1127" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_48" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_session_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_token_hash" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="token_hash" vertex="1">
+          <mxGeometry height="32" width="104" x="800" y="1167" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_49" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_token_hash" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="766" y="1221" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_50" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_last_seen_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="last_seen_at" vertex="1">
+          <mxGeometry height="32" width="120" x="762" y="1279" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_51" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_last_seen_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_ended_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="ended_at" vertex="1">
+          <mxGeometry height="32" width="88" x="819" y="1331" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_52" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_ended_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_end_reason" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="end_reason" vertex="1">
+          <mxGeometry height="32" width="104" x="881" y="1366" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_53" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_end_reason" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_ip_address" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="ip_address" vertex="1">
+          <mxGeometry height="32" width="104" x="950" y="1110" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_54" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_ip_address" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_UserSession_user_agent" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="user_agent" vertex="1">
+          <mxGeometry height="32" width="104" x="968" y="1379" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_55" edge="1" parent="1" source="f_UserSession" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_UserSession_user_agent" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Role" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#2b5b9e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Role" vertex="1">
+          <mxGeometry height="60" width="140" x="1010" y="1650" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Role_role_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;role_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="84" x="879" y="1618" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_56" edge="1" parent="1" source="f_Role" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Role_role_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Role_role_name" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="role_name" vertex="1">
+          <mxGeometry height="32" width="96" x="860" y="1683" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_57" edge="1" parent="1" source="f_Role" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Role_role_name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Role_description" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="description" vertex="1">
+          <mxGeometry height="32" width="112" x="900" y="1742" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_58" edge="1" parent="1" source="f_Role" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Role_description" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_TeamMembership" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="TeamMembership" vertex="1">
+          <mxGeometry height="60" width="180" x="1390" y="1950" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TeamMembership_membership_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;membership_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="128" x="1235" y="1913" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_59" edge="1" parent="1" source="f_TeamMembership" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TeamMembership_membership_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TeamMembership_joined_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="joined_at" vertex="1">
+          <mxGeometry height="32" width="96" x="1233" y="1974" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_60" edge="1" parent="1" source="f_TeamMembership" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TeamMembership_joined_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TeamMembership_left_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="left_at" vertex="1">
+          <mxGeometry height="32" width="84" x="1274" y="2033" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_61" edge="1" parent="1" source="f_TeamMembership" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TeamMembership_left_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_TeamMembership_leave_reason" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="leave_reason" vertex="1">
+          <mxGeometry height="32" width="120" x="1335" y="2073" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_62" edge="1" parent="1" source="f_TeamMembership" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_TeamMembership_leave_reason" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_JoinRequest" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="JoinRequest" vertex="1">
+          <mxGeometry height="60" width="160" x="1720" y="2050" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_JoinRequest_request_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;request_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="104" x="1592" y="2009" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_63" edge="1" parent="1" source="f_JoinRequest" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_JoinRequest_request_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_JoinRequest_message" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="message" vertex="1">
+          <mxGeometry height="32" width="84" x="1578" y="2064" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_64" edge="1" parent="1" source="f_JoinRequest" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_JoinRequest_message" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_JoinRequest_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="1602" y="2119" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_65" edge="1" parent="1" source="f_JoinRequest" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_JoinRequest_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_JoinRequest_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="1658" y="2159" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_66" edge="1" parent="1" source="f_JoinRequest" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_JoinRequest_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_JoinRequest_decided_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="decided_at" vertex="1">
+          <mxGeometry height="32" width="104" x="1658" y="1969" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_67" edge="1" parent="1" source="f_JoinRequest" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_JoinRequest_decided_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Match" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=14;" value="Match" vertex="1">
+          <mxGeometry height="64" width="160" x="3220" y="1418" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_match_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;match_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="88" x="3376" y="1282" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_68" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_match_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_round_no" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="round_no" vertex="1">
+          <mxGeometry height="32" width="88" x="3434" y="1317" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_69" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_round_no" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_match_no" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="match_no" vertex="1">
+          <mxGeometry height="32" width="88" x="3475" y="1363" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_70" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_match_no" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_team1_score" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="team1_score" vertex="1">
+          <mxGeometry height="32" width="112" x="3483" y="1416" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_71" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_team1_score" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_team2_score" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="team2_score" vertex="1">
+          <mxGeometry height="32" width="112" x="3479" y="1470" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_72" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_team2_score" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="3466" y="1522" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_73" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_scheduled_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="scheduled_at" vertex="1">
+          <mxGeometry height="32" width="120" x="3401" y="1564" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_74" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_scheduled_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_completed_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="completed_at" vertex="1">
+          <mxGeometry height="32" width="120" x="3338" y="1594" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_75" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_completed_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Match_best_of" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="best_of" vertex="1">
+          <mxGeometry height="32" width="84" x="3308" y="1263" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_76" edge="1" parent="1" source="f_Match" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Match_best_of" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_ResultReport" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#6b3f82;strokeWidth=2;fontStyle=1;fontSize=14;" value="ResultReport" vertex="1">
+          <mxGeometry height="60" width="160" x="2500" y="1890" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_report_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;report_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="96" x="2681" y="1824" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_77" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_report_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_team1_score" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="team1_score" vertex="1">
+          <mxGeometry height="32" width="112" x="2712" y="1872" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_78" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_team1_score" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_team2_score" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="team2_score" vertex="1">
+          <mxGeometry height="32" width="112" x="2716" y="1926" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_79" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_team2_score" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="status" vertex="1">
+          <mxGeometry height="32" width="84" x="2698" y="1976" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_80" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="2626" y="2012" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_81" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_ResultReport_reviewed_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="reviewed_at" vertex="1">
+          <mxGeometry height="32" width="112" x="2541" y="2029" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_82" edge="1" parent="1" source="f_ResultReport" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_ResultReport_reviewed_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_Game" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#2d6a3e;strokeWidth=2;fontStyle=1;fontSize=14;" value="Game" vertex="1">
+          <mxGeometry height="60" width="140" x="4010" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Game_game_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;u&gt;&lt;b&gt;game_id&lt;/b&gt;&lt;/u&gt;" vertex="1">
+          <mxGeometry height="32" width="84" x="4172" y="1349" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_83" edge="1" parent="1" source="f_Game" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Game_game_id" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Game_name" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="name" vertex="1">
+          <mxGeometry height="32" width="84" x="4214" y="1389" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_84" edge="1" parent="1" source="f_Game" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Game_name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Game_genre" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="genre" vertex="1">
+          <mxGeometry height="32" width="84" x="4228" y="1434" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_85" edge="1" parent="1" source="f_Game" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Game_genre" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Game_team_size" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="team_size" vertex="1">
+          <mxGeometry height="32" width="96" x="4208" y="1479" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_86" edge="1" parent="1" source="f_Game" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Game_team_size" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_Game_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="created_at" vertex="1">
+          <mxGeometry height="32" width="104" x="4162" y="1519" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_87" edge="1" parent="1" source="f_Game" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_Game_created_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_PlacementTier" parent="1" style="shape=ext;margin=3;double=1;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e6b74;strokeWidth=2;fontStyle=1;fontSize=14;" value="PlacementTier" vertex="1">
+          <mxGeometry height="60" width="170" x="4515" y="1420" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlacementTier_place_from" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="&lt;span style=&quot;border-bottom: 1.5px dashed #000000; font-weight: bold;&quot;&gt;place_from&lt;/span&gt;" vertex="1">
+          <mxGeometry height="32" width="104" x="4686" y="1349" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_88" edge="1" parent="1" source="f_PlacementTier" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlacementTier_place_from" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlacementTier_place_to" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="place_to" vertex="1">
+          <mxGeometry height="32" width="88" x="4744" y="1403" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_89" edge="1" parent="1" source="f_PlacementTier" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlacementTier_place_to" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlacementTier_eliminated_round" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="eliminated_round" vertex="1">
+          <mxGeometry height="32" width="152" x="4712" y="1465" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_90" edge="1" parent="1" source="f_PlacementTier" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlacementTier_eliminated_round" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_PlacementTier_prize_amount" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#ffffff;strokeColor=#4d4d4d;strokeWidth=1.2;fontSize=11;" value="prize_amount" vertex="1">
+          <mxGeometry height="32" width="120" x="4678" y="1519" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_91" edge="1" parent="1" source="f_PlacementTier" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#777777;" target="f_attr_PlacementTier_prize_amount" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_has_profile" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.6;fontStyle=1;fontSize=11;" value="has_profile" vertex="1">
+          <mxGeometry height="60" width="130" x="1620" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_92" edge="1" parent="1" source="f_rel_has_profile" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_93" edge="1" parent="1" source="f_rel_has_profile" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_PlayerProfile" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_opens" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="opens" vertex="1">
+          <mxGeometry height="52" width="105" x="1532" y="1329" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_94" edge="1" parent="1" source="f_rel_opens" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_95" edge="1" parent="1" source="f_rel_opens" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_UserSession" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_has_role" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_role" vertex="1">
+          <mxGeometry height="58" width="120" x="1555" y="1536" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_rel_has_role_granted_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#fffdf5;strokeColor=#b38600;strokeWidth=1.2;fontSize=11;" value="granted_at" vertex="1">
+          <mxGeometry height="32" width="104" x="1563" y="1629" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_96" edge="1" parent="1" source="f_rel_has_role" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#997300;" target="f_attr_rel_has_role_granted_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_97" edge="1" parent="1" source="f_rel_has_role" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="M (holder)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_98" edge="1" parent="1" source="f_rel_has_role" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Role" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_99" edge="1" parent="1" source="f_rel_has_role" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;" target="f_User" value="1 (granted_by)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1870" y="1560" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_rel_organizes" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="organizes" vertex="1">
+          <mxGeometry height="56" width="120" x="2090" y="837" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_100" edge="1" parent="1" source="f_rel_organizes" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_101" edge="1" parent="1" source="f_rel_organizes" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_captains" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="captains" vertex="1">
+          <mxGeometry height="54" width="115" x="2092" y="2008" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_102" edge="1" parent="1" source="f_rel_captains" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_103" edge="1" parent="1" source="f_rel_captains" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_logs_status" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="logs_status" vertex="1">
+          <mxGeometry height="56" width="125" x="1822" y="492" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_104" edge="1" parent="1" source="f_rel_logs_status" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_105" edge="1" parent="1" source="f_rel_logs_status" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_TournamentStatusHistory" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_changes_status" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="changes_status" vertex="1">
+          <mxGeometry height="58" width="138" x="1816" y="1076" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_106" edge="1" parent="1" source="f_rel_changes_status" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_107" edge="1" parent="1" source="f_rel_changes_status" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_TournamentStatusHistory" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_receives_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="receives_reg" vertex="1">
+          <mxGeometry height="58" width="140" x="1210" y="836" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_108" edge="1" parent="1" source="f_rel_receives_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_109" edge="1" parent="1" source="f_rel_receives_reg" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" value="N">
+          <mxGeometry relative="1" x="-0.0199" y="-9" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="840" y="1130" />
+            </Array>
+            <mxPoint x="790" y="870" as="sourcePoint" />
+            <mxPoint x="465.5989743589744" y="1420" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f_rel_decides_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="decides_reg" vertex="1">
+          <mxGeometry height="56" width="125" x="1119" y="1422" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_110" edge="1" parent="1" source="f_rel_decides_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_111" edge="1" parent="1" source="f_rel_decides_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Registration" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_submits_reg" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="submits" vertex="1">
+          <mxGeometry height="54" width="115" x="968" y="1832" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_112" edge="1" parent="1" source="f_rel_submits_reg" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_113" edge="1" parent="1" source="f_rel_submits_reg" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Registration" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_plays_in" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_in" vertex="1">
+          <mxGeometry height="54" width="115" x="1664" y="1762" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_114" edge="1" parent="1" source="f_rel_plays_in" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_115" edge="1" parent="1" source="f_rel_plays_in" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_TeamMembership" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_has_member" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_member" vertex="1">
+          <mxGeometry height="56" width="128" x="1751" y="2272" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_116" edge="1" parent="1" source="f_rel_has_member" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_117" edge="1" parent="1" source="f_rel_has_member" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_TeamMembership" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_sends_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="sends" vertex="1">
+          <mxGeometry height="50" width="105" x="1999" y="1742" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_118" edge="1" parent="1" source="f_rel_sends_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1 (applicant)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_119" edge="1" parent="1" source="f_rel_sends_req" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_decides_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="decides_req" vertex="1">
+          <mxGeometry height="54" width="120" x="1831" y="1757" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_120" edge="1" parent="1" source="f_rel_decides_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1 (decider)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_121" edge="1" parent="1" source="f_rel_decides_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_receives_req" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="receives_req" vertex="1">
+          <mxGeometry height="56" width="128" x="1911" y="2322" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_122" edge="1" parent="1" source="f_rel_receives_req" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_123" edge="1" parent="1" source="f_rel_receives_req" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_JoinRequest" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_contains" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="contains" vertex="1">
+          <mxGeometry height="54" width="115" x="2668" y="838" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_124" edge="1" parent="1" source="f_rel_contains" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_125" edge="1" parent="1" source="f_rel_contains" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_enters_result" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="enters_result" vertex="1">
+          <mxGeometry height="56" width="130" x="2660" y="1422" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_126" edge="1" parent="1" source="f_rel_enters_result" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_127" edge="1" parent="1" source="f_rel_enters_result" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_plays_team1" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_slot1" vertex="1">
+          <mxGeometry height="52" width="118" x="2562" y="2137" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_128" edge="1" parent="1" source="f_rel_plays_team1" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1 (team1)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_129" edge="1" parent="1" source="f_rel_plays_team1" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_plays_team2" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="plays_slot2" vertex="1">
+          <mxGeometry height="52" width="118" x="2734" y="2076" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_130" edge="1" parent="1" source="f_rel_plays_team2" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1 (team2)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_131" edge="1" parent="1" source="f_rel_plays_team2" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_wins_match" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="wins" vertex="1">
+          <mxGeometry height="48" width="100" x="2911" y="2013" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_132" edge="1" parent="1" source="f_rel_wins_match" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1 (winner)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_133" edge="1" parent="1" source="f_rel_wins_match" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_advances_to" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="advances_to" vertex="1">
+          <mxGeometry height="56" width="125" x="3238" y="1182" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_rel_advances_to_next_slot" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#fffdf5;strokeColor=#b38600;strokeWidth=1.2;fontSize=11;" value="next_slot" vertex="1">
+          <mxGeometry height="32" width="96" x="3252" y="1119" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_134" edge="1" parent="1" source="f_rel_advances_to" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#997300;" target="f_attr_rel_advances_to_next_slot" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_135" edge="1" parent="1" source="f_rel_advances_to" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.25;exitY=1.0;exitDx=0;exitDy=0;entryX=0.3;entryY=0.0;entryDx=0;entryDy=0;" target="f_Match" value="1 (next_match)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_136" edge="1" parent="1" source="f_rel_advances_to" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;exitX=0.75;exitY=1.0;exitDx=0;exitDy=0;entryX=0.7;entryY=0.0;entryDx=0;entryDy=0;" target="f_Match" value="N (prev_match)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_has_report" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="has_report" vertex="1">
+          <mxGeometry height="54" width="120" x="2880" y="1658" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_137" edge="1" parent="1" source="f_rel_has_report" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Match" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_138" edge="1" parent="1" source="f_rel_has_report" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_reports" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="reports" vertex="1">
+          <mxGeometry height="50" width="105" x="2353" y="1623" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_139" edge="1" parent="1" source="f_rel_reports" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1 (reporter)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_140" edge="1" parent="1" source="f_rel_reports" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_reviews" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="reviews" vertex="1">
+          <mxGeometry height="50" width="105" x="2272" y="1697" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_141" edge="1" parent="1" source="f_rel_reviews" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_User" value="1 (reviewer)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_142" edge="1" parent="1" source="f_rel_reviews" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_submitted_by" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="submitted_by" vertex="1">
+          <mxGeometry height="54" width="125" x="2207" y="2242" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_143" edge="1" parent="1" source="f_rel_submitted_by" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1 (reporting)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_144" edge="1" parent="1" source="f_rel_submitted_by" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_claims_winner" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="claims_winner" vertex="1">
+          <mxGeometry height="54" width="130" x="2375" y="2231" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_145" edge="1" parent="1" source="f_rel_claims_winner" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="1 (winner)">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_146" edge="1" parent="1" source="f_rel_claims_winner" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_ResultReport" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_featured_in" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="featured_in" vertex="1">
+          <mxGeometry height="56" width="125" x="3052" y="837" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_147" edge="1" parent="1" source="f_rel_featured_in" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_148" edge="1" parent="1" source="f_rel_featured_in" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Game" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_played_by" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="played_by" vertex="1">
+          <mxGeometry height="54" width="120" x="3055" y="2008" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_149" edge="1" parent="1" source="f_rel_played_by" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_150" edge="1" parent="1" source="f_rel_played_by" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Game" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_defines_tier" parent="1" style="shape=rhombus;double=1;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.6;fontStyle=1;fontSize=11;" value="defines_tier" vertex="1">
+          <mxGeometry height="60" width="135" x="3308" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_151" edge="1" parent="1" source="f_rel_defines_tier" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Tournament" value="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_152" edge="1" parent="1" source="f_rel_defines_tier" style="shape=link;html=1;rounded=0;strokeWidth=1.2;strokeColor=#222222;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_PlacementTier" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_rel_earns_placement" parent="1" style="shape=rhombus;perimeter=rhombusPerimeter;whiteSpace=wrap;html=1;align=center;fillColor=#fff2cc;strokeColor=#b38600;strokeWidth=1.5;fontStyle=1;fontSize=11;" value="earns_placement" vertex="1">
+          <mxGeometry height="64" width="150" x="3300" y="2003" as="geometry" />
+        </mxCell>
+        <mxCell id="f_attr_rel_earns_placement_recorded_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;align=center;fillColor=#fffdf5;strokeColor=#b38600;strokeWidth=1.2;fontSize=11;" value="recorded_at" vertex="1">
+          <mxGeometry height="32" width="112" x="3444" y="2019" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_153" edge="1" parent="1" source="f_rel_earns_placement" style="endArrow=none;html=1;rounded=0;strokeWidth=1;strokeColor=#997300;" target="f_attr_rel_earns_placement_recorded_at" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_154" edge="1" parent="1" source="f_rel_earns_placement" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_Team" value="M">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f_e_155" edge="1" parent="1" source="f_rel_earns_placement" style="endArrow=none;html=1;rounded=0;strokeWidth=1.6;strokeColor=#333333;fontSize=12;fontStyle=1;labelBackgroundColor=#ffffff;" target="f_PlacementTier" value="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
