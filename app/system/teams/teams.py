@@ -17,7 +17,84 @@ from app.system.core.errors import (
 )
 from app.system.core.guards import ensure_game_exists
 
-from .types import RosterMemberRow, TeamDetailRow, TeamSummaryRow
+from .types import RosterMemberRow, TeamDetailRow, TeamRosterSnapshot, TeamSummaryRow
+
+
+def get_team_captain_id(conn: psycopg.Connection[Any], team_id: int) -> int:
+    """Return the current captain's user_id for ``team_id``, or raise NotFoundError."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT captain_id FROM teams WHERE team_id = %s",
+            (team_id,),
+        )
+        row = cur.fetchone()
+    if row is None:
+        raise NotFoundError(f"Team {team_id} does not exist.")
+    return int(row["captain_id"])
+
+
+def get_team_roster_snapshot(
+    conn: psycopg.Connection[Any],
+    team_id: int,
+    *,
+    for_update: bool = False,
+) -> TeamRosterSnapshot:
+    """Return a team's core attributes, captain, game team_size, and active roster count.
+
+    Designed for cross-module callers (e.g. tournaments, matches) that need to
+    verify captaincy, team status, game match, and full-roster eligibility
+    without duplicating raw SQL on teams/games/team_memberships.
+    """
+    with conn.cursor() as cur:
+        if for_update:
+            cur.execute(
+                """
+                SELECT team_id, game_id, name, tag, captain_id, status
+                FROM teams
+                WHERE team_id = %s
+                FOR UPDATE
+                """,
+                (team_id,),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT team_id, game_id, name, tag, captain_id, status
+                FROM teams
+                WHERE team_id = %s
+                """,
+                (team_id,),
+            )
+        team = cur.fetchone()
+        if team is None:
+            raise NotFoundError(f"Team {team_id} does not exist.")
+
+        cur.execute(
+            "SELECT team_size FROM games WHERE game_id = %s",
+            (team["game_id"],),
+        )
+        game = cur.fetchone()
+
+        cur.execute(
+            """
+            SELECT COUNT(*) AS cnt
+            FROM team_memberships
+            WHERE team_id = %s AND left_at IS NULL
+            """,
+            (team_id,),
+        )
+        roster_count = int(cur.fetchone()["cnt"])
+
+    return {
+        "team_id": int(team["team_id"]),
+        "game_id": int(team["game_id"]),
+        "name": team["name"],
+        "tag": team["tag"],
+        "captain_id": int(team["captain_id"]),
+        "status": team["status"],
+        "active_roster_size": roster_count,
+        "required_team_size": int(game["team_size"]),
+    }
 
 
 def lock_team_for_captain(cur: psycopg.Cursor[Any], team_id: int, actor_user_id: int) -> dict[str, Any]:

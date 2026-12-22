@@ -44,6 +44,17 @@ class TeamDetailRow(TypedDict):
     max_roster_size: int
 
 
+class TeamRosterSnapshot(TypedDict):
+    team_id: int
+    game_id: int
+    name: str
+    tag: str
+    captain_id: int
+    status: str
+    active_roster_size: int
+    required_team_size: int
+
+
 class RosterMemberRow(TypedDict):
     membership_id: int
     user_id: int
