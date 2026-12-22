@@ -31,6 +31,12 @@
       <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 transition">
         Filter
       </button>
+      {% if selected_tournament_id %}
+        <a href="{{ url_for('matches.needs_review') }}"
+           class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm font-medium transition">
+          Reset
+        </a>
+      {% endif %}
     </form>
   {% endif %}
 
@@ -61,7 +67,7 @@
                 </span>
               {% else %}
                 <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/35">
-                  {{ m.pending_reports }} Pending Report
+                  {{ m.pending_reports }} Pending Report{{ 's' if m.pending_reports != 1 else '' }}
                 </span>
               {% endif %}
               <a href="{{ url_for('matches.bracket', tournament_id=m.tournament_id) }}"
@@ -96,6 +102,7 @@
                         class="flex-1">
                     <input type="hidden" name="tournament_id" value="{{ m.tournament_id }}">
                     <input type="hidden" name="return_to" value="review">
+                    <input type="hidden" name="review_filter_id" value="{{ selected_tournament_id or '' }}">
                     <button type="submit" class="w-full py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 text-xs font-semibold transition">
                       Confirm as Official
                     </button>
@@ -103,6 +110,7 @@
                   <form method="post" action="{{ url_for('matches.reject_report_action', report_id=rep.report_id) }}" class="flex-1">
                     <input type="hidden" name="tournament_id" value="{{ m.tournament_id }}">
                     <input type="hidden" name="return_to" value="review">
+                    <input type="hidden" name="review_filter_id" value="{{ selected_tournament_id or '' }}">
                     <button type="submit" class="w-full py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold transition">
                       Reject
                     </button>

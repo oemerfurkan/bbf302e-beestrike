@@ -117,19 +117,26 @@ def bracket(tournament_id: int):
         if cap_team is not None:
             captain_team_id = cap_team["team_id"]
 
-    # Load match reports for assigned organizer
+    # Load match reports for assigned organizer (skip bye + completed — no new reports possible)
     reports_by_match: dict[int, list[dict]] = {}
     conflict_match_ids: set[int] = set()
+    pending_report_count: int = 0
     if is_assigned_organizer:
         for m in all_matches:
-            if m["status"] != "bye":
+            if m["status"] not in ("bye", "completed"):
                 reps = matches_system.list_reports(conn, m["match_id"], user["user_id"])
                 reports_by_match[m["match_id"]] = reps
-                pending_winners = {
-                    r["winner_team_id"] for r in reps if r["status"] == "pending"
-                }
-                if len(pending_winners) > 1:
+                pending = [r for r in reps if r["status"] == "pending"]
+                pending_report_count += len(pending)
+                if len({r["winner_team_id"] for r in pending}) > 1:
                     conflict_match_ids.add(m["match_id"])
+
+    # Captain's pending reports in this tournament (to show "pending review" state in UI)
+    captain_pending_match_ids: set[int] = set()
+    if captain_team_id:
+        captain_pending_match_ids = matches_system.get_captain_pending_match_ids(
+            conn, tournament_id, captain_team_id
+        )
 
     # Group matches by round for horizontal bracket rendering
     rounds_map: dict[int, list[dict]] = {}
@@ -159,8 +166,10 @@ def bracket(tournament_id: int):
         total_matches=len(all_matches),
         is_assigned_organizer=is_assigned_organizer,
         captain_team_id=captain_team_id,
+        captain_pending_match_ids=captain_pending_match_ids,
         reports_by_match=reports_by_match,
         conflict_match_ids=conflict_match_ids,
+        pending_report_count=pending_report_count,
     )
 
 
@@ -326,12 +335,21 @@ def submit_report_action(match_id: int):
     return _redirect_bracket(tournament_id)
 
 
+def _redirect_review(review_filter_id: int | None):
+    """Redirect back to needs_review, preserving the user's active filter (or no filter)."""
+    if review_filter_id:
+        return redirect(url_for("matches.needs_review", tournament_id=review_filter_id))
+    return redirect(url_for("matches.needs_review"))
+
+
 @views_bp.route("/reports/<int:report_id>/confirm", methods=["POST"])
 @role_required("organizer")
 def confirm_report_action(report_id: int):
     user = get_current_user()
     tournament_id = request.form.get("tournament_id", type=int)
     return_to = request.form.get("return_to")
+    review_filter_raw = (request.form.get("review_filter_id") or "").strip()
+    review_filter_id = int(review_filter_raw) if review_filter_raw.isdigit() else None
     try:
         matches_system.confirm_report(get_db(), report_id, user["user_id"])
         flash(
@@ -340,7 +358,7 @@ def confirm_report_action(report_id: int):
     except DomainError as exc:
         flash(str(exc), "error")
     if return_to == "review":
-        return redirect(url_for("matches.needs_review", tournament_id=tournament_id))
+        return _redirect_review(review_filter_id)
     return _redirect_bracket(tournament_id, fallback_endpoint="matches.needs_review")
 
 
@@ -350,11 +368,13 @@ def reject_report_action(report_id: int):
     user = get_current_user()
     tournament_id = request.form.get("tournament_id", type=int)
     return_to = request.form.get("return_to")
+    review_filter_raw = (request.form.get("review_filter_id") or "").strip()
+    review_filter_id = int(review_filter_raw) if review_filter_raw.isdigit() else None
     try:
         matches_system.reject_report(get_db(), report_id, user["user_id"])
         flash("Match report rejected.", "success")
     except DomainError as exc:
         flash(str(exc), "error")
     if return_to == "review":
-        return redirect(url_for("matches.needs_review", tournament_id=tournament_id))
+        return _redirect_review(review_filter_id)
     return _redirect_bracket(tournament_id, fallback_endpoint="matches.needs_review")

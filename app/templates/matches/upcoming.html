@@ -63,13 +63,19 @@
                 <div class="text-xs text-slate-500 font-mono-num">Round {{ m.round_no }} · Match {{ m.match_no }}</div>
               </td>
               <td class="px-4 py-3.5">
-                <span class="font-semibold {% if m.team1_name %}text-slate-100{% else %}text-slate-500 italic{% endif %}">
-                  {{ m.team1_name or 'TBD' }}
-                </span>
+                {% if m.team1_id %}
+                  <a href="{{ url_for('matches.team_path', tournament_id=m.tournament_id, team_id=m.team1_id) }}"
+                     class="font-semibold text-slate-100 hover:text-amber-300 transition">{{ m.team1_name }}</a>
+                {% else %}
+                  <span class="font-semibold text-slate-500 italic">TBD</span>
+                {% endif %}
                 <span class="mx-2 text-xs font-bold text-amber-400">vs</span>
-                <span class="font-semibold {% if m.team2_name %}text-slate-100{% else %}text-slate-500 italic{% endif %}">
-                  {{ m.team2_name or 'TBD' }}
-                </span>
+                {% if m.team2_id %}
+                  <a href="{{ url_for('matches.team_path', tournament_id=m.tournament_id, team_id=m.team2_id) }}"
+                     class="font-semibold text-slate-100 hover:text-amber-300 transition">{{ m.team2_name }}</a>
+                {% else %}
+                  <span class="font-semibold text-slate-500 italic">TBD</span>
+                {% endif %}
               </td>
               <td class="px-4 py-3.5 text-center">{{ best_of_badge(m.best_of) }}</td>
               <td class="px-4 py-3.5 text-xs font-mono-num text-slate-300">

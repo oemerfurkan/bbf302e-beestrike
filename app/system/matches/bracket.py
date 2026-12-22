@@ -485,7 +485,7 @@ def schedule_match(
                 f"Cannot schedule a match with status '{row['status']}'."
             )
 
-        sched_date = parsed_dt.date()
+        sched_date = parsed_dt.astimezone(timezone.utc).date()
         if sched_date < row["start_date"]:
             raise ValidationError(
                 "scheduled_at cannot be before the tournament start date."

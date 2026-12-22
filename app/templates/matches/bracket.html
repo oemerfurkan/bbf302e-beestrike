@@ -44,7 +44,9 @@
 
       <div class="flex flex-wrap items-center gap-2.5">
         {% if is_assigned_organizer and tournament.status == 'registration_closed' %}
-          <form method="post" action="{{ url_for('matches.generate_bracket_action', tournament_id=tournament.tournament_id) }}" class="inline-flex items-center gap-2">
+          <form method="post" action="{{ url_for('matches.generate_bracket_action', tournament_id=tournament.tournament_id) }}"
+                class="inline-flex items-center gap-2"
+                {% if rounds %}data-confirm="Regenerate the bracket? This will delete all current match data."{% endif %}>
             <select name="best_of" aria-label="Default Series Format" class="bs-input rounded-xl px-3 py-2 text-xs font-mono-num">
               <option value="1">Bo1</option>
               <option value="3">Bo3</option>
@@ -58,7 +60,7 @@
         {% if is_assigned_organizer and tournament.status == 'ongoing' %}
           <a href="{{ url_for('matches.needs_review', tournament_id=tournament.tournament_id) }}"
              class="px-3.5 py-2 rounded-xl bg-slate-900 border border-amber-500/35 text-amber-300 hover:bg-amber-500/15 text-xs font-semibold transition">
-            Review Reports ({{ conflict_match_ids|length }} conflict)
+            Review Reports ({{ pending_report_count }} pending{% if conflict_match_ids %}, {{ conflict_match_ids|length }} conflict{% endif %})
           </a>
         {% endif %}
       </div>
@@ -204,7 +206,9 @@
                                   </div>
                                   <div class="text-[11px] text-slate-400">Winner: <strong class="text-slate-200">{{ rep.winner_team_name }}</strong></div>
                                   <div class="flex gap-1.5 pt-1">
-                                    <form method="post" action="{{ url_for('matches.confirm_report_action', report_id=rep.report_id) }}" class="flex-1">
+                                    <form method="post" action="{{ url_for('matches.confirm_report_action', report_id=rep.report_id) }}"
+                                          class="flex-1"
+                                          data-confirm="Confirm {{ rep.winner_team_name }} ({{ rep.team1_score }}-{{ rep.team2_score }}) as official result?">
                                       <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
                                       <button type="submit" class="w-full py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 font-semibold text-[11px] transition">
                                         Confirm
@@ -229,6 +233,8 @@
                               <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Schedule Time (UTC)</label>
                               <input name="scheduled_at" type="datetime-local" required
                                      value="{{ m.scheduled_at.strftime('%Y-%m-%dT%H:%M') if m.scheduled_at else '' }}"
+                                     min="{{ tournament.start_date }}T00:00"
+                                     max="{{ tournament.end_date }}T23:59"
                                      class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num">
                               <button type="submit" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-xs transition">
                                 Save Schedule
@@ -276,38 +282,47 @@
 
                     <!-- Captain Self-Report Drawer (FR-006) -->
                     {% if is_captain_match %}
-                      {% set wins_needed = (m.best_of + 1) // 2 %}
-                      <details class="border-t border-sky-500/30 bg-sky-950/20">
-                        <summary class="cursor-pointer px-3.5 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-950/40 flex items-center justify-between transition">
-                          <span>Submit Captain Report</span>
-                          <span class="text-[10px]">▾</span>
-                        </summary>
-                        <form method="post" action="{{ url_for('matches.submit_report_action', match_id=m.match_id) }}" class="p-3.5 space-y-2 border-t border-sky-500/20 text-xs">
-                          <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
-                          <input type="hidden" name="reporting_team_id" value="{{ captain_team_id }}">
-                          <div class="text-[11px] text-slate-400">Series format: Bo{{ m.best_of }} (winner needs {{ wins_needed }})</div>
-                          <div class="grid grid-cols-2 gap-2">
-                            <div>
-                              <label class="block text-[10px] text-slate-400 truncate mb-0.5">{{ m.team1_name }}</label>
-                              <input name="team1_score" type="number" min="0" max="{{ wins_needed }}" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num">
+                      {% set has_pending_report = m.match_id in captain_pending_match_ids %}
+                      {% if has_pending_report %}
+                        <div class="border-t border-sky-500/30 bg-sky-950/20 px-3.5 py-2.5 flex items-center gap-2 text-xs">
+                          <span class="inline-block w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+                          <span class="text-sky-300 font-semibold">Report Pending Review</span>
+                          <span class="text-slate-500 text-[11px]">— waiting for the organizer to confirm or reject</span>
+                        </div>
+                      {% else %}
+                        {% set wins_needed = (m.best_of + 1) // 2 %}
+                        <details class="border-t border-sky-500/30 bg-sky-950/20">
+                          <summary class="cursor-pointer px-3.5 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-950/40 flex items-center justify-between transition">
+                            <span>Submit Captain Report</span>
+                            <span class="text-[10px]">▾</span>
+                          </summary>
+                          <form method="post" action="{{ url_for('matches.submit_report_action', match_id=m.match_id) }}" class="p-3.5 space-y-2 border-t border-sky-500/20 text-xs">
+                            <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
+                            <input type="hidden" name="reporting_team_id" value="{{ captain_team_id }}">
+                            <div class="text-[11px] text-slate-400">Series format: Bo{{ m.best_of }} (winner needs {{ wins_needed }})</div>
+                            <div class="grid grid-cols-2 gap-2">
+                              <div>
+                                <label class="block text-[10px] text-slate-400 truncate mb-0.5">{{ m.team1_name }}</label>
+                                <input name="team1_score" type="number" min="0" max="{{ wins_needed }}" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num">
+                              </div>
+                              <div>
+                                <label class="block text-[10px] text-slate-400 truncate mb-0.5">{{ m.team2_name }}</label>
+                                <input name="team2_score" type="number" min="0" max="{{ wins_needed }}" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num">
+                              </div>
                             </div>
                             <div>
-                              <label class="block text-[10px] text-slate-400 truncate mb-0.5">{{ m.team2_name }}</label>
-                              <input name="team2_score" type="number" min="0" max="{{ wins_needed }}" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs font-mono-num">
+                              <label class="block text-[10px] text-slate-400 mb-0.5">Winner</label>
+                              <select name="winner_team_id" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs">
+                                <option value="{{ m.team1_id }}">{{ m.team1_name }}</option>
+                                <option value="{{ m.team2_id }}">{{ m.team2_name }}</option>
+                              </select>
                             </div>
-                          </div>
-                          <div>
-                            <label class="block text-[10px] text-slate-400 mb-0.5">Winner</label>
-                            <select name="winner_team_id" required class="bs-input w-full rounded-lg px-2.5 py-1.5 text-xs">
-                              <option value="{{ m.team1_id }}">{{ m.team1_name }}</option>
-                              <option value="{{ m.team2_id }}">{{ m.team2_name }}</option>
-                            </select>
-                          </div>
-                          <button type="submit" class="w-full py-1.5 rounded-lg bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold text-xs transition">
-                            Send Report
-                          </button>
-                        </form>
-                      </details>
+                            <button type="submit" class="w-full py-1.5 rounded-lg bg-sky-500 text-slate-950 hover:bg-sky-400 font-semibold text-xs transition">
+                              Send Report
+                            </button>
+                          </form>
+                        </details>
+                      {% endif %}
                     {% endif %}
                   </div>
                 </div>

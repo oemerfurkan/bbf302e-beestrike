@@ -265,9 +265,13 @@ def submit_report(
                         "winner_team_id must be one of the two teams in this match."
                     )
 
-            # Delegate captain verification to the teams module
-            captain_id = teams_system.get_team_captain_id(conn, rep_team_id)
-            if captain_id != actor_user_id:
+            # Verify team is active and actor is its captain
+            roster = teams_system.get_team_roster_snapshot(conn, rep_team_id)
+            if roster["status"] != "active":
+                raise BusinessRuleError(
+                    "Only active teams can submit result reports."
+                )
+            if roster["captain_id"] != actor_user_id:
                 raise AuthorizationError(
                     "Only the captain of the reporting team can submit a report."
                 )
@@ -369,6 +373,27 @@ def list_reports(
         return list(cur.fetchall())
 
 
+def get_captain_pending_match_ids(
+    conn: psycopg.Connection[Any],
+    tournament_id: int,
+    team_id: int,
+) -> set[int]:
+    """Return match IDs in *tournament_id* where *team_id* has a pending result report."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT rr.match_id
+            FROM result_reports rr
+            JOIN matches m ON m.match_id = rr.match_id
+            WHERE m.tournament_id = %s
+              AND rr.reporting_team_id = %s
+              AND rr.status = 'pending'
+            """,
+            (tournament_id, team_id),
+        )
+        return {r["match_id"] for r in cur.fetchall()}
+
+
 def get_matches_needing_review(
     conn: psycopg.Connection[Any],
     actor_user_id: int,
@@ -464,8 +489,19 @@ def confirm_report(
             raise BusinessRuleError(
                 f"Only pending reports can be confirmed (current: '{rr['status']}')."
             )
-        if rr["match_status"] == "completed":
-            raise BusinessRuleError("Match is already completed.")
+        # Defensive guards before score validation (prevents CheckViolation 500)
+        if rr["match_status"] not in ("pending", "scheduled"):
+            raise BusinessRuleError(
+                f"Match is not in a reportable state (current: '{rr['match_status']}')."
+            )
+        if not rr["team1_id"] or not rr["team2_id"]:
+            raise BusinessRuleError(
+                "Both teams must be assigned before confirming a report."
+            )
+        if rr["winner_team_id"] not in (rr["team1_id"], rr["team2_id"]):
+            raise ValidationError(
+                "winner_team_id in report must be one of the two teams in this match."
+            )
 
         # Re-validate scores against current best_of (BS-003, BS-011)
         _validate_bo_scores(
@@ -549,7 +585,7 @@ def reject_report(
             JOIN matches m ON m.match_id = rr.match_id
             JOIN tournaments t ON t.tournament_id = m.tournament_id
             WHERE rr.report_id = %s
-            FOR UPDATE OF rr, t
+            FOR UPDATE OF rr, m, t
             """,
             (report_id,),
         )

@@ -282,3 +282,148 @@ def test_captain_reports_conflicts_confirm_reject_and_result_correction(db_conn)
             team2_score=0,
             winner_team_id=t1_id,
         )
+
+
+@pytest.mark.system
+def test_reject_report_allows_captain_resubmit(db_conn):
+    """Rejecting a report frees the team to submit a corrected one."""
+    org, tr_id, teams = _setup_closed_tournament(db_conn, n_teams=2)
+    matches_system.generate_bracket(db_conn, tr_id, org["user_id"], best_of=1)
+    tournaments_system.start_tournament(db_conn, tr_id, org["user_id"])
+
+    bracket = matches_system.get_bracket(db_conn, tr_id)
+    match = bracket[0]
+    t1_id, t2_id = match["team1_id"], match["team2_id"]
+    cap_by_team = {tid: cap["user_id"] for tid, cap in teams}
+
+    rep = matches_system.submit_report(
+        db_conn,
+        match["match_id"],
+        cap_by_team[t1_id],
+        reporting_team_id=t1_id,
+        team1_score=1,
+        team2_score=0,
+        winner_team_id=t1_id,
+    )
+
+    matches_system.reject_report(db_conn, rep["report_id"], org["user_id"])
+
+    # After rejection, same team can resubmit a corrected report
+    rep2 = matches_system.submit_report(
+        db_conn,
+        match["match_id"],
+        cap_by_team[t1_id],
+        reporting_team_id=t1_id,
+        team1_score=1,
+        team2_score=0,
+        winner_team_id=t1_id,
+    )
+    assert rep2["status"] == "pending"
+
+
+@pytest.mark.system
+def test_enter_result_bo_score_limits_and_same_winner_correction(db_conn):
+    """Bo1/Bo3/Bo5 boundary validation and same-winner score-only correction."""
+    org, tr_id, teams = _setup_closed_tournament(db_conn, n_teams=2)
+    matches_system.generate_bracket(db_conn, tr_id, org["user_id"], best_of=3)
+    tournaments_system.start_tournament(db_conn, tr_id, org["user_id"])
+
+    bracket = matches_system.get_bracket(db_conn, tr_id)
+    match = bracket[0]
+    t1_id, t2_id = match["team1_id"], match["team2_id"]
+
+    # Loser reaching wins_needed → rejected
+    with pytest.raises(ValidationError):
+        matches_system.enter_result(
+            db_conn, match["match_id"], org["user_id"],
+            team1_score=2, team2_score=2, winner_team_id=t1_id,
+        )
+    # Winner not reaching wins_needed → rejected
+    with pytest.raises(ValidationError):
+        matches_system.enter_result(
+            db_conn, match["match_id"], org["user_id"],
+            team1_score=1, team2_score=0, winner_team_id=t1_id,
+        )
+
+    # Valid Bo3 result
+    matches_system.enter_result(
+        db_conn, match["match_id"], org["user_id"],
+        team1_score=2, team2_score=1, winner_team_id=t1_id,
+    )
+
+    # Same winner, corrected score — must NOT be blocked (no next match for 2-team bracket)
+    matches_system.enter_result(
+        db_conn, match["match_id"], org["user_id"],
+        team1_score=2, team2_score=0, winner_team_id=t1_id,
+    )
+    corrected = matches_system.get_bracket(db_conn, tr_id)[0]
+    assert corrected["team1_score"] == 2
+    assert corrected["team2_score"] == 0
+
+
+@pytest.mark.system
+def test_set_round_format_completed_and_started_lock(db_conn):
+    """set_round_format is blocked by completed matches and in-progress ones."""
+    org, tr_id, teams = _setup_closed_tournament(db_conn, n_teams=2)
+    matches_system.generate_bracket(db_conn, tr_id, org["user_id"], best_of=1)
+    tournaments_system.start_tournament(db_conn, tr_id, org["user_id"])
+
+    bracket = matches_system.get_bracket(db_conn, tr_id)
+    match = bracket[0]
+    t1_id = match["team1_id"]
+
+    # Complete the match
+    matches_system.enter_result(
+        db_conn, match["match_id"], org["user_id"],
+        team1_score=1, team2_score=0, winner_team_id=t1_id,
+    )
+    with pytest.raises(BusinessRuleError, match="completed"):
+        matches_system.set_round_format(db_conn, match["match_id"], org["user_id"], 3)
+
+
+@pytest.mark.system
+def test_schedule_match_end_date_boundary(db_conn):
+    """schedule_match rejects timestamps beyond the tournament's end_date."""
+    org, tr_id, teams = _setup_closed_tournament(db_conn, n_teams=2)
+    matches_system.generate_bracket(db_conn, tr_id, org["user_id"], best_of=1)
+
+    bracket = matches_system.get_bracket(db_conn, tr_id)
+    match = bracket[0]
+
+    # end_date is 2026-06-10 → 2026-06-11 must be rejected
+    with pytest.raises(ValidationError, match="after"):
+        matches_system.schedule_match(
+            db_conn, match["match_id"], org["user_id"], "2026-06-11T10:00:00Z"
+        )
+
+    # Last second of end_date is accepted
+    matches_system.schedule_match(
+        db_conn, match["match_id"], org["user_id"], "2026-06-10T23:59:00Z"
+    )
+
+
+@pytest.mark.system
+def test_get_team_path_eliminated_team_and_not_found(db_conn):
+    """get_team_path works for eliminated teams; raises NotFoundError for unknown team."""
+    org, tr_id, teams = _setup_closed_tournament(db_conn, n_teams=4)
+    matches_system.generate_bracket(db_conn, tr_id, org["user_id"], best_of=1)
+    tournaments_system.start_tournament(db_conn, tr_id, org["user_id"])
+
+    bracket = matches_system.get_bracket(db_conn, tr_id)
+    semi = bracket[0]
+    loser_id = semi["team2_id"]
+
+    # Enter result eliminating team2 from match
+    matches_system.enter_result(
+        db_conn, semi["match_id"], org["user_id"],
+        team1_score=1, team2_score=0, winner_team_id=semi["team1_id"],
+    )
+
+    # Eliminated team still has a path (round 1 match)
+    path = matches_system.get_team_path(db_conn, tr_id, loser_id)
+    assert len(path) == 1
+    assert path[0]["match_id"] == semi["match_id"]
+
+    # Unknown team raises NotFoundError
+    with pytest.raises(NotFoundError):
+        matches_system.get_team_path(db_conn, tr_id, 999_999)

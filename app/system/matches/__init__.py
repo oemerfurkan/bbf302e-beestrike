@@ -22,6 +22,7 @@ from .bracket import (
 from .results import (
     confirm_report,
     enter_result,
+    get_captain_pending_match_ids,
     get_matches_needing_review,
     list_reports,
     reject_report,
@@ -45,6 +46,7 @@ __all__ = [
     "enter_result",
     "generate_bracket",
     "get_bracket",
+    "get_captain_pending_match_ids",
     "get_matches_needing_review",
     "get_team_path",
     "get_upcoming_matches",
