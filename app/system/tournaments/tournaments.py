@@ -42,6 +42,7 @@ _VALID_STATUSES = (
 _MAX_NAME_LENGTH = 120
 _MAX_DESCRIPTION_LENGTH = 1000
 _MAX_TEAMS_LIMIT = 32767
+_MAX_PRIZE_POOL = Decimal("9999999999.99")
 _UNSET: Any = object()
 
 
@@ -115,6 +116,8 @@ def _validate_prize_pool(prize_pool: Any) -> Decimal:
         ) from exc
     if not dec.is_finite() or dec < Decimal("0"):
         raise ValidationError("prize_pool cannot be negative.")
+    if dec > _MAX_PRIZE_POOL:
+        raise ValidationError(f"prize_pool cannot exceed {_MAX_PRIZE_POOL}.")
     return dec
 
 
@@ -339,6 +342,37 @@ def create_tournament(
     parsed_prize = _validate_prize_pool(prize_pool)
 
     with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT user_id, is_active
+                FROM users
+                WHERE user_id = %s
+                FOR SHARE
+                """,
+                (actor_user_id,),
+            )
+            actor_row = cur.fetchone()
+            if actor_row is None:
+                raise NotFoundError(f"User {actor_user_id} does not exist.")
+            if not actor_row["is_active"]:
+                raise AuthorizationError("Inactive users cannot create tournaments.")
+
+            cur.execute(
+                """
+                SELECT 1
+                FROM user_roles ur
+                JOIN roles r ON r.role_id = ur.role_id
+                WHERE ur.user_id = %s AND r.role_name = 'organizer'
+                FOR SHARE
+                """,
+                (actor_user_id,),
+            )
+            if cur.fetchone() is None:
+                raise AuthorizationError(
+                    "Only active organizers can create tournaments."
+                )
+
         ensure_game_exists(conn, parsed_game_id)
         with conn.cursor() as cur:
             cur.execute(
@@ -575,6 +609,28 @@ def start_tournament(
             raise BusinessRuleError(
                 f"Tournament needs at least 2 approved teams to start "
                 f"(currently approved: {len(approved)})."
+            )
+
+        # Lock approved teams in deterministic team_id order (FOR SHARE) so a
+        # concurrent deactivate_user()/disband_team() cannot disband a team
+        # mid-transition into 'ongoing'.
+        approved_team_ids = sorted(int(r["team_id"]) for r in approved)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT team_id, status
+                FROM teams
+                WHERE team_id = ANY(%s)
+                ORDER BY team_id ASC
+                FOR SHARE
+                """,
+                (approved_team_ids,),
+            )
+            team_rows = cur.fetchall()
+        inactive_teams = [r["team_id"] for r in team_rows if r["status"] != "active"]
+        if inactive_teams or len(team_rows) != len(approved_team_ids):
+            raise BusinessRuleError(
+                "All approved teams must remain active before starting the tournament."
             )
 
         # Verify the bracket exists and matches current approved teams & seed assignments

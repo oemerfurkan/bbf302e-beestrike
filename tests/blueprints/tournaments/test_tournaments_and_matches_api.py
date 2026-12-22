@@ -217,3 +217,178 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
     placements = fin.get_json()["placements"]
     assert placements[0]["team_id"] == t1
     assert placements[0]["place_from"] == 1
+
+
+@pytest.mark.http
+def test_tournaments_api_read_cancel_reject_and_rbac_matrix(client, clean_db):
+    org = create_user(clean_db, roles=("player", "organizer"))
+    other_org = create_user(clean_db, roles=("player", "organizer"))
+    c1 = create_user(clean_db)
+    c2 = create_user(clean_db)
+
+    org_h = auth_headers(create_session(clean_db, org["user_id"]))
+    other_org_h = auth_headers(create_session(clean_db, other_org["user_id"]))
+    c1_h = auth_headers(create_session(clean_db, c1["user_id"]))
+    c2_h = auth_headers(create_session(clean_db, c2["user_id"]))
+
+    game_id = create_game(clean_db, team_size=1)
+    t1 = create_team(clean_db, game_id=game_id, captain_id=c1["user_id"])
+    t2 = create_team(clean_db, game_id=game_id, captain_id=c2["user_id"])
+
+    # Validation error on prize_pool overflow -> 400
+    bad_create = client.post(
+        "/api/tournaments",
+        headers=org_h,
+        json={
+            "game_id": game_id,
+            "name": "Huge Pool",
+            "start_date": "2026-11-01",
+            "end_date": "2026-11-02",
+            "max_teams": 4,
+            "prize_pool": "99999999999.00",
+        },
+    )
+    assert bad_create.status_code == 400
+
+    tr_resp = client.post(
+        "/api/tournaments",
+        headers=org_h,
+        json={
+            "game_id": game_id,
+            "name": "API Matrix Cup",
+            "start_date": "2026-11-01",
+            "end_date": "2026-11-02",
+            "max_teams": 4,
+            "prize_pool": "250.00",
+        },
+    )
+    assert tr_resp.status_code == 201
+    tr_id = tr_resp.get_json()["tournament_id"]
+
+    # GET /api/tournaments (public, filters, invalid status -> 400)
+    list_ok = client.get(f"/api/tournaments?game_id={game_id}&status=draft")
+    assert list_ok.status_code == 200
+    assert list_ok.get_json()["count"] == 1
+    assert client.get("/api/tournaments?status=bogus").status_code == 400
+
+    # GET /api/tournaments/<id> (public 200 + 404)
+    det_ok = client.get(f"/api/tournaments/{tr_id}")
+    assert det_ok.status_code == 200
+    assert det_ok.get_json()["name"] == "API Matrix Cup"
+    assert client.get("/api/tournaments/999999").status_code == 404
+
+    # RBAC matrix on update/open/close/start/cancel/registrations
+    assert client.put(f"/api/tournaments/{tr_id}", json={"name": "X"}).status_code == 401
+    assert (
+        client.put(
+            f"/api/tournaments/{tr_id}", headers=other_org_h, json={"name": "X"}
+        ).status_code
+        == 403
+    )
+    assert client.post(f"/api/tournaments/{tr_id}/open", json={}).status_code == 401
+    assert (
+        client.post(
+            f"/api/tournaments/{tr_id}/open", headers=other_org_h, json={}
+        ).status_code
+        == 403
+    )
+    assert (
+        client.get(
+            f"/api/tournaments/{tr_id}/registrations", headers=other_org_h
+        ).status_code
+        == 403
+    )
+
+    # Missing team_id on eligible & register -> 400
+    assert client.get("/api/tournaments/eligible", headers=c1_h).status_code == 400
+    assert (
+        client.post(
+            f"/api/tournaments/{tr_id}/registrations", headers=c1_h, json={}
+        ).status_code
+        == 400
+    )
+
+    # Open registration, register t1 & t2, duplicate register -> 409
+    assert (
+        client.post(f"/api/tournaments/{tr_id}/open", headers=org_h, json={}).status_code
+        == 200
+    )
+    r1 = client.post(
+        f"/api/tournaments/{tr_id}/registrations", headers=c1_h, json={"team_id": t1}
+    )
+    assert r1.status_code == 201
+    r1_id = r1.get_json()["registration_id"]
+    assert (
+        client.post(
+            f"/api/tournaments/{tr_id}/registrations", headers=c1_h, json={"team_id": t1}
+        ).status_code
+        == 409
+    )
+
+    r2 = client.post(
+        f"/api/tournaments/{tr_id}/registrations", headers=c2_h, json={"team_id": t2}
+    )
+    assert r2.status_code == 201
+    r2_id = r2.get_json()["registration_id"]
+
+    # Reject registration (401/403/200)
+    assert (
+        client.post(f"/api/tournaments/registrations/{r2_id}/reject").status_code == 401
+    )
+    assert (
+        client.post(
+            f"/api/tournaments/registrations/{r2_id}/reject", headers=other_org_h
+        ).status_code
+        == 403
+    )
+    rej = client.post(
+        f"/api/tournaments/registrations/{r2_id}/reject", headers=org_h
+    )
+    assert rej.status_code == 200
+    assert rej.get_json()["status"] == "rejected"
+
+    # Seed missing field -> 400; non-assigned organizer -> 403
+    assert (
+        client.patch(
+            f"/api/tournaments/registrations/{r1_id}/seed", headers=org_h, json={}
+        ).status_code
+        == 400
+    )
+    assert (
+        client.patch(
+            f"/api/tournaments/registrations/{r1_id}/seed",
+            headers=other_org_h,
+            json={"seed": 1},
+        ).status_code
+        == 403
+    )
+
+    # Cancel tournament (401/403/200, then second cancel -> 409/422)
+    assert client.post(f"/api/tournaments/{tr_id}/cancel", json={}).status_code == 401
+    assert (
+        client.post(
+            f"/api/tournaments/{tr_id}/cancel", headers=other_org_h, json={}
+        ).status_code
+        == 403
+    )
+    canc = client.post(
+        f"/api/tournaments/{tr_id}/cancel",
+        headers=org_h,
+        json={"note": "Cancelled via API"},
+    )
+    assert canc.status_code == 200
+    assert canc.get_json()["status"] == "cancelled"
+
+    # Frozen pending registration cannot be withdrawn after cancellation
+    w_after_cancel = client.post(
+        f"/api/tournaments/registrations/{r1_id}/withdraw", headers=c1_h
+    )
+    assert w_after_cancel.status_code in (409, 422)
+
+    # Cancelling an already cancelled tournament fails
+    assert (
+        client.post(
+            f"/api/tournaments/{tr_id}/cancel", headers=org_h, json={}
+        ).status_code
+        in (409, 422)
+    )

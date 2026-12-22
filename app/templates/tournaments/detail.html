@@ -62,7 +62,7 @@
   </div>
 
   <!-- Captain Registration Card -->
-  {% if captain_team and tournament.status in ('registration_open', 'registration_closed', 'ongoing') %}
+  {% if captain_team and tournament.status in ('registration_open', 'registration_closed', 'ongoing', 'finished') %}
     <section class="bs-card rounded-2xl p-5 sm:p-6 mb-6 border-sky-500/30">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -84,13 +84,23 @@
 
         <div class="flex flex-wrap items-center gap-2.5">
           {% if captain_registration is none and tournament.status == 'registration_open' %}
-            <form method="post" action="{{ url_for('tournaments.register_action', tournament_id=tournament.tournament_id) }}">
-              <input type="hidden" name="team_id" value="{{ captain_team.team_id }}">
-              <button type="submit"
-                      class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition">
-                Register Team
-              </button>
-            </form>
+            {% if captain_team.current_roster_size < captain_team.max_roster_size %}
+              <div class="flex flex-wrap items-center gap-2.5 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+                <span>Full roster ({{ captain_team.current_roster_size }} / {{ captain_team.max_roster_size }}) required to register.</span>
+                <a href="{{ url_for('teams.team_detail_page', team_id=captain_team.team_id) }}"
+                   class="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-semibold hover:bg-amber-400 transition">
+                  Manage Roster
+                </a>
+              </div>
+            {% else %}
+              <form method="post" action="{{ url_for('tournaments.register_action', tournament_id=tournament.tournament_id) }}">
+                <input type="hidden" name="team_id" value="{{ captain_team.team_id }}">
+                <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition">
+                  Register Team
+                </button>
+              </form>
+            {% endif %}
           {% elif captain_registration and captain_registration.status == 'pending' %}
             <form method="post" action="{{ url_for('tournaments.withdraw_action', registration_id=captain_registration.registration_id) }}"
                   data-confirm="Withdraw your team's pending registration from {{ tournament.name }}?">
@@ -126,20 +136,27 @@
                     class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-amber-500/40 text-xs font-semibold transition">
               Edit Draft Details
             </button>
-            <form method="post" action="{{ url_for('tournaments.open_registration_action', tournament_id=tournament.tournament_id) }}">
+            <form method="post" action="{{ url_for('tournaments.open_registration_action', tournament_id=tournament.tournament_id) }}" class="inline-flex flex-wrap items-center gap-1.5">
+              <input name="note" type="text" maxlength="300" placeholder="Optional note..." aria-label="Open registration note"
+                     class="bs-input rounded-xl px-2.5 py-1.5 text-xs w-40">
               <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs hover:bg-sky-400 transition">
                 Open Registration &rarr;
               </button>
             </form>
           {% elif tournament.status == 'registration_open' %}
             <form method="post" action="{{ url_for('tournaments.close_registration_action', tournament_id=tournament.tournament_id) }}"
-                  data-confirm="Close registrations? All pending requests must be decided first.">
+                  data-confirm="Close registrations? All pending requests must be decided first."
+                  class="inline-flex flex-wrap items-center gap-1.5">
+              <input name="note" type="text" maxlength="300" placeholder="Optional note..." aria-label="Close registration note"
+                     class="bs-input rounded-xl px-2.5 py-1.5 text-xs w-40">
               <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 text-white font-semibold text-xs hover:bg-indigo-400 transition">
                 Close Registration &rarr;
               </button>
             </form>
           {% elif tournament.status == 'registration_closed' %}
-            <form method="post" action="{{ url_for('matches.generate_bracket_action', tournament_id=tournament.tournament_id) }}" class="inline-flex items-center gap-1.5">
+            <form method="post" action="{{ url_for('matches.generate_bracket_action', tournament_id=tournament.tournament_id) }}"
+                  {% if bracket_exists %}data-confirm="Regenerate the bracket? Existing match pairings and schedules will be replaced."{% endif %}
+                  class="inline-flex items-center gap-1.5">
               <select name="best_of" aria-label="Initial Series Format" class="bs-input rounded-xl px-2.5 py-2 text-xs font-mono-num">
                 <option value="1">Bo1</option>
                 <option value="3">Bo3</option>
@@ -150,7 +167,10 @@
               </button>
             </form>
             <form method="post" action="{{ url_for('tournaments.start_tournament_action', tournament_id=tournament.tournament_id) }}"
-                  data-confirm="Start the tournament? Bracket and seeds will be permanently locked.">
+                  data-confirm="Start the tournament? Bracket and seeds will be permanently locked."
+                  class="inline-flex flex-wrap items-center gap-1.5">
+              <input name="note" type="text" maxlength="300" placeholder="Optional note..." aria-label="Start tournament note"
+                     class="bs-input rounded-xl px-2.5 py-1.5 text-xs w-40">
               <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition">
                 Start Tournament &rarr;
               </button>

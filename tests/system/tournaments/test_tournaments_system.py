@@ -338,3 +338,189 @@ def test_start_tournament_requires_fresh_bracket_after_seed_change_or_fr012(db_c
     assert timeline[-1]["old_status"] == "ongoing"
     assert timeline[-1]["new_status"] == "cancelled"
     assert timeline[-1]["note"] == "Server outage"
+
+
+@pytest.mark.system
+def test_create_tournament_validates_organizer_and_prize_pool_upper_bound(db_conn):
+    org = create_user(db_conn, roles=("player", "organizer"))
+    player = create_user(db_conn, roles=("player",))
+    inactive_org = create_user(
+        db_conn, roles=("player", "organizer"), is_active=False
+    )
+    game = create_game(db_conn, team_size=1)
+
+    # Non-existent actor -> NotFoundError (not unhandled ForeignKeyViolation)
+    with pytest.raises(NotFoundError):
+        tournaments_system.create_tournament(
+            db_conn,
+            actor_user_id=999999,
+            game_id=game,
+            name="Ghost Org Cup",
+            start_date="2026-09-01",
+            end_date="2026-09-02",
+            max_teams=4,
+        )
+
+    # Inactive organizer -> AuthorizationError
+    with pytest.raises(AuthorizationError):
+        tournaments_system.create_tournament(
+            db_conn,
+            actor_user_id=inactive_org["user_id"],
+            game_id=game,
+            name="Inactive Org Cup",
+            start_date="2026-09-01",
+            end_date="2026-09-02",
+            max_teams=4,
+        )
+
+    # Non-organizer user -> AuthorizationError
+    with pytest.raises(AuthorizationError):
+        tournaments_system.create_tournament(
+            db_conn,
+            actor_user_id=player["user_id"],
+            game_id=game,
+            name="Player Cup",
+            start_date="2026-09-01",
+            end_date="2026-09-02",
+            max_teams=4,
+        )
+
+    # prize_pool exceeding NUMERIC(12, 2) max -> ValidationError (not NumericValueOutOfRange)
+    with pytest.raises(ValidationError, match="exceed"):
+        tournaments_system.create_tournament(
+            db_conn,
+            actor_user_id=org["user_id"],
+            game_id=game,
+            name="Overflow Prize Cup",
+            start_date="2026-09-01",
+            end_date="2026-09-02",
+            max_teams=4,
+            prize_pool=Decimal("10000000000.00"),
+        )
+
+
+@pytest.mark.system
+def test_reject_get_team_reg_withdraw_cancelled_toctou_and_seed_errors(db_conn):
+    org = create_user(db_conn, roles=("player", "organizer"))
+    other_org = create_user(db_conn, roles=("player", "organizer"))
+    game = create_game(db_conn, team_size=2)
+
+    tr = tournaments_system.create_tournament(
+        db_conn,
+        actor_user_id=org["user_id"],
+        game_id=game,
+        name="Edge Case Cup",
+        start_date="2026-10-01",
+        end_date="2026-10-03",
+        max_teams=2,
+    )
+    tr_id = tr["tournament_id"]
+    tournaments_system.open_registration(db_conn, tr_id, org["user_id"])
+
+    t1, c1 = _make_full_team(db_conn, game, team_size=2)
+    t2, c2 = _make_full_team(db_conn, game, team_size=2)
+    t3, c3 = _make_full_team(db_conn, game, team_size=2)
+    t4, c4 = _make_full_team(db_conn, game, team_size=2)
+    t5, c5 = _make_full_team(db_conn, game, team_size=2)
+
+    # get_team_registration returns None before registration and row after
+    assert tournaments_system.get_team_registration(db_conn, tr_id, t1) is None
+    r1 = tournaments_system.register_team(db_conn, tr_id, t1, c1["user_id"])
+    r2 = tournaments_system.register_team(db_conn, tr_id, t2, c2["user_id"])
+    r3 = tournaments_system.register_team(db_conn, tr_id, t3, c3["user_id"])
+    r4 = tournaments_system.register_team(db_conn, tr_id, t4, c4["user_id"])
+    r5 = tournaments_system.register_team(db_conn, tr_id, t5, c5["user_id"])
+
+    found_r1 = tournaments_system.get_team_registration(db_conn, tr_id, t1)
+    assert found_r1 is not None
+    assert found_r1["registration_id"] == r1["registration_id"]
+
+    # reject_registration RBAC and happy path
+    with pytest.raises(AuthorizationError):
+        tournaments_system.reject_registration(
+            db_conn, r5["registration_id"], other_org["user_id"]
+        )
+    rejected = tournaments_system.reject_registration(
+        db_conn, r5["registration_id"], org["user_id"]
+    )
+    assert rejected["status"] == "rejected"
+    assert rejected["decided_by"] == org["user_id"]
+    assert rejected["decided_at"] is not None
+
+    # Re-rejecting non-pending registration fails
+    with pytest.raises(BusinessRuleError):
+        tournaments_system.reject_registration(
+            db_conn, r5["registration_id"], org["user_id"]
+        )
+
+    # BS-011 TOCTOU #1: team loses a member after registering -> approve fails
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE team_memberships
+            SET left_at = now(), leave_reason = 'removed'
+            WHERE team_id = %s AND user_id <> %s AND left_at IS NULL
+            """,
+            (t3, c3["user_id"]),
+        )
+    with pytest.raises(BusinessRuleError, match="active members"):
+        tournaments_system.approve_registration(
+            db_conn, r3["registration_id"], org["user_id"]
+        )
+
+    # BS-011 TOCTOU #2: team disbanded after registering -> approve fails
+    with db_conn.cursor() as cur:
+        cur.execute(
+            "UPDATE teams SET status = 'disbanded', disbanded_at = now() WHERE team_id = %s",
+            (t4,),
+        )
+    with pytest.raises(BusinessRuleError, match="no longer active"):
+        tournaments_system.approve_registration(
+            db_conn, r4["registration_id"], org["user_id"]
+        )
+
+    # Approve r1 and r2 to fill max_teams=2
+    tournaments_system.approve_registration(
+        db_conn, r1["registration_id"], org["user_id"]
+    )
+    tournaments_system.approve_registration(
+        db_conn, r2["registration_id"], org["user_id"]
+    )
+
+    # BS-011 TOCTOU #3: capacity full -> approving another pending team fails
+    t6, c6 = _make_full_team(db_conn, game, team_size=2)
+    with db_conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO registrations (tournament_id, team_id, status)
+            VALUES (%s, %s, 'pending')
+            RETURNING registration_id
+            """,
+            (tr_id, t6),
+        )
+        r6_id = int(cur.fetchone()["registration_id"])
+    with pytest.raises(BusinessRuleError, match="capacity"):
+        tournaments_system.approve_registration(db_conn, r6_id, org["user_id"])
+
+    # update_seed validation: out of range, duplicate conflict, non-approved reg
+    with pytest.raises(ValidationError):
+        tournaments_system.update_seed(db_conn, r1["registration_id"], org["user_id"], 0)
+    with pytest.raises(ValidationError):
+        tournaments_system.update_seed(db_conn, r1["registration_id"], org["user_id"], 3)
+    with pytest.raises(BusinessRuleError):
+        tournaments_system.update_seed(db_conn, r5["registration_id"], org["user_id"], 1)
+
+    tournaments_system.update_seed(db_conn, r1["registration_id"], org["user_id"], 1)
+    with pytest.raises(ConflictError):
+        tournaments_system.update_seed(db_conn, r2["registration_id"], org["user_id"], 1)
+
+    # withdraw_registration blocked on cancelled tournament (BS-003 / FR-005)
+    tournaments_system.cancel_tournament(
+        db_conn, tr_id, org["user_id"], note="Cancelled mid-registration"
+    )
+    with pytest.raises(BusinessRuleError, match="registration is open"):
+        tournaments_system.withdraw_registration(db_conn, r6_id, c6["user_id"])
+
+    # update_seed blocked on cancelled tournament
+    with pytest.raises(BusinessRuleError):
+        tournaments_system.update_seed(db_conn, r2["registration_id"], org["user_id"], 2)

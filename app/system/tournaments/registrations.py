@@ -341,8 +341,29 @@ def withdraw_registration(
     with conn.transaction():
         with conn.cursor() as cur:
             reg = _require_registration(cur, registration_id)
+            cur.execute(
+                """
+                SELECT tournament_id, status
+                FROM tournaments
+                WHERE tournament_id = %s
+                FOR UPDATE
+                """,
+                (reg["tournament_id"],),
+            )
+            t = cur.fetchone()
+            if t is None:
+                raise NotFoundError(
+                    f"Tournament {reg['tournament_id']} does not exist."
+                )
+            if t["status"] != "registration_open":
+                raise BusinessRuleError(
+                    f"Registrations can only be withdrawn while registration is open "
+                    f"(tournament status: '{t['status']}')."
+                )
 
-        team = teams_system.get_team_roster_snapshot(conn, reg["team_id"])
+        team = teams_system.get_team_roster_snapshot(
+            conn, reg["team_id"], for_update=True
+        )
         if team["captain_id"] != actor_user_id:
             raise AuthorizationError(
                 "Only the team captain can withdraw the registration."
