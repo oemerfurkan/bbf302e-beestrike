@@ -68,6 +68,11 @@ h1, h2, h3, .font-display {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
+select.bs-input option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
 .bs-input:focus {
   outline: none;
   border-color: #f59e0b;

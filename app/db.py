@@ -13,7 +13,11 @@ from psycopg.rows import dict_row
 def get_db():
     """Return the connection of the current request, opening it on first use."""
     if "db" not in g:
-        g.db = psycopg.connect(current_app.config["DATABASE_URL"], row_factory=dict_row)  # type: ignore
+        g.db = psycopg.connect(
+            current_app.config["DATABASE_URL"],
+            row_factory=dict_row,
+            options="-c timezone=UTC",
+        )  # type: ignore
     return g.db
 
 

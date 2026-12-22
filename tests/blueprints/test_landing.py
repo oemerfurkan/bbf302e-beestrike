@@ -80,3 +80,28 @@ def test_signed_in_home_renders_member_dashboard(clean_db, client):
     assert "Compete &amp; Play" in html
     assert "My Profile &amp; Security" in html
     assert "Strike first." not in html
+
+
+@pytest.mark.http
+def test_guest_home_renders_cleanly_on_empty_database(clean_db, client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "Strike first." in html
+
+
+@pytest.mark.http
+def test_favicon_endpoint_serves_icon(client):
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 200
+    assert len(resp.data) > 0
+
+
+@pytest.mark.http
+def test_401_error_page_on_post_only_route_omits_unsafe_post_next(clean_db, client):
+    resp = client.post("/stats/tournaments/1/finish")
+    assert resp.status_code == 401
+    html = resp.get_data(as_text=True)
+    assert "Authentication Required" in html
+    assert "/stats/tournaments/1/finish" not in html
+    assert 'href="/login"' in html

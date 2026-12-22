@@ -103,12 +103,34 @@ document.addEventListener("DOMContentLoaded", () => {
       const target = targetId ? document.getElementById(targetId) : null;
       if (!target) return;
       const isHidden = target.classList.toggle("hidden");
-      btn.setAttribute("aria-expanded", String(!isHidden));
+      document
+        .querySelectorAll(`[data-toggle-target="${targetId}"]`)
+        .forEach((trigger) => {
+          trigger.setAttribute("aria-expanded", String(!isHidden));
+        });
       if (!isHidden) {
         const firstInput = target.querySelector("input, select, textarea");
         if (firstInput) firstInput.focus();
       }
     });
+  });
+
+  // 6b. Auto-select winner in match score entry / captain report forms
+  document.querySelectorAll("form").forEach((form) => {
+    const score1 = form.querySelector('input[name="team1_score"]');
+    const score2 = form.querySelector('input[name="team2_score"]');
+    const winner = form.querySelector('select[name="winner_team_id"]');
+    if (!score1 || !score2 || !winner || winner.options.length < 2) return;
+
+    const syncWinner = () => {
+      const s1 = Number.parseInt(score1.value, 10);
+      const s2 = Number.parseInt(score2.value, 10);
+      if (Number.isNaN(s1) || Number.isNaN(s2) || s1 === s2) return;
+      winner.selectedIndex = s1 > s2 ? 0 : 1;
+    };
+
+    score1.addEventListener("input", syncWinner);
+    score2.addEventListener("input", syncWinner);
   });
 
   // 7. Landing page: scroll reveal + animated counters (progressive enhancement)

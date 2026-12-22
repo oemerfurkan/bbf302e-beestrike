@@ -17,7 +17,8 @@ import psycopg
 from werkzeug.security import generate_password_hash
 
 _counter = itertools.count(1)
-_DEFAULT_PASSWORD_HASH = generate_password_hash("TestPass123!")
+DEFAULT_TEST_PASSWORD = "TestPass123!"
+_DEFAULT_PASSWORD_HASH = generate_password_hash(DEFAULT_TEST_PASSWORD)
 
 
 def _next_id() -> int:
@@ -418,3 +419,138 @@ def create_four_team_completed_bracket(
         best_of=3,
     )
     return tournament_id
+
+
+def create_full_team(
+    conn: psycopg.Connection[Any],
+    *,
+    game_id: int,
+    team_size: int | None = None,
+    captain_id: int | None = None,
+    name: str | None = None,
+    tag: str | None = None,
+    status: str = "active",
+) -> dict[str, Any]:
+    """Create a team populated up to ``team_size`` active members (captain + teammates)."""
+    if team_size is None:
+        with conn.cursor() as cur:
+            cur.execute("SELECT team_size FROM games WHERE game_id = %s", (game_id,))
+            row = cur.fetchone()
+            assert row is not None, f"Game {game_id} not found"
+            team_size = int(row["team_size"])
+
+    if captain_id is None:
+        captain_id = create_user(conn)["user_id"]
+
+    team_id = create_team(
+        conn,
+        game_id=game_id,
+        captain_id=captain_id,
+        name=name,
+        tag=tag,
+        status=status,
+    )
+    member_ids = [captain_id]
+    for _ in range(max(0, team_size - 1)):
+        member = create_user(conn)
+        add_team_member(conn, team_id=team_id, user_id=member["user_id"])
+        member_ids.append(member["user_id"])
+
+    return {
+        "team_id": team_id,
+        "captain_id": captain_id,
+        "member_ids": member_ids,
+    }
+
+
+def create_join_request(
+    conn: psycopg.Connection[Any],
+    *,
+    team_id: int,
+    user_id: int,
+    message: str | None = None,
+    status: str = "pending",
+    decided_by: int | None = None,
+    decided_at: datetime | None = None,
+) -> int:
+    """Insert a join_requests row and return ``request_id``."""
+    if status != "pending" and decided_at is None:
+        decided_at = datetime.now(timezone.utc)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO join_requests
+                (team_id, user_id, message, status, decided_by, decided_at)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING request_id
+            """,
+            (team_id, user_id, message, status, decided_by, decided_at),
+        )
+        return int(cur.fetchone()["request_id"])
+
+
+def create_registration(
+    conn: psycopg.Connection[Any],
+    *,
+    tournament_id: int,
+    team_id: int,
+    status: str = "pending",
+    seed: int | None = None,
+    decided_by: int | None = None,
+    decided_at: datetime | None = None,
+) -> int:
+    """Insert a registrations row and return ``registration_id``."""
+    if status != "pending" and decided_at is None:
+        decided_at = datetime.now(timezone.utc)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO registrations
+                (tournament_id, team_id, status, seed, decided_by, decided_at)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING registration_id
+            """,
+            (tournament_id, team_id, status, seed, decided_by, decided_at),
+        )
+        return int(cur.fetchone()["registration_id"])
+
+
+def create_result_report(
+    conn: psycopg.Connection[Any],
+    *,
+    match_id: int,
+    reported_by: int,
+    reporting_team_id: int,
+    team1_score: int,
+    team2_score: int,
+    winner_team_id: int,
+    status: str = "pending",
+    reviewed_by: int | None = None,
+    reviewed_at: datetime | None = None,
+) -> int:
+    """Insert a result_reports row and return ``report_id``."""
+    if status != "pending" and reviewed_at is None:
+        reviewed_at = datetime.now(timezone.utc)
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO result_reports
+                (match_id, reported_by, reporting_team_id,
+                 team1_score, team2_score, winner_team_id,
+                 status, reviewed_by, reviewed_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING report_id
+            """,
+            (
+                match_id,
+                reported_by,
+                reporting_team_id,
+                team1_score,
+                team2_score,
+                winner_team_id,
+                status,
+                reviewed_by,
+                reviewed_at,
+            ),
+        )
+        return int(cur.fetchone()["report_id"])

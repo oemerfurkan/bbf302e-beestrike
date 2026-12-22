@@ -77,18 +77,9 @@
   {%- elif s == 'ongoing' -%}Live
   {%- elif s == 'finished' -%}Completed
   {%- elif s == 'cancelled' -%}Cancelled
-  {%- elif s == 'bye' -%}
-    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
-      Bye
-    </span>
-  {%- elif s == 'confirmed' -%}
-    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-      Confirmed
-    </span>
-  {%- elif s == 'closed' -%}
-    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
-      Closed
-    </span>
+  {%- elif s == 'bye' -%}Bye
+  {%- elif s == 'confirmed' -%}Confirmed
+  {%- elif s == 'closed' -%}Closed
   {%- else -%}{{ status|replace('_', ' ')|title }}
   {%- endif -%}
 {%- endmacro %}
@@ -100,18 +91,6 @@
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-300/15 text-slate-200 border border-slate-300/35 font-mono-num">#2</span>
   {%- elif rank == 3 -%}
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-bold bg-orange-400/15 text-orange-300 border border-orange-400/35 font-mono-num">#3</span>
-  {%- elif s == 'bye' -%}
-    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
-      Bye
-    </span>
-  {%- elif s == 'confirmed' -%}
-    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-      Confirmed
-    </span>
-  {%- elif s == 'closed' -%}
-    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
-      Closed
-    </span>
   {%- else -%}
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700/60 font-mono-num">#{{ rank }}</span>
   {%- endif -%}
@@ -125,18 +104,6 @@
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-300/15 text-slate-200 border border-slate-300/35 font-mono-num">{{ label }}</span>
   {%- elif place_from == 3 -%}
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-orange-400/15 text-orange-300 border border-orange-400/35 font-mono-num">{{ label }}</span>
-  {%- elif s == 'bye' -%}
-    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
-      Bye
-    </span>
-  {%- elif s == 'confirmed' -%}
-    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-      Confirmed
-    </span>
-  {%- elif s == 'closed' -%}
-    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
-      Closed
-    </span>
   {%- else -%}
     <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700/60 font-mono-num">{{ label }}</span>
   {%- endif -%}

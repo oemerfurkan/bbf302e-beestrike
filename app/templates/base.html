@@ -21,7 +21,7 @@
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   {% set ep = request.endpoint or '' %}
-  {% set in_stats_menu = ep in ('stats.history_page', 'stats.tournament_results_page', 'stats.players_directory_page', 'stats.player_stats_page', 'stats.head_to_head_page', 'teams.games_page') %}
+  {% set in_stats_menu = ep in ('stats.history_page', 'stats.tournament_results_page', 'stats.team_stats_page', 'stats.players_directory_page', 'stats.player_stats_page', 'stats.head_to_head_page', 'teams.games_page') %}
   <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
     <nav class="max-w-6xl mx-auto px-4 sm:px-6 h-[4.5rem] flex items-center justify-between gap-4">
       <div class="flex items-center gap-6">
@@ -39,7 +39,7 @@
             Teams
           </a>
           <a href="{{ url_for('matches.upcoming') }}"
-             class="px-3 py-1.5 rounded-lg transition {% if ep.startswith('matches.') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+             class="px-3 py-1.5 rounded-lg transition {% if ep.startswith('matches.') and ep != 'matches.needs_review' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
             Matches
           </a>
           <a href="{{ url_for('stats.rankings_page') }}"
@@ -75,6 +75,12 @@
             </div>
           </div>
 
+          {% if current_user and 'organizer' in current_user.roles %}
+            <a href="{{ url_for('matches.needs_review') }}"
+               class="px-3 py-1.5 rounded-lg transition {% if ep == 'matches.needs_review' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+              Report Review
+            </a>
+          {% endif %}
           {% if current_user and ('admin' in current_user.roles or 'organizer' in current_user.roles) %}
             <a href="{{ url_for('stats.dashboard_page') }}"
                class="px-3 py-1.5 rounded-lg transition {% if ep == 'stats.dashboard_page' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
@@ -141,29 +147,29 @@
     <!-- Mobile Navigation Drawer -->
     <div data-nav-menu class="hidden md:hidden border-t border-slate-800/80 bg-slate-950/95 px-4 py-4 space-y-2 text-sm">
       <div class="grid grid-cols-2 gap-2">
-        <a href="{{ url_for('tournaments.index') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Tournaments</a>
-        <a href="{{ url_for('teams.teams_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Teams</a>
-        <a href="{{ url_for('teams.games_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Games</a>
-        <a href="{{ url_for('matches.upcoming') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Matches</a>
-        <a href="{{ url_for('stats.rankings_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Rankings</a>
-        <a href="{{ url_for('stats.history_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Archive</a>
-        <a href="{{ url_for('stats.players_directory_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Players</a>
-        <a href="{{ url_for('stats.head_to_head_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Head-to-Head</a>
+        <a href="{{ url_for('tournaments.index') }}" class="px-3 py-2 rounded-lg transition {% if ep.startswith('tournaments.') %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Tournaments</a>
+        <a href="{{ url_for('teams.teams_page') }}" class="px-3 py-2 rounded-lg transition {% if ep in ('teams.teams_page', 'teams.team_detail_page') %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Teams</a>
+        <a href="{{ url_for('teams.games_page') }}" class="px-3 py-2 rounded-lg transition {% if ep == 'teams.games_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Games</a>
+        <a href="{{ url_for('matches.upcoming') }}" class="px-3 py-2 rounded-lg transition {% if ep.startswith('matches.') and ep != 'matches.needs_review' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Matches</a>
+        <a href="{{ url_for('stats.rankings_page') }}" class="px-3 py-2 rounded-lg transition {% if ep in ('stats.rankings_page', 'stats.team_stats_page') %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Rankings</a>
+        <a href="{{ url_for('stats.history_page') }}" class="px-3 py-2 rounded-lg transition {% if ep in ('stats.history_page', 'stats.tournament_results_page') %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Archive</a>
+        <a href="{{ url_for('stats.players_directory_page') }}" class="px-3 py-2 rounded-lg transition {% if ep in ('stats.players_directory_page', 'stats.player_stats_page') %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Players</a>
+        <a href="{{ url_for('stats.head_to_head_page') }}" class="px-3 py-2 rounded-lg transition {% if ep == 'stats.head_to_head_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Head-to-Head</a>
         {% if current_user and 'organizer' in current_user.roles %}
-          <a href="{{ url_for('matches.needs_review') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-amber-300">Report Review</a>
+          <a href="{{ url_for('matches.needs_review') }}" class="px-3 py-2 rounded-lg transition {% if ep == 'matches.needs_review' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-amber-300 hover:bg-slate-800{% endif %}">Report Review</a>
         {% endif %}
         {% if current_user and ('admin' in current_user.roles or 'organizer' in current_user.roles) %}
-          <a href="{{ url_for('stats.dashboard_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Dashboard</a>
+          <a href="{{ url_for('stats.dashboard_page') }}" class="px-3 py-2 rounded-lg transition {% if ep == 'stats.dashboard_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-200 hover:text-amber-300{% endif %}">Dashboard</a>
         {% endif %}
         {% if current_user and 'admin' in current_user.roles %}
-          <a href="{{ url_for('users.admin_users_page') }}" class="px-3 py-2 rounded-lg bg-amber-500/15 text-amber-300">Admin</a>
+          <a href="{{ url_for('users.admin_users_page') }}" class="px-3 py-2 rounded-lg transition {% if ep == 'users.admin_users_page' %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-amber-500/15 text-amber-300{% endif %}">Admin</a>
         {% endif %}
       </div>
       <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2">
         {% if current_user %}
-          <a href="{{ url_for('users.profile_page') }}" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-medium">{{ current_user.username }}</a>
-          <a href="{{ url_for('users.activity_page') }}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300">Activity</a>
-          <a href="{{ url_for('users.sessions_page') }}" class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300">Sessions</a>
+          <a href="{{ url_for('users.profile_page') }}" class="px-3 py-1.5 rounded-lg font-medium {% if ep == 'users.profile_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-800 text-white{% endif %}">{{ current_user.username }}</a>
+          <a href="{{ url_for('users.activity_page') }}" class="px-3 py-1.5 rounded-lg {% if ep == 'users.activity_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-300{% endif %}">Activity</a>
+          <a href="{{ url_for('users.sessions_page') }}" class="px-3 py-1.5 rounded-lg {% if ep == 'users.sessions_page' %}bg-amber-500/15 text-amber-300 border border-amber-500/30{% else %}bg-slate-900 text-slate-300{% endif %}">Sessions</a>
           <form method="post" action="{{ url_for('users.logout_action') }}" class="ml-auto">
             <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-medium">Sign Out</button>
           </form>
