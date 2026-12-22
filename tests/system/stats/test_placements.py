@@ -1,4 +1,5 @@
 """System integration tests for tournament completion & frozen placements (FR-001, FR-002)."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -33,9 +34,12 @@ def test_finish_tournament_records_placements_and_history_atomically(db_conn):
     players = [create_user(db_conn) for _ in range(4)]
     game_id = create_game(db_conn, team_size=1)
     teams = [
-        create_team(db_conn, game_id=game_id, captain_id=p["user_id"], name=name, tag=tag)
+        create_team(
+            db_conn, game_id=game_id, captain_id=p["user_id"], name=name, tag=tag
+        )
         for p, (name, tag) in zip(
-            players, [("Alpha", "ALP"), ("Bravo", "BRV"), ("Charlie", "CHR"), ("Delta", "DLT")]
+            players,
+            [("Alpha", "ALP"), ("Bravo", "BRV"), ("Charlie", "CHR"), ("Delta", "DLT")],
         )
     ]
     tr_id = create_four_team_completed_bracket(
@@ -52,8 +56,12 @@ def test_finish_tournament_records_placements_and_history_atomically(db_conn):
     assert len(recorded) == 4
 
     by_team = {r["team_id"]: r for r in recorded}
-    assert by_team[teams[0]]["place_from"] == 1 and by_team[teams[0]]["prize_amount"] == Decimal("12.52")
-    assert by_team[teams[1]]["place_from"] == 2 and by_team[teams[1]]["prize_amount"] == Decimal("7.51")
+    assert by_team[teams[0]]["place_from"] == 1 and by_team[teams[0]][
+        "prize_amount"
+    ] == Decimal("12.52")
+    assert by_team[teams[1]]["place_from"] == 2 and by_team[teams[1]][
+        "prize_amount"
+    ] == Decimal("7.51")
     assert (by_team[teams[2]]["place_from"], by_team[teams[2]]["place_to"]) == (3, 4)
     assert by_team[teams[2]]["prize_amount"] == Decimal("2.50")
     assert by_team[teams[3]]["prize_amount"] == Decimal("2.50")
@@ -81,7 +89,9 @@ def test_finish_tournament_rejects_non_assigned_organizer(db_conn):
     org2 = create_user(db_conn, roles=("player", "organizer"))
     players = [create_user(db_conn) for _ in range(4)]
     game_id = create_game(db_conn, team_size=1)
-    teams = [create_team(db_conn, game_id=game_id, captain_id=p["user_id"]) for p in players]
+    teams = [
+        create_team(db_conn, game_id=game_id, captain_id=p["user_id"]) for p in players
+    ]
     tr_id = create_four_team_completed_bracket(
         db_conn, game_id=game_id, organizer_id=org1["user_id"], team_ids=teams
     )
@@ -100,7 +110,9 @@ def test_finish_tournament_rejects_incomplete_match_and_double_finish(db_conn):
     game_id = create_game(db_conn, team_size=1)
     t1 = create_team(db_conn, game_id=game_id, captain_id=p1["user_id"])
     t2 = create_team(db_conn, game_id=game_id, captain_id=p2["user_id"])
-    tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="ongoing")
+    tr_id = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org["user_id"], status="ongoing"
+    )
     match_id = create_match(
         db_conn,
         tournament_id=tr_id,
@@ -140,7 +152,9 @@ def test_finish_tournament_validates_existence_and_note_length(db_conn):
         finish_tournament_and_record_placements(db_conn, -999, org["user_id"])
 
     with pytest.raises(ValidationError, match="300"):
-        finish_tournament_and_record_placements(db_conn, 1, org["user_id"], note="x" * 301)
+        finish_tournament_and_record_placements(
+            db_conn, 1, org["user_id"], note="x" * 301
+        )
 
     with pytest.raises(NotFoundError):
         get_tournament_placements(db_conn, -999)
@@ -152,7 +166,9 @@ def test_placement_tiers_and_placements_schema_enforces_bcnf_constraints(db_conn
     p1 = create_user(db_conn)
     game_id = create_game(db_conn, team_size=1)
     team_id = create_team(db_conn, game_id=game_id, captain_id=p1["user_id"])
-    tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="finished")
+    tr_id = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org["user_id"], status="finished"
+    )
 
     # Champion tier cannot have a non-null eliminated_round.
     with pytest.raises(psycopg.errors.CheckViolation):

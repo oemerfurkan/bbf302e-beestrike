@@ -7,6 +7,7 @@ Spec:   docs/matches.md (BS-001..BS-007, BS-010, BS-011, FR-001..FR-003, FR-005,
 All functions accept a psycopg3 Connection with row_factory=dict_row and raise
 DomainError subclasses; never import Flask here.
 """
+
 from __future__ import annotations
 
 import math
@@ -35,8 +36,13 @@ _VALID_BEST_OF = (1, 3, 5)
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+
 def _validate_best_of(best_of: Any) -> int:
-    if isinstance(best_of, bool) or not isinstance(best_of, int) or best_of not in _VALID_BEST_OF:
+    if (
+        isinstance(best_of, bool)
+        or not isinstance(best_of, int)
+        or best_of not in _VALID_BEST_OF
+    ):
         raise ValidationError("best_of must be 1, 3, or 5.")
     return best_of
 
@@ -60,7 +66,9 @@ def _parse_iso_datetime(value: Any) -> datetime:
     return dt
 
 
-def _advance_winner(cur: psycopg.Cursor[Any], next_match_id: int, next_slot: int, winner_id: int) -> None:
+def _advance_winner(
+    cur: psycopg.Cursor[Any], next_match_id: int, next_slot: int, winner_id: int
+) -> None:
     """Place winner into the correct team slot of the next match (FR-005)."""
     if next_slot == 1:
         cur.execute(
@@ -90,7 +98,7 @@ def verify_bracket_ready_for_start(
         )
 
     rounds = math.ceil(math.log2(n))
-    bracket_size = 2 ** rounds
+    bracket_size = 2**rounds
     expected_total_matches = bracket_size - 1
     expected_r1_matches = bracket_size // 2
 
@@ -113,7 +121,10 @@ def verify_bracket_ready_for_start(
         )
 
     r1_matches = [m for m in all_matches if m["round_no"] == 1]
-    if len(all_matches) != expected_total_matches or len(r1_matches) != expected_r1_matches:
+    if (
+        len(all_matches) != expected_total_matches
+        or len(r1_matches) != expected_r1_matches
+    ):
         raise BusinessRuleError(
             "Tournament bracket is out of date with the current approved teams. "
             "Regenerate the bracket before starting the tournament."
@@ -129,8 +140,12 @@ def verify_bracket_ready_for_start(
         reconstructed[idx - 1] = match["team1_id"]
         reconstructed[bracket_size - idx] = match["team2_id"]
 
-    seeded_ids = [int(r["team_id"]) for r in approved_registrations if r["seed"] is not None]
-    unseeded_ids = [int(r["team_id"]) for r in approved_registrations if r["seed"] is None]
+    seeded_ids = [
+        int(r["team_id"]) for r in approved_registrations if r["seed"] is not None
+    ]
+    unseeded_ids = [
+        int(r["team_id"]) for r in approved_registrations if r["seed"] is None
+    ]
 
     actual_seeded_prefix = reconstructed[: len(seeded_ids)]
     actual_unseeded_slice = reconstructed[len(seeded_ids) : n]
@@ -168,7 +183,7 @@ def _build_bracket(
     team_ids: list[int | None] = seeded_ids + unseeded_ids
 
     rounds = math.ceil(math.log2(n))
-    bracket_size = 2 ** rounds
+    bracket_size = 2**rounds
     while len(team_ids) < bracket_size:
         team_ids.append(None)
 
@@ -259,6 +274,7 @@ def _build_bracket(
 # ---------------------------------------------------------------------------
 # Public functions
 # ---------------------------------------------------------------------------
+
 
 def generate_bracket(
     conn: psycopg.Connection[Any],
@@ -456,7 +472,9 @@ def schedule_match(
         if row is None:
             raise NotFoundError(f"Match {match_id} does not exist.")
         if row["organizer_id"] != actor_user_id:
-            raise AuthorizationError("Only the assigned organizer can schedule matches.")
+            raise AuthorizationError(
+                "Only the assigned organizer can schedule matches."
+            )
         if row["tournament_status"] not in ("registration_closed", "ongoing"):
             raise BusinessRuleError(
                 f"Matches can only be scheduled when the tournament is "

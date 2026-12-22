@@ -2,6 +2,7 @@
 
 All queries are raw, parameterized SQL through psycopg 3 (no ORM, no Flask).
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -97,7 +98,9 @@ def get_team_roster_snapshot(
     }
 
 
-def lock_team_for_captain(cur: psycopg.Cursor[Any], team_id: int, actor_user_id: int) -> dict[str, Any]:
+def lock_team_for_captain(
+    cur: psycopg.Cursor[Any], team_id: int, actor_user_id: int
+) -> dict[str, Any]:
     """Lock the team row and verify existence, captain ownership, and active status."""
     cur.execute(
         """
@@ -200,7 +203,15 @@ def list_teams(
                 g.team_size, t.status, t.created_at, t.disbanded_at
             ORDER BY (t.status = 'active') DESC, t.created_at DESC
             """,
-            (status_norm, status_norm, game_id, game_id, like_term, like_term, like_term),
+            (
+                status_norm,
+                status_norm,
+                game_id,
+                game_id,
+                like_term,
+                like_term,
+                like_term,
+            ),
         )
         return list(cur.fetchall())
 
@@ -244,7 +255,9 @@ def create_team(
                     (actor_user_id, game_id),
                 )
                 if cur.fetchone() is not None:
-                    raise BusinessRuleError("player already belongs to an active team in this game")
+                    raise BusinessRuleError(
+                        "player already belongs to an active team in this game"
+                    )
 
                 cur.execute(
                     """
@@ -282,7 +295,9 @@ def create_team(
                 reject_other_pending_join_requests_in_game(cur, actor_user_id, game_id)
                 return team
     except psycopg.errors.UniqueViolation as exc:
-        raise ConflictError("a team with this name or tag already exists in this game") from exc
+        raise ConflictError(
+            "a team with this name or tag already exists in this game"
+        ) from exc
 
 
 def get_team_detail(

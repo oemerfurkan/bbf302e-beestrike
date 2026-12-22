@@ -3,6 +3,7 @@
 Provides the common exception hierarchy and reusable entity existence guards.
 Completely Flask-free; all database helpers take an explicit psycopg.Connection.
 """
+
 from .errors import (
     AuthenticationError,
     AuthorizationError,

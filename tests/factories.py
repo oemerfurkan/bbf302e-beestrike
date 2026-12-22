@@ -3,6 +3,7 @@
 All helpers accept an explicit ``psycopg.Connection`` (either rollback-isolated
 ``db_conn`` or autocommit ``clean_db``) and use raw parameterized SQL.
 """
+
 from __future__ import annotations
 
 import hashlib

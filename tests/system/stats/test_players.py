@@ -1,4 +1,5 @@
 """System integration tests for player career stats & roster-date rule (FR-005, BS-008)."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -54,7 +55,9 @@ def test_player_stats_enforces_roster_date_window_and_excludes_byes(db_conn):
     )
 
     # Tournament 1 (February — BEFORE joining): must NOT count!
-    tr_before = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], name="Feb Cup")
+    tr_before = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org["user_id"], name="Feb Cup"
+    )
     create_match(
         db_conn,
         tournament_id=tr_before,
@@ -106,7 +109,9 @@ def test_player_stats_enforces_roster_date_window_and_excludes_byes(db_conn):
     finish_tournament_and_record_placements(db_conn, tr_during, org["user_id"])
 
     # Tournament 3 (April — AFTER leaving): must NOT count!
-    tr_after = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], name="Apr Cup")
+    tr_after = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org["user_id"], name="Apr Cup"
+    )
     create_match(
         db_conn,
         tournament_id=tr_after,

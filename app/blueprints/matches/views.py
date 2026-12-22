@@ -5,6 +5,7 @@ Prefix: /matches (registered in app/__init__.py)
 Core:   app.system.matches (Flask-free domain + raw SQL layer)
 Spec:   docs/matches.md (FR-001..FR-010), docs/endpoints.md §5
 """
+
 from __future__ import annotations
 
 from flask import flash, redirect, render_template, request, url_for
@@ -41,7 +42,9 @@ def _round_label(round_no: int, total_rounds: int) -> str:
     return f"Round {round_no}"
 
 
-def _redirect_bracket(tournament_id: int | None, fallback_endpoint: str = "matches.upcoming"):
+def _redirect_bracket(
+    tournament_id: int | None, fallback_endpoint: str = "matches.upcoming"
+):
     if tournament_id:
         return redirect(url_for("matches.bracket", tournament_id=tournament_id))
     return redirect(url_for(fallback_endpoint))
@@ -70,7 +73,8 @@ def upcoming():
     closed = tournaments_system.list_tournaments(conn, status="registration_closed")
     ongoing = tournaments_system.list_tournaments(conn, status="ongoing")
     active_tournaments = sorted(
-        ongoing + closed, key=lambda t: (t["status"] != "ongoing", t["start_date"], t["tournament_id"])
+        ongoing + closed,
+        key=lambda t: (t["status"] != "ongoing", t["start_date"], t["tournament_id"]),
     )
 
     user = get_current_user()
@@ -330,7 +334,9 @@ def confirm_report_action(report_id: int):
     return_to = request.form.get("return_to")
     try:
         matches_system.confirm_report(get_db(), report_id, user["user_id"])
-        flash("Report confirmed as official match result and winner advanced.", "success")
+        flash(
+            "Report confirmed as official match result and winner advanced.", "success"
+        )
     except DomainError as exc:
         flash(str(exc), "error")
     if return_to == "review":

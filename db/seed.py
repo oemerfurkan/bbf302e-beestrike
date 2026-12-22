@@ -6,6 +6,7 @@ Tables are filled in foreign key order. Each member implements the generator
 for their own tables. Target sizes are small for the demo; full 1 000-user
 data is added in a later iteration.
 """
+
 import datetime
 import hashlib
 import math
@@ -36,22 +37,23 @@ random.seed(SEED)
 # Users and authentication – Ömer Furkan Yürük
 # ---------------------------------------------------------------------------
 
+
 def seed_users(cur):
     """Insert users, roles, sessions and player profiles."""
     pw = generate_password_hash("Test1234!")
 
     # 1 admin, 1 organizer, 8 players
     accounts = [
-        ("admin_user",    "admin@beestrike.com"),
-        ("org_alpha",     "organizer@beestrike.com"),
-        ("player_zeus",   "zeus@beestrike.com"),
-        ("player_ares",   "ares@beestrike.com"),
+        ("admin_user", "admin@beestrike.com"),
+        ("org_alpha", "organizer@beestrike.com"),
+        ("player_zeus", "zeus@beestrike.com"),
+        ("player_ares", "ares@beestrike.com"),
         ("player_apollo", "apollo@beestrike.com"),
         ("player_hermes", "hermes@beestrike.com"),
         ("player_athena", "athena@beestrike.com"),
-        ("player_poseidon","poseidon@beestrike.com"),
-        ("player_hades",  "hades@beestrike.com"),
-        ("player_artemis","artemis@beestrike.com"),
+        ("player_poseidon", "poseidon@beestrike.com"),
+        ("player_hades", "hades@beestrike.com"),
+        ("player_artemis", "artemis@beestrike.com"),
     ]
     user_ids = []
     for username, email in accounts:
@@ -66,8 +68,8 @@ def seed_users(cur):
         user_ids.append(cur.fetchone()["user_id"])
 
     admin_id = user_ids[0]
-    org_id   = user_ids[1]
-    players  = user_ids[2:]
+    org_id = user_ids[1]
+    players = user_ids[2:]
 
     # admin: player + organizer + admin
     for role_id in (1, 2, 3):
@@ -109,8 +111,14 @@ def seed_users(cur):
 
     # player profiles
     gamertags = [
-        "Zeus_GG", "AresFrags", "ApolloAim", "HermesRush",
-        "AthenaStrats", "PoseidonWave", "HadesClutch", "ArtemisPrecision",
+        "Zeus_GG",
+        "AresFrags",
+        "ApolloAim",
+        "HermesRush",
+        "AthenaStrats",
+        "PoseidonWave",
+        "HadesClutch",
+        "ArtemisPrecision",
     ]
     countries = ["TR", "US", "DE", "FR", "GB", "BR", "KR", "JP"]
     for pid, gt, cc in zip(players, gamertags, countries):
@@ -125,6 +133,7 @@ def seed_users(cur):
 # ---------------------------------------------------------------------------
 # Teams and games – Doğukan Duran
 # ---------------------------------------------------------------------------
+
 
 def seed_teams(cur):
     """Insert games, teams, memberships and a few join requests."""
@@ -152,10 +161,14 @@ def seed_teams(cur):
     player_ids = [r["user_id"] for r in cur.fetchall()]
 
     team_defs = [
-        ("Team Olympus", "OLY"), ("Team Sparta", "SPR"),
-        ("Team Athens",  "ATH"), ("Team Troy",   "TRY"),
-        ("Team Corinth", "COR"), ("Team Thebes", "THE"),
-        ("Team Argos",   "ARG"), ("Team Delphi", "DEL"),
+        ("Team Olympus", "OLY"),
+        ("Team Sparta", "SPR"),
+        ("Team Athens", "ATH"),
+        ("Team Troy", "TRY"),
+        ("Team Corinth", "COR"),
+        ("Team Thebes", "THE"),
+        ("Team Argos", "ARG"),
+        ("Team Delphi", "DEL"),
     ]
 
     for (name, tag), captain_id in zip(team_defs, player_ids):
@@ -183,6 +196,7 @@ def seed_teams(cur):
 # Tournaments and registration – Mehmet Raşit Arda
 # ---------------------------------------------------------------------------
 
+
 def seed_tournaments(cur):
     """Insert an ongoing tournament with chronological status history and approved registrations.
 
@@ -199,28 +213,32 @@ def seed_tournaments(cur):
     game_id = cur.fetchone()["game_id"]
 
     today = datetime.date.today()
-    cur.execute("""
+    cur.execute(
+        """
         INSERT INTO tournaments
             (game_id, organizer_id, name, description, status,
              start_date, end_date, max_teams, prize_pool, created_at)
         VALUES (%s, %s, %s, %s, 'ongoing', %s, %s, 8, %s, now() - INTERVAL '20 days')
         RETURNING tournament_id
-    """, (
-        game_id, org_id,
-        "BeeStrike Open 2026",
-        "Demo tournament – BBF 302E Fall 2026",
-        today - datetime.timedelta(days=14),
-        today - datetime.timedelta(days=7),
-        Decimal("1000.00"),
-    ))
+    """,
+        (
+            game_id,
+            org_id,
+            "BeeStrike Open 2026",
+            "Demo tournament – BBF 302E Fall 2026",
+            today - datetime.timedelta(days=14),
+            today - datetime.timedelta(days=7),
+            Decimal("1000.00"),
+        ),
+    )
     t_id = cur.fetchone()["tournament_id"]
 
     # Chronological status history up to 'ongoing' ('finished' is logged by seed_results)
     transitions = [
-        (None,                  "draft",               20),
-        ("draft",               "registration_open",   18),
-        ("registration_open",   "registration_closed", 15),
-        ("registration_closed", "ongoing",             14),
+        (None, "draft", 20),
+        ("draft", "registration_open", 18),
+        ("registration_open", "registration_closed", 15),
+        ("registration_closed", "ongoing", 14),
     ]
     for old_st, new_st, days_ago in transitions:
         cur.execute(
@@ -236,7 +254,8 @@ def seed_tournaments(cur):
     cur.execute("SELECT team_id FROM teams ORDER BY team_id LIMIT 8")
     team_ids = [r["team_id"] for r in cur.fetchall()]
     for seed, tid in enumerate(team_ids, 1):
-        cur.execute("""
+        cur.execute(
+            """
             INSERT INTO registrations
                 (tournament_id, team_id, status, seed, registered_at, decided_by, decided_at)
             VALUES (
@@ -245,7 +264,9 @@ def seed_tournaments(cur):
                 %s,
                 now() - INTERVAL '16 days'
             )
-        """, (t_id, tid, seed, org_id))
+        """,
+            (t_id, tid, seed, org_id),
+        )
 
     print(f"  tournaments: 1, registrations: {len(team_ids)}")
 
@@ -253,6 +274,7 @@ def seed_tournaments(cur):
 # ---------------------------------------------------------------------------
 # Matches and brackets – Muhammet Ahmet Saydam
 # ---------------------------------------------------------------------------
+
 
 def _advance_winner(cur, next_match_id, next_slot, winner_id):
     """Place winner into the correct slot of the next match."""
@@ -274,7 +296,7 @@ def _bo_scores(best_of, team1_wins):
     The loser gets a random number of maps (0 to wins_needed-1).
     """
     wins_needed = (best_of + 1) // 2
-    loser_maps  = random.randint(0, wins_needed - 1)
+    loser_maps = random.randint(0, wins_needed - 1)
     if team1_wins:
         return wins_needed, loser_maps
     return loser_maps, wins_needed
@@ -304,11 +326,14 @@ def seed_matches(cur):
     org_id = cur.fetchone()["user_id"]
 
     # Approved teams ordered by seed
-    cur.execute("""
+    cur.execute(
+        """
         SELECT team_id, seed FROM registrations
         WHERE tournament_id = %s AND status = 'approved'
         ORDER BY seed
-    """, (tournament_id,))
+    """,
+        (tournament_id,),
+    )
     team_rows = cur.fetchall()
     team_ids = [r["team_id"] for r in team_rows]
     n = len(team_ids)
@@ -317,7 +342,7 @@ def seed_matches(cur):
         return
 
     rounds = math.ceil(math.log2(n))
-    bracket_size = 2 ** rounds  # 8 for 8 teams
+    bracket_size = 2**rounds  # 8 for 8 teams
 
     # Pad with None for byes (none needed here since 8 = 2^3)
     while len(team_ids) < bracket_size:
@@ -339,29 +364,41 @@ def seed_matches(cur):
                 next_match_id = None
                 next_slot = None
 
-            cur.execute("""
+            cur.execute(
+                """
                 INSERT INTO matches
                     (tournament_id, round_no, match_no, status,
                      next_match_id, next_slot, best_of)
                 VALUES (%s, %s, %s, 'pending', %s, %s, %s)
                 RETURNING match_id
-            """, (tournament_id, r, m, next_match_id, next_slot,
-                  _round_best_of(r, rounds)))
+            """,
+                (
+                    tournament_id,
+                    r,
+                    m,
+                    next_match_id,
+                    next_slot,
+                    _round_best_of(r, rounds),
+                ),
+            )
             match_map[(r, m)] = cur.fetchone()["match_id"]
 
     # --- Assign teams to round-1 slots (seed i vs seed n+1-i) ---
     n_r1 = bracket_size // 2  # 4
     for m in range(1, n_r1 + 1):
-        team1 = team_ids[m - 1]            # seed m (top)
+        team1 = team_ids[m - 1]  # seed m (top)
         team2 = team_ids[bracket_size - m]  # seed (bracket_size+1-m) (bottom)
         match_id = match_map[(1, m)]
 
         if team2 is None:
             # Bye: team1 advances automatically
-            cur.execute("""
+            cur.execute(
+                """
                 UPDATE matches SET team1_id = %s, winner_team_id = %s, status = 'bye'
                 WHERE match_id = %s
-            """, (team1, team1, match_id))
+            """,
+                (team1, team1, match_id),
+            )
             cur.execute(
                 "SELECT next_match_id, next_slot FROM matches WHERE match_id = %s",
                 (match_id,),
@@ -370,10 +407,13 @@ def seed_matches(cur):
             if nxt["next_match_id"]:
                 _advance_winner(cur, nxt["next_match_id"], nxt["next_slot"], team1)
         elif team1 is None:
-            cur.execute("""
+            cur.execute(
+                """
                 UPDATE matches SET team2_id = %s, winner_team_id = %s, status = 'bye'
                 WHERE match_id = %s
-            """, (team2, team2, match_id))
+            """,
+                (team2, team2, match_id),
+            )
             cur.execute(
                 "SELECT next_match_id, next_slot FROM matches WHERE match_id = %s",
                 (match_id,),
@@ -404,14 +444,15 @@ def seed_matches(cur):
             if not match["team1_id"] or not match["team2_id"]:
                 continue
 
-            winner_id    = random.choice([match["team1_id"], match["team2_id"]])
-            team1_wins   = winner_id == match["team1_id"]
-            t1s, t2s     = _bo_scores(match["best_of"], team1_wins)
+            winner_id = random.choice([match["team1_id"], match["team2_id"]])
+            team1_wins = winner_id == match["team1_id"]
+            t1s, t2s = _bo_scores(match["best_of"], team1_wins)
 
             # Keep match timestamps inside [start_date (-14d), end_date (-7d)]
             # and after team_memberships.joined_at (-30d).
             days_ago = 8 + (rounds - r) * 2
-            cur.execute("""
+            cur.execute(
+                """
                 UPDATE matches
                 SET team1_score       = %s,
                     team2_score       = %s,
@@ -421,11 +462,15 @@ def seed_matches(cur):
                     scheduled_at      = now() - (%s || ' days')::INTERVAL - INTERVAL '1 hour',
                     completed_at      = now() - (%s || ' days')::INTERVAL
                 WHERE match_id = %s
-            """, (t1s, t2s, winner_id, org_id, days_ago, days_ago, match_id))
+            """,
+                (t1s, t2s, winner_id, org_id, days_ago, days_ago, match_id),
+            )
             total_matches += 1
 
             if match["next_match_id"]:
-                _advance_winner(cur, match["next_match_id"], match["next_slot"], winner_id)
+                _advance_winner(
+                    cur, match["next_match_id"], match["next_slot"], winner_id
+                )
 
     print(f"  matches created: {len(match_map)}, played: {total_matches}")
 
@@ -433,6 +478,7 @@ def seed_matches(cur):
 # ---------------------------------------------------------------------------
 # Results history and statistics – Emre Erbekin
 # ---------------------------------------------------------------------------
+
 
 def seed_results(cur):
     """Finish the completed ongoing tournament, log status history, and insert exact Decimal placements."""
@@ -453,12 +499,15 @@ def seed_results(cur):
     org_id = t["organizer_id"]
     prize_pool = Decimal(t["prize_pool"])
 
-    cur.execute("""
+    cur.execute(
+        """
         SELECT round_no, team1_id, team2_id, winner_team_id, next_match_id
         FROM matches
         WHERE tournament_id = %s AND status = 'completed'
         ORDER BY round_no DESC, match_no ASC
-    """, (t_id,))
+    """,
+        (t_id,),
+    )
     matches_list = cur.fetchall()
 
     if not matches_list:
@@ -482,12 +531,20 @@ def seed_results(cur):
 
     # BS-003 exact Decimal prize split with ROUND_DOWN (never exceeds prize_pool)
     if total_teams == 2:
-        first_prize = (prize_pool * Decimal("0.70")).quantize(_CENT, rounding=ROUND_DOWN)
-        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_DOWN)
+        first_prize = (prize_pool * Decimal("0.70")).quantize(
+            _CENT, rounding=ROUND_DOWN
+        )
+        second_prize = (prize_pool * Decimal("0.30")).quantize(
+            _CENT, rounding=ROUND_DOWN
+        )
         third_pool = Decimal("0.00")
     else:
-        first_prize = (prize_pool * Decimal("0.50")).quantize(_CENT, rounding=ROUND_DOWN)
-        second_prize = (prize_pool * Decimal("0.30")).quantize(_CENT, rounding=ROUND_DOWN)
+        first_prize = (prize_pool * Decimal("0.50")).quantize(
+            _CENT, rounding=ROUND_DOWN
+        )
+        second_prize = (prize_pool * Decimal("0.30")).quantize(
+            _CENT, rounding=ROUND_DOWN
+        )
         third_pool = (prize_pool * Decimal("0.20")).quantize(_CENT, rounding=ROUND_DOWN)
 
     # 1. Transition tournament to 'finished' and append status history

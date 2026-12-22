@@ -14,6 +14,7 @@ Database safety policy:
     ``roles`` lookup table) so Flask HTTP tests exercise real ``commit()`` and
     ``close_db()`` lifecycle behavior cleanly.
 """
+
 from __future__ import annotations
 
 import os
@@ -46,6 +47,7 @@ def _collect_schema_sql_files() -> list[Path]:
         for path in _SQL_DIR.iterdir()
         if path.is_file() and _SQL_FILE_RE.match(path.name)
     )
+
 
 _DATA_TABLES_TO_TRUNCATE = (
     "tournament_status_history, placements, placement_tiers, result_reports, matches, "

@@ -1,4 +1,5 @@
 """Flask HTML/Jinja2 integration tests for /stats/* views (FR-001..FR-007)."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -18,10 +19,18 @@ from tests.factories import (
 @pytest.mark.http
 def test_public_stats_html_pages_render_for_guests(clean_db, client):
     org = create_user(clean_db, roles=("player", "organizer"))
-    players = [create_user(clean_db, gamertag=f"Ace{i}", country_code="TR") for i in range(4)]
+    players = [
+        create_user(clean_db, gamertag=f"Ace{i}", country_code="TR") for i in range(4)
+    ]
     game_id = create_game(clean_db, name="Valorant UI", team_size=1)
     teams = [
-        create_team(clean_db, game_id=game_id, captain_id=p["user_id"], name=f"Hive {i}", tag=f"HV{i}")
+        create_team(
+            clean_db,
+            game_id=game_id,
+            captain_id=p["user_id"],
+            name=f"Hive {i}",
+            tag=f"HV{i}",
+        )
         for i, p in enumerate(players)
     ]
     tr_id = create_four_team_completed_bracket(
@@ -34,7 +43,9 @@ def test_public_stats_html_pages_render_for_guests(clean_db, client):
     )
     org_token = create_session(clean_db, org["user_id"])
     assert (
-        client.post(f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org_token)).status_code
+        client.post(
+            f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org_token)
+        ).status_code
         == 200
     )
 
@@ -73,7 +84,9 @@ def test_public_stats_html_pages_render_for_guests(clean_db, client):
     assert "Ace0" in player_html
     assert "Winter UI Cup" in player_html
 
-    h2h_page = client.get(f"/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[1]}")
+    h2h_page = client.get(
+        f"/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[1]}"
+    )
     assert h2h_page.status_code == 200
     h2h_html = h2h_page.get_data(as_text=True)
     assert "Hive 0" in h2h_html and "Hive 1" in h2h_html
@@ -120,7 +133,13 @@ def test_finish_tournament_html_form_flow_and_rbac(clean_db, client):
     players = [create_user(clean_db) for _ in range(4)]
     game_id = create_game(clean_db, name="LoL UI", team_size=1)
     teams = [
-        create_team(clean_db, game_id=game_id, captain_id=p["user_id"], name=f"LTeam {i}", tag=f"LT{i}")
+        create_team(
+            clean_db,
+            game_id=game_id,
+            captain_id=p["user_id"],
+            name=f"LTeam {i}",
+            tag=f"LT{i}",
+        )
         for i, p in enumerate(players)
     ]
     tr_id = create_four_team_completed_bracket(
@@ -139,7 +158,9 @@ def test_finish_tournament_html_form_flow_and_rbac(clean_db, client):
     assert client.post(f"/stats/tournaments/{tr_id}/finish").status_code == 401
     # Non-assigned organizer -> 403
     assert (
-        client.post(f"/stats/tournaments/{tr_id}/finish", headers=auth_headers(org2_token)).status_code
+        client.post(
+            f"/stats/tournaments/{tr_id}/finish", headers=auth_headers(org2_token)
+        ).status_code
         == 403
     )
 

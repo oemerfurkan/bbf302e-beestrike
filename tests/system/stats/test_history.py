@@ -1,4 +1,5 @@
 """System integration tests for tournament history & status timeline (FR-002, BS-005)."""
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -76,7 +77,13 @@ def test_list_tournament_history_filters_past_tournaments_with_champion(db_conn)
     game1 = create_game(db_conn, name="Valorant Test", team_size=1)
     game2 = create_game(db_conn, name="CS2 Test", team_size=1)
     teams = [
-        create_team(db_conn, game_id=game1, captain_id=p["user_id"], name=f"VTeam {i}", tag=f"VT{i}")
+        create_team(
+            db_conn,
+            game_id=game1,
+            captain_id=p["user_id"],
+            name=f"VTeam {i}",
+            tag=f"VT{i}",
+        )
         for i, p in enumerate(players)
     ]
 
@@ -131,7 +138,9 @@ def test_history_rejects_invalid_status_and_missing_tournament(db_conn):
 def test_status_history_schema_enforces_old_status_domain(db_conn):
     org = create_user(db_conn, roles=("player", "organizer"))
     game_id = create_game(db_conn)
-    tr_id = create_tournament(db_conn, game_id=game_id, organizer_id=org["user_id"], status="draft")
+    tr_id = create_tournament(
+        db_conn, game_id=game_id, organizer_id=org["user_id"], status="draft"
+    )
 
     with pytest.raises(psycopg.errors.CheckViolation):
         with db_conn.transaction():

@@ -2,6 +2,7 @@
 
 All queries are raw, parameterized SQL through psycopg 3 (no ORM, no Flask).
 """
+
 from __future__ import annotations
 
 from typing import Any

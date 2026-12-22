@@ -1,4 +1,5 @@
 """Architectural guardrail tests (pure AST / static checks, no database required)."""
+
 from __future__ import annotations
 
 import ast

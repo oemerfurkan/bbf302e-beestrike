@@ -5,6 +5,7 @@ Prefix: /tournaments (registered in app/__init__.py)
 Core:   app.system.tournaments (Flask-free domain + raw SQL layer)
 Spec:   docs/tournaments.md (FR-001..FR-011), docs/endpoints.md §4
 """
+
 from __future__ import annotations
 
 from flask import flash, redirect, render_template, request, url_for
@@ -174,7 +175,11 @@ def detail(tournament_id: int):
         and tournament["organizer_id"] == user["user_id"]
     )
 
-    games = teams_system.list_games(conn) if (is_assigned_organizer and tournament["status"] == "draft") else []
+    games = (
+        teams_system.list_games(conn)
+        if (is_assigned_organizer and tournament["status"] == "draft")
+        else []
+    )
 
     overview = None
     if is_assigned_organizer:
@@ -260,7 +265,10 @@ def close_registration_action(tournament_id: int):
         tournaments_system.close_registration(
             get_db(), tournament_id, user["user_id"], note=note
         )
-        flash("Registrations closed. You can now assign final seeds and generate the bracket.", "success")
+        flash(
+            "Registrations closed. You can now assign final seeds and generate the bracket.",
+            "success",
+        )
     except DomainError as exc:
         flash(str(exc), "error")
     return redirect(url_for("tournaments.detail", tournament_id=tournament_id))

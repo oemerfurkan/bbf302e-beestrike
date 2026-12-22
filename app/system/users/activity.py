@@ -4,6 +4,7 @@ Owner:  Ömer Furkan Yürük
 Tables: team_memberships, teams, games, registrations, tournaments, matches
 Spec:   docs/users.md (FR-011)
 """
+
 from __future__ import annotations
 
 from typing import Any

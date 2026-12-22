@@ -8,6 +8,7 @@ Spec:   docs/matches.md (BS-003, BS-005, BS-007..BS-011, FR-004..FR-009)
 All functions accept a psycopg3 Connection with row_factory=dict_row and raise
 DomainError subclasses; never import Flask here.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -30,6 +31,7 @@ from .types import MatchReportRow, NeedsReviewMatchRow
 # ---------------------------------------------------------------------------
 # Internal validation helpers
 # ---------------------------------------------------------------------------
+
 
 def _parse_strict_int(value: Any, field_name: str) -> int:
     if isinstance(value, bool) or value is None:
@@ -77,6 +79,7 @@ def _validate_bo_scores(
 # ---------------------------------------------------------------------------
 # FR-004 / FR-009 — Organizer enters or corrects a match result
 # ---------------------------------------------------------------------------
+
 
 def enter_result(
     conn: psycopg.Connection[Any],
@@ -205,6 +208,7 @@ def enter_result(
 # FR-006 — Captain submits a result report
 # ---------------------------------------------------------------------------
 
+
 def submit_report(
     conn: psycopg.Connection[Any],
     match_id: int,
@@ -313,6 +317,7 @@ def submit_report(
 # FR-007 — List reports for a match & review queue
 # ---------------------------------------------------------------------------
 
+
 def list_reports(
     conn: psycopg.Connection[Any],
     match_id: int,
@@ -333,9 +338,7 @@ def list_reports(
         if row is None:
             raise NotFoundError(f"Match {match_id} does not exist.")
         if row["organizer_id"] != actor_user_id:
-            raise AuthorizationError(
-                "Only the assigned organizer can view reports."
-            )
+            raise AuthorizationError("Only the assigned organizer can view reports.")
 
         cur.execute(
             """
@@ -421,6 +424,7 @@ def get_matches_needing_review(
 # ---------------------------------------------------------------------------
 # FR-008 — Confirm / reject a report
 # ---------------------------------------------------------------------------
+
 
 def confirm_report(
     conn: psycopg.Connection[Any],

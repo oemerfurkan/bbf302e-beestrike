@@ -3,6 +3,7 @@
 Owner:  Ömer Furkan Yürük
 Spec:   docs/users.md (BS-001 to BS-019, FR-001 to FR-017)
 """
+
 from __future__ import annotations
 
 from datetime import date, datetime

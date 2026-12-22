@@ -1,4 +1,5 @@
 """System tests for users auth and session lifecycle (FR-003..FR-009, BS-012..BS-018)."""
+
 from __future__ import annotations
 
 import pytest
@@ -122,16 +123,16 @@ def test_change_password_failure_does_not_close_sessions(db_conn):
             db_conn, user["user_id"], "WrongCurrent!", "NewValidPass456!"
         )
     with pytest.raises(ValidationError):
-        users_system.change_password(
-            db_conn, user["user_id"], "ValidPass123!", "short"
-        )
+        users_system.change_password(db_conn, user["user_id"], "ValidPass123!", "short")
     with pytest.raises(ValidationError):
         users_system.change_password(
             db_conn, user["user_id"], "ValidPass123!", "ValidPass123!"
         )
 
     # Session must still be active
-    assert users_system.validate_and_touch_session(db_conn, session["token"]) is not None
+    assert (
+        users_system.validate_and_touch_session(db_conn, session["token"]) is not None
+    )
 
 
 @pytest.mark.system

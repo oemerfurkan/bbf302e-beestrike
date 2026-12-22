@@ -1,4 +1,5 @@
 """System tests for player profiles, activity feed (Q-03), and admin ops (Q-01, Q-02)."""
+
 from __future__ import annotations
 
 import pytest
@@ -121,7 +122,9 @@ def test_deactivate_solo_captain_rejects_incoming_and_outgoing_join_requests(db_
     game1 = create_game(db_conn, name="Valorant", team_size=5)
     game2 = create_game(db_conn, name="League", team_size=5)
     solo_team = create_team(db_conn, game_id=game1, captain_id=solo_captain["user_id"])
-    other_team = create_team(db_conn, game_id=game2, captain_id=other_captain["user_id"])
+    other_team = create_team(
+        db_conn, game_id=game2, captain_id=other_captain["user_id"]
+    )
 
     with db_conn.cursor() as cur:
         # Incoming pending request to solo_captain's team
@@ -169,9 +172,13 @@ def test_reassign_tournament_organizer_rejects_finished_and_cancelled(db_conn):
     )
 
     with pytest.raises(BusinessRuleError, match="finished or cancelled"):
-        users_system.reassign_tournament_organizer(db_conn, finished_tr, org2["user_id"])
+        users_system.reassign_tournament_organizer(
+            db_conn, finished_tr, org2["user_id"]
+        )
     with pytest.raises(BusinessRuleError, match="finished or cancelled"):
-        users_system.reassign_tournament_organizer(db_conn, cancelled_tr, org2["user_id"])
+        users_system.reassign_tournament_organizer(
+            db_conn, cancelled_tr, org2["user_id"]
+        )
 
 
 @pytest.mark.system
@@ -182,8 +189,12 @@ def test_deactivate_solo_member_blocked_by_ongoing_unfinished_match(db_conn):
     rival_captain = create_user(db_conn, roles=("player",))
 
     game_id = create_game(db_conn, name="Rocket League", team_size=3)
-    solo_team = create_team(db_conn, game_id=game_id, captain_id=solo_captain["user_id"])
-    rival_team = create_team(db_conn, game_id=game_id, captain_id=rival_captain["user_id"])
+    solo_team = create_team(
+        db_conn, game_id=game_id, captain_id=solo_captain["user_id"]
+    )
+    rival_team = create_team(
+        db_conn, game_id=game_id, captain_id=rival_captain["user_id"]
+    )
     ongoing_tr = create_tournament(
         db_conn,
         game_id=game_id,
@@ -200,20 +211,28 @@ def test_deactivate_solo_member_blocked_by_ongoing_unfinished_match(db_conn):
         status="scheduled",
     )
 
-    with pytest.raises(BusinessRuleError, match="unfinished matches in an ongoing tournament"):
+    with pytest.raises(
+        BusinessRuleError, match="unfinished matches in an ongoing tournament"
+    ):
         users_system.deactivate_user(db_conn, solo_captain["user_id"])
 
 
 @pytest.mark.system
-def test_deactivate_solo_member_eliminated_in_ongoing_preserves_ongoing_registration(db_conn):
+def test_deactivate_solo_member_eliminated_in_ongoing_preserves_ongoing_registration(
+    db_conn,
+):
     """FR-015 #4 & tournaments.md FR-012: eliminated solo team disbands without withdrawing ongoing reg."""
     organizer = create_user(db_conn, roles=("player", "organizer"))
     solo_captain = create_user(db_conn, roles=("player",))
     rival_captain = create_user(db_conn, roles=("player",))
 
     game_id = create_game(db_conn, name="Overwatch", team_size=5)
-    solo_team = create_team(db_conn, game_id=game_id, captain_id=solo_captain["user_id"])
-    rival_team = create_team(db_conn, game_id=game_id, captain_id=rival_captain["user_id"])
+    solo_team = create_team(
+        db_conn, game_id=game_id, captain_id=solo_captain["user_id"]
+    )
+    rival_team = create_team(
+        db_conn, game_id=game_id, captain_id=rival_captain["user_id"]
+    )
 
     ongoing_tr = create_tournament(
         db_conn,
@@ -284,7 +303,9 @@ def test_deactivate_solo_member_eliminated_in_ongoing_preserves_ongoing_registra
 
 
 @pytest.mark.system
-def test_admin_lookup_helpers_list_reassignable_tournaments_and_active_organizers(db_conn):
+def test_admin_lookup_helpers_list_reassignable_tournaments_and_active_organizers(
+    db_conn,
+):
     """Admin UI helpers return only unfinished tournaments and active organizers."""
     org1 = create_user(db_conn, username="org_active", roles=("player", "organizer"))
     create_user(
@@ -292,7 +313,10 @@ def test_admin_lookup_helpers_list_reassignable_tournaments_and_active_organizer
     )
     game_id = create_game(db_conn, name="Pubg", team_size=4)
     open_tr = create_tournament(
-        db_conn, game_id=game_id, organizer_id=org1["user_id"], status="registration_open"
+        db_conn,
+        game_id=game_id,
+        organizer_id=org1["user_id"],
+        status="registration_open",
     )
     create_tournament(
         db_conn, game_id=game_id, organizer_id=org1["user_id"], status="finished"

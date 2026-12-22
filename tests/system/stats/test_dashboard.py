@@ -1,4 +1,5 @@
 """System integration tests for admin & organizer dashboard summary (FR-007, BS-006)."""
+
 from __future__ import annotations
 
 import pytest
@@ -8,7 +9,9 @@ from tests.factories import create_game, create_team, create_tournament, create_
 
 
 @pytest.mark.system
-def test_dashboard_summary_counts_active_teams_and_tournament_statuses_per_game(db_conn):
+def test_dashboard_summary_counts_active_teams_and_tournament_statuses_per_game(
+    db_conn,
+):
     org = create_user(db_conn, roles=("player", "organizer"))
     p1, p2, p3 = create_user(db_conn), create_user(db_conn), create_user(db_conn)
 
@@ -28,7 +31,9 @@ def test_dashboard_summary_counts_active_teams_and_tournament_statuses_per_game(
         "finished",
         "cancelled",
     ):
-        create_tournament(db_conn, game_id=g_alpha, organizer_id=org["user_id"], status=status)
+        create_tournament(
+            db_conn, game_id=g_alpha, organizer_id=org["user_id"], status=status
+        )
 
     rows = get_dashboard_summary(db_conn)
     assert [r["game_name"] for r in rows] == ["Alpha Arena", "Zero League"]

@@ -6,6 +6,7 @@ Tables: users, roles, user_roles, user_sessions (and cross-module guards/effects
 Spec:   docs/users.md (BS-005, BS-008, BS-009, BS-011, BS-013, BS-019,
                        FR-012 to FR-017)
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -591,7 +592,9 @@ def revoke_role(
             if len(active_admins) <= 1 and any(
                 a["user_id"] == target_user_id for a in active_admins
             ):
-                raise BusinessRuleError("Cannot revoke 'admin' role from the last active admin.")
+                raise BusinessRuleError(
+                    "Cannot revoke 'admin' role from the last active admin."
+                )
 
         cur.execute(
             """

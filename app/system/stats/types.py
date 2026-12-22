@@ -1,4 +1,5 @@
 """TypedDict return structures for the Flask-free Stats System package."""
+
 from __future__ import annotations
 
 from datetime import date, datetime

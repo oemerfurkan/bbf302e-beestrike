@@ -5,6 +5,7 @@ Prefix: /api/matches (registered in app/__init__.py)
 Core:   app.system.matches (Flask-free domain + raw SQL layer)
 Spec:   docs/matches.md, docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import jsonify, request
@@ -22,10 +23,10 @@ from app.system.core.errors import DomainError
 
 from . import api_bp
 
-
 # ---------------------------------------------------------------------------
 # Public read endpoints
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("/tournaments/<int:tournament_id>", methods=["GET"])
 def bracket(tournament_id: int):
@@ -42,7 +43,9 @@ def upcoming():
     """GET /api/matches/upcoming  — upcoming matches, optionally filtered."""
     tournament_id = request.args.get("tournament_id", type=int)
     try:
-        rows = matches_system.get_upcoming_matches(get_db(), tournament_id=tournament_id)
+        rows = matches_system.get_upcoming_matches(
+            get_db(), tournament_id=tournament_id
+        )
     except DomainError as exc:
         return _error_response(exc)
     return jsonify([dict(r) for r in rows]), 200
@@ -62,6 +65,7 @@ def team_path(tournament_id: int, team_id: int):
 # Bracket generation
 # POST /api/matches/tournaments/<id>/generate  —  organizer*
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("/tournaments/<int:tournament_id>/generate", methods=["POST"])
 @role_required("organizer")
@@ -84,6 +88,7 @@ def generate_bracket(tournament_id: int):
 # PATCH /api/matches/<id>/format    —  organizer*
 # PATCH /api/matches/<id>/result    —  organizer*
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("/<int:match_id>/schedule", methods=["PATCH"])
 @role_required("organizer")
@@ -154,6 +159,7 @@ def enter_result(match_id: int):
 # POST /api/matches/reports/<id>/reject   —  organizer*
 # ---------------------------------------------------------------------------
 
+
 @api_bp.route("/<int:match_id>/reports", methods=["POST"])
 @login_required
 def submit_report(match_id: int):
@@ -166,7 +172,9 @@ def submit_report(match_id: int):
         winner_team_id = data.get("winner_team_id")
         if None in (reporting_team_id, team1_score, team2_score, winner_team_id):
             return jsonify(
-                {"error": "reporting_team_id, team1_score, team2_score and winner_team_id are required"}
+                {
+                    "error": "reporting_team_id, team1_score, team2_score and winner_team_id are required"
+                }
             ), 400
         report = matches_system.submit_report(
             get_db(),
@@ -212,9 +220,7 @@ def needs_review():
 def confirm_report(report_id: int):
     actor = get_current_user()
     try:
-        result = matches_system.confirm_report(
-            get_db(), report_id, actor["user_id"]
-        )
+        result = matches_system.confirm_report(get_db(), report_id, actor["user_id"])
     except DomainError as exc:
         return _error_response(exc)
     return jsonify(result), 200
@@ -225,9 +231,7 @@ def confirm_report(report_id: int):
 def reject_report(report_id: int):
     actor = get_current_user()
     try:
-        result = matches_system.reject_report(
-            get_db(), report_id, actor["user_id"]
-        )
+        result = matches_system.reject_report(get_db(), report_id, actor["user_id"])
     except DomainError as exc:
         return _error_response(exc)
     return jsonify(dict(result)), 200

@@ -2,6 +2,7 @@
 
 Spec: docs/stats.md (BS-001 to BS-004, FR-001, FR-002)
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

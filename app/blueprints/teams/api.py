@@ -5,6 +5,7 @@ Prefix: /api/teams (registered in app/__init__.py)
 Core:   app.system.teams (Flask-free domain + raw SQL layer)
 Spec:   docs/teams.md (FR-001..FR-013), docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -53,7 +54,9 @@ def create_game():
         if genre is not None and not isinstance(genre, str):
             return jsonify({"error": "genre must be a string"}), 400
         if not _is_strict_int(team_size):
-            return jsonify({"error": "team_size must be an integer between 1 and 10"}), 400
+            return jsonify(
+                {"error": "team_size must be an integer between 1 and 10"}
+            ), 400
 
         row = teams_system.create_game(
             db.get_db(), name=name, genre=genre, team_size=team_size
@@ -76,7 +79,9 @@ def update_game(game_id: int):
         if genre is not None and not isinstance(genre, str):
             return jsonify({"error": "genre must be a string"}), 400
         if not _is_strict_int(team_size):
-            return jsonify({"error": "team_size must be an integer between 1 and 10"}), 400
+            return jsonify(
+                {"error": "team_size must be an integer between 1 and 10"}
+            ), 400
 
         row = teams_system.update_game(
             db.get_db(), game_id, name=name, genre=genre, team_size=team_size

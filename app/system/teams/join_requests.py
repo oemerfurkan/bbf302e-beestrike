@@ -2,6 +2,7 @@
 
 All queries are raw, parameterized SQL through psycopg 3 (no ORM, no Flask).
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -52,7 +53,9 @@ def send_join_request(
                 if team is None:
                     raise NotFoundError("team not found")
                 if team["status"] != "active":
-                    raise BusinessRuleError("cannot send join request to a disbanded team")
+                    raise BusinessRuleError(
+                        "cannot send join request to a disbanded team"
+                    )
 
                 cur.execute(
                     "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
@@ -79,7 +82,9 @@ def send_join_request(
                     (team_id, actor_user_id),
                 )
                 if cur.fetchone() is not None:
-                    raise BusinessRuleError("you are already an active member of this team")
+                    raise BusinessRuleError(
+                        "you are already an active member of this team"
+                    )
 
                 cur.execute(
                     """
@@ -92,7 +97,9 @@ def send_join_request(
                     (actor_user_id, team["game_id"]),
                 )
                 if cur.fetchone() is not None:
-                    raise BusinessRuleError("player already belongs to an active team in this game")
+                    raise BusinessRuleError(
+                        "player already belongs to an active team in this game"
+                    )
 
                 cur.execute(
                     """
@@ -104,7 +111,9 @@ def send_join_request(
                     (team_id, actor_user_id),
                 )
                 if cur.fetchone() is not None:
-                    raise ConflictError("you already have a pending join request for this team")
+                    raise ConflictError(
+                        "you already have a pending join request for this team"
+                    )
 
                 cur.execute(
                     """
@@ -116,7 +125,9 @@ def send_join_request(
                 )
                 return cur.fetchone()
     except psycopg.errors.UniqueViolation as exc:
-        raise ConflictError("you already have a pending join request for this team") from exc
+        raise ConflictError(
+            "you already have a pending join request for this team"
+        ) from exc
 
 
 def list_team_join_requests(
@@ -134,7 +145,9 @@ def list_team_join_requests(
         if team is None:
             raise NotFoundError("team not found")
         if team["captain_id"] != actor_user_id:
-            raise AuthorizationError("only the active team captain can view join requests")
+            raise AuthorizationError(
+                "only the active team captain can view join requests"
+            )
         if team["status"] != "active":
             raise BusinessRuleError("team is not active")
 
@@ -288,9 +301,7 @@ def decide_join_request(
                         """,
                         (request_id,),
                     )
-                    auto_reject_error = (
-                        "player is already on an active team for this game; request automatically rejected"
-                    )
+                    auto_reject_error = "player is already on an active team for this game; request automatically rejected"
                 else:
                     cur.execute(
                         "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",

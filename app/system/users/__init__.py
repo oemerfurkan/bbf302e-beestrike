@@ -12,6 +12,7 @@ Submodules:
   * activity.py  — Unified player activity feed (FR-011, Q-03)
   * admin.py     — Admin user/role management, organizer reassignment, Q-01 & Q-02 (FR-012..FR-017)
 """
+
 from .activity import get_player_activity
 from .admin import (
     activate_user,

@@ -1,4 +1,5 @@
 """System-level tests for app.system.tournaments (FR-001..FR-012, BS-001..BS-011)."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -105,7 +106,11 @@ def test_create_update_and_filter_tournaments(db_conn):
 
     # Filter & invalid filter validation (FR-001)
     found = tournaments_system.list_tournaments(
-        db_conn, game_id=game2, status="draft", start_date="2026-06-01", end_date="2026-06-05"
+        db_conn,
+        game_id=game2,
+        status="draft",
+        start_date="2026-06-01",
+        end_date="2026-06-05",
     )
     assert [t["tournament_id"] for t in found] == [tr["tournament_id"]]
 
@@ -155,16 +160,23 @@ def test_registration_lifecycle_eligibility_and_audit_trail(db_conn):
 
     # Disbanded team
     c_dis = create_user(db_conn)
-    t_dis = create_team(db_conn, game_id=game, captain_id=c_dis["user_id"], status="disbanded")
+    t_dis = create_team(
+        db_conn, game_id=game, captain_id=c_dis["user_id"], status="disbanded"
+    )
 
     # FR-011 eligible checks
     with pytest.raises(AuthorizationError):
         tournaments_system.list_eligible_tournaments(db_conn, t1, outsider["user_id"])
     with pytest.raises(BusinessRuleError):
         tournaments_system.list_eligible_tournaments(db_conn, t_dis, c_dis["user_id"])
-    assert tournaments_system.list_eligible_tournaments(db_conn, t_inc, c_inc["user_id"]) == []
+    assert (
+        tournaments_system.list_eligible_tournaments(db_conn, t_inc, c_inc["user_id"])
+        == []
+    )
 
-    eligible_t1 = tournaments_system.list_eligible_tournaments(db_conn, t1, c1["user_id"])
+    eligible_t1 = tournaments_system.list_eligible_tournaments(
+        db_conn, t1, c1["user_id"]
+    )
     assert len(eligible_t1) == 1
     assert eligible_t1[0]["tournament_id"] == tr_id
     assert eligible_t1[0]["remaining_slots"] == 2
@@ -182,12 +194,16 @@ def test_registration_lifecycle_eligibility_and_audit_trail(db_conn):
         tournaments_system.register_team(db_conn, tr_id, t1, c1["user_id"])
 
     # Already registered -> excluded from eligible list
-    assert tournaments_system.list_eligible_tournaments(db_conn, t1, c1["user_id"]) == []
+    assert (
+        tournaments_system.list_eligible_tournaments(db_conn, t1, c1["user_id"]) == []
+    )
 
     # FR-007 withdraw: captain-only, leaves decided_by/decided_at NULL (BS-010)
     r3 = tournaments_system.register_team(db_conn, tr_id, t3, c3["user_id"])
     with pytest.raises(AuthorizationError):
-        tournaments_system.withdraw_registration(db_conn, r3["registration_id"], c1["user_id"])
+        tournaments_system.withdraw_registration(
+            db_conn, r3["registration_id"], c1["user_id"]
+        )
 
     withdrawn = tournaments_system.withdraw_registration(
         db_conn, r3["registration_id"], c3["user_id"]
@@ -198,27 +214,37 @@ def test_registration_lifecycle_eligibility_and_audit_trail(db_conn):
 
     # FR-008 approve & reject (organizer* only)
     with pytest.raises(AuthorizationError):
-        tournaments_system.approve_registration(db_conn, r1["registration_id"], other_org["user_id"])
+        tournaments_system.approve_registration(
+            db_conn, r1["registration_id"], other_org["user_id"]
+        )
 
-    app1 = tournaments_system.approve_registration(db_conn, r1["registration_id"], org["user_id"])
+    app1 = tournaments_system.approve_registration(
+        db_conn, r1["registration_id"], org["user_id"]
+    )
     assert app1["status"] == "approved"
     assert app1["decided_by"] == org["user_id"]
     assert app1["decided_at"] is not None
 
     # Approved registration cannot be withdrawn by captain
     with pytest.raises(BusinessRuleError):
-        tournaments_system.withdraw_registration(db_conn, r1["registration_id"], c1["user_id"])
+        tournaments_system.withdraw_registration(
+            db_conn, r1["registration_id"], c1["user_id"]
+        )
 
     # Cannot close while pending registration exists
     r2 = tournaments_system.register_team(db_conn, tr_id, t2, c2["user_id"])
     with pytest.raises(BusinessRuleError):
         tournaments_system.close_registration(db_conn, tr_id, org["user_id"])
 
-    tournaments_system.approve_registration(db_conn, r2["registration_id"], org["user_id"])
+    tournaments_system.approve_registration(
+        db_conn, r2["registration_id"], org["user_id"]
+    )
 
     # Tournament is now full (max_teams=2): another eligible team sees 0 eligible tournaments
     t4, c4 = _make_full_team(db_conn, game, team_size=2)
-    assert tournaments_system.list_eligible_tournaments(db_conn, t4, c4["user_id"]) == []
+    assert (
+        tournaments_system.list_eligible_tournaments(db_conn, t4, c4["user_id"]) == []
+    )
 
     # FR-010 overview counts & remaining slots
     overview = tournaments_system.list_registrations(db_conn, tr_id, org["user_id"])
@@ -259,9 +285,15 @@ def test_start_tournament_requires_fresh_bracket_after_seed_change_or_fr012(db_c
     r2 = tournaments_system.register_team(db_conn, tr_id, t2, c2["user_id"])
     r3 = tournaments_system.register_team(db_conn, tr_id, t3, c3["user_id"])
 
-    tournaments_system.approve_registration(db_conn, r1["registration_id"], org["user_id"])
-    tournaments_system.approve_registration(db_conn, r2["registration_id"], org["user_id"])
-    tournaments_system.approve_registration(db_conn, r3["registration_id"], org["user_id"])
+    tournaments_system.approve_registration(
+        db_conn, r1["registration_id"], org["user_id"]
+    )
+    tournaments_system.approve_registration(
+        db_conn, r2["registration_id"], org["user_id"]
+    )
+    tournaments_system.approve_registration(
+        db_conn, r3["registration_id"], org["user_id"]
+    )
 
     tournaments_system.update_seed(db_conn, r1["registration_id"], org["user_id"], 1)
     tournaments_system.update_seed(db_conn, r2["registration_id"], org["user_id"], 2)

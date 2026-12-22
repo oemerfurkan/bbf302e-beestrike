@@ -2,6 +2,7 @@
 
 Spec: docs/stats.md (BS-005, FR-002)
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -33,9 +34,7 @@ def validate_status_note(note: str | None) -> str | None:
         raise ValidationError("Note must be a string.")
     clean_note = note.strip() or None
     if clean_note is not None and len(clean_note) > _MAX_NOTE_LENGTH:
-        raise ValidationError(
-            f"Note must be at most {_MAX_NOTE_LENGTH} characters."
-        )
+        raise ValidationError(f"Note must be at most {_MAX_NOTE_LENGTH} characters.")
     return clean_note
 
 

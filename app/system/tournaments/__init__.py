@@ -9,6 +9,7 @@ Submodules:
   * tournaments.py   — Tournament CRUD, eligibility, and lifecycle transitions
   * registrations.py — Registration lifecycle (register, withdraw, approve, reject, seed, FR-012)
 """
+
 from .registrations import (
     approve_registration,
     get_approved_registrations,

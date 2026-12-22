@@ -5,6 +5,7 @@ Prefix: /stats (registered in app/__init__.py)
 Core:   app.system.stats (Flask-free domain + raw SQL layer)
 Spec:   docs/stats.md (FR-001 to FR-007), docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import flash, redirect, render_template, request, url_for
@@ -310,9 +311,7 @@ def dashboard_page():
         "finished_tournaments": sum(int(g["finished_tournaments"]) for g in games),
     }
 
-    ongoing_scope = (
-        None if "admin" in user["roles"] else user["user_id"]
-    )
+    ongoing_scope = None if "admin" in user["roles"] else user["user_id"]
     ongoing_tournaments = stats_system.list_ongoing_tournaments(
         conn, organizer_id=ongoing_scope
     )

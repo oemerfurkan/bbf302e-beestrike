@@ -4,6 +4,7 @@ Owner:  Ömer Furkan Yürük
 Tables: player_profiles, users
 Spec:   docs/users.md (BS-002, BS-006, BS-007, FR-001, FR-010)
 """
+
 from __future__ import annotations
 
 import re
@@ -93,7 +94,9 @@ def upsert_player_profile(
             try:
                 clean_birth_date = date.fromisoformat(birth_date)
             except ValueError as exc:
-                raise ValidationError("Birth date must be in YYYY-MM-DD format.") from exc
+                raise ValidationError(
+                    "Birth date must be in YYYY-MM-DD format."
+                ) from exc
         else:
             clean_birth_date = birth_date
         if clean_birth_date >= date.today():
@@ -128,7 +131,9 @@ def upsert_player_profile(
     except pg_errors.ForeignKeyViolation as exc:
         raise NotFoundError(f"User {user_id} does not exist.") from exc
     except pg_errors.CheckViolation as exc:
-        raise ValidationError("Profile fields violated a validation constraint.") from exc
+        raise ValidationError(
+            "Profile fields violated a validation constraint."
+        ) from exc
 
     return {
         "user_id": profile["user_id"],

@@ -2,6 +2,7 @@
 
 All queries are raw, parameterized SQL through psycopg 3 (no ORM, no Flask).
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -18,7 +19,9 @@ from app.system.core.errors import (
 from .types import GameRow
 
 
-def _validate_game_fields(name: str, genre: str | None, team_size: int) -> tuple[str, str | None, int]:
+def _validate_game_fields(
+    name: str, genre: str | None, team_size: int
+) -> tuple[str, str | None, int]:
     cleaned_name = (name or "").strip()
     if not cleaned_name:
         raise ValidationError("name is required")
@@ -33,7 +36,11 @@ def _validate_game_fields(name: str, genre: str | None, team_size: int) -> tuple
                 raise ValidationError("genre must be at most 40 characters")
             cleaned_genre = g
 
-    if not isinstance(team_size, int) or isinstance(team_size, bool) or not (1 <= team_size <= 10):
+    if (
+        not isinstance(team_size, int)
+        or isinstance(team_size, bool)
+        or not (1 <= team_size <= 10)
+    ):
         raise ValidationError("team_size must be an integer between 1 and 10")
 
     return cleaned_name, cleaned_genre, team_size
@@ -186,8 +193,12 @@ def delete_game(conn: psycopg.Connection[Any], game_id: int) -> None:
             if cur.fetchone() is not None:
                 raise BusinessRuleError("cannot delete game because teams reference it")
 
-            cur.execute("SELECT 1 FROM tournaments WHERE game_id = %s LIMIT 1", (game_id,))
+            cur.execute(
+                "SELECT 1 FROM tournaments WHERE game_id = %s LIMIT 1", (game_id,)
+            )
             if cur.fetchone() is not None:
-                raise BusinessRuleError("cannot delete game because tournaments reference it")
+                raise BusinessRuleError(
+                    "cannot delete game because tournaments reference it"
+                )
 
             cur.execute("DELETE FROM games WHERE game_id = %s", (game_id,))

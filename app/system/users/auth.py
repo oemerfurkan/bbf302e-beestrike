@@ -5,6 +5,7 @@ Tables: users, user_roles, roles, user_sessions
 Spec:   docs/users.md (BS-003 to BS-005, BS-008, BS-012, BS-013, BS-017, BS-018,
                        FR-006, FR-007, FR-009)
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -35,7 +36,11 @@ def register_user(
     Enforces case-insensitive uniqueness on username and email through database
     unique indexes and hashes passwords with Werkzeug (salted hash, never plain text).
     """
-    if not isinstance(username, str) or not isinstance(email, str) or not isinstance(password, str):
+    if (
+        not isinstance(username, str)
+        or not isinstance(email, str)
+        or not isinstance(password, str)
+    ):
         raise ValidationError("Username, email, and password must be strings.")
     clean_username = username.strip()
     clean_email = email.strip()
@@ -180,7 +185,12 @@ def change_password(
 
     Returns the number of sessions closed.
     """
-    if not isinstance(current_password, str) or not isinstance(new_password, str) or not current_password or not new_password:
+    if (
+        not isinstance(current_password, str)
+        or not isinstance(new_password, str)
+        or not current_password
+        or not new_password
+    ):
         raise ValidationError("Current password and new password are required.")
     if len(new_password) < MIN_PASSWORD_LENGTH:
         raise ValidationError(

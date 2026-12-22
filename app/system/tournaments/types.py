@@ -1,4 +1,5 @@
 """TypedDict return shapes for the Flask-free Tournaments & Registrations System package."""
+
 from __future__ import annotations
 
 from datetime import date, datetime

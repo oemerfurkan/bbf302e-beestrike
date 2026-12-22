@@ -9,6 +9,7 @@ Spec:   docs/tournaments.md (BS-001..BS-005, FR-001..FR-005, FR-011)
 All functions accept a psycopg3 Connection with row_factory=dict_row and raise
 DomainError subclasses; never import Flask here.
 """
+
 from __future__ import annotations
 
 from datetime import date as _date
@@ -48,6 +49,7 @@ _UNSET: Any = object()
 # Validation & locking helpers
 # ---------------------------------------------------------------------------
 
+
 def _parse_strict_int(value: Any, field_name: str) -> int:
     if isinstance(value, bool) or value is None:
         raise ValidationError(f"{field_name} must be an integer.")
@@ -69,7 +71,9 @@ def _parse_iso_date(value: Any, field_name: str) -> _date:
     try:
         return _date.fromisoformat(value.strip())
     except ValueError as exc:
-        raise ValidationError(f"{field_name} must be a valid date (YYYY-MM-DD).") from exc
+        raise ValidationError(
+            f"{field_name} must be a valid date (YYYY-MM-DD)."
+        ) from exc
 
 
 def _validate_name(name: Any) -> str:
@@ -106,7 +110,9 @@ def _validate_prize_pool(prize_pool: Any) -> Decimal:
     try:
         dec = Decimal(str(prize_pool))
     except (InvalidOperation, ValueError, TypeError) as exc:
-        raise ValidationError("prize_pool must be a valid non-negative decimal number.") from exc
+        raise ValidationError(
+            "prize_pool must be a valid non-negative decimal number."
+        ) from exc
     if not dec.is_finite() or dec < Decimal("0"):
         raise ValidationError("prize_pool cannot be negative.")
     return dec
@@ -136,14 +142,13 @@ def get_tournament_for_update(
 
 def _require_organizer(tournament: dict[str, Any], actor_user_id: int) -> None:
     if tournament["organizer_id"] != actor_user_id:
-        raise AuthorizationError(
-            "Only the assigned organizer can perform this action."
-        )
+        raise AuthorizationError("Only the assigned organizer can perform this action.")
 
 
 # ---------------------------------------------------------------------------
 # Read operations (FR-001, FR-011)
 # ---------------------------------------------------------------------------
+
 
 def list_tournaments(
     conn: psycopg.Connection[Any],
@@ -193,10 +198,14 @@ def list_tournaments(
             ORDER BY t.start_date ASC, t.tournament_id ASC
             """,
             (
-                game_id, game_id,
-                clean_status, clean_status,
-                parsed_start, parsed_start,
-                parsed_end, parsed_end,
+                game_id,
+                game_id,
+                clean_status,
+                clean_status,
+                parsed_start,
+                parsed_start,
+                parsed_end,
+                parsed_end,
             ),
         )
         return list(cur.fetchall())
@@ -301,6 +310,7 @@ def list_eligible_tournaments(
 # Create (FR-002)
 # ---------------------------------------------------------------------------
 
+
 def create_tournament(
     conn: psycopg.Connection[Any],
     *,
@@ -369,6 +379,7 @@ def create_tournament(
 # ---------------------------------------------------------------------------
 # Update — draft only (FR-003)
 # ---------------------------------------------------------------------------
+
 
 def update_tournament(
     conn: psycopg.Connection[Any],
@@ -461,6 +472,7 @@ def update_tournament(
 # ---------------------------------------------------------------------------
 # Status transitions (FR-004, FR-005)
 # ---------------------------------------------------------------------------
+
 
 def open_registration(
     conn: psycopg.Connection[Any],

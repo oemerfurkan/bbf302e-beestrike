@@ -1,4 +1,5 @@
 """System-level tests for app.system.matches (FR-001..FR-010, BS-001..BS-011)."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -38,9 +39,13 @@ def _setup_closed_tournament(conn, n_teams: int = 3):
         cap = create_user(conn)
         tid = create_team(conn, game_id=game, captain_id=cap["user_id"])
         reg = tournaments_system.register_team(conn, tr_id, tid, cap["user_id"])
-        tournaments_system.approve_registration(conn, reg["registration_id"], org["user_id"])
+        tournaments_system.approve_registration(
+            conn, reg["registration_id"], org["user_id"]
+        )
         if idx <= 2:
-            tournaments_system.update_seed(conn, reg["registration_id"], org["user_id"], idx)
+            tournaments_system.update_seed(
+                conn, reg["registration_id"], org["user_id"], idx
+            )
         teams.append((tid, cap))
 
     tournaments_system.close_registration(conn, tr_id, org["user_id"])
@@ -75,11 +80,17 @@ def test_bracket_generation_scheduling_format_locks_and_cancelled_filtering(db_c
 
     # Scheduling validation (FR-003)
     with pytest.raises(ValidationError):
-        matches_system.schedule_match(db_conn, r1m2["match_id"], org["user_id"], "not-a-timestamp")
+        matches_system.schedule_match(
+            db_conn, r1m2["match_id"], org["user_id"], "not-a-timestamp"
+        )
     with pytest.raises(ValidationError):
-        matches_system.schedule_match(db_conn, r1m2["match_id"], org["user_id"], "2026-05-31T20:00:00Z")
+        matches_system.schedule_match(
+            db_conn, r1m2["match_id"], org["user_id"], "2026-05-31T20:00:00Z"
+        )
     with pytest.raises(BusinessRuleError):
-        matches_system.schedule_match(db_conn, r1m1["match_id"], org["user_id"], "2026-06-02T18:00:00Z")
+        matches_system.schedule_match(
+            db_conn, r1m1["match_id"], org["user_id"], "2026-06-02T18:00:00Z"
+        )
 
     scheduled = matches_system.schedule_match(
         db_conn, r1m2["match_id"], org["user_id"], "2026-06-02T18:00:00Z"
@@ -106,7 +117,9 @@ def test_bracket_generation_scheduling_format_locks_and_cancelled_filtering(db_c
     assert [p["round_no"] for p in path] == [1, 2]
 
     # Once tournament is cancelled, upcoming matches MUST NOT leak snapshot matches
-    tournaments_system.cancel_tournament(db_conn, tr_id, org["user_id"], note="Cancelled")
+    tournaments_system.cancel_tournament(
+        db_conn, tr_id, org["user_id"], note="Cancelled"
+    )
     assert matches_system.get_upcoming_matches(db_conn, tournament_id=tr_id) == []
 
 
@@ -247,7 +260,9 @@ def test_captain_reports_conflicts_confirm_reject_and_result_correction(db_conn)
     )
     updated_bracket = matches_system.get_bracket(db_conn, tr_id)
     assert updated_bracket[2]["team1_id"] == t2_id
-    final_reports = matches_system.list_reports(db_conn, final["match_id"], org["user_id"])
+    final_reports = matches_system.list_reports(
+        db_conn, final["match_id"], org["user_id"]
+    )
     assert final_reports[0]["report_id"] == final_rep["report_id"]
     assert final_reports[0]["status"] == "closed"
 

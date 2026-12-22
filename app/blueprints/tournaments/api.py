@@ -5,6 +5,7 @@ Prefix: /api/tournaments (registered in app/__init__.py)
 Core:   app.system.tournaments (Flask-free domain + raw SQL layer)
 Spec:   docs/tournaments.md, docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import jsonify, request
@@ -28,6 +29,7 @@ from . import api_bp
 # GET /api/tournaments/eligible  — eligible for a team (captain, FR-011)
 # GET /api/tournaments/<id>      — detail (public, FR-001)
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("", methods=["GET"])
 def list_tournaments():
@@ -77,6 +79,7 @@ def get_tournament(tournament_id: int):
 # POST /api/tournaments       — create draft (organizer, FR-002)
 # PUT  /api/tournaments/<id>  — update draft (organizer*, FR-003)
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("", methods=["POST"])
 @role_required("organizer")
@@ -136,6 +139,7 @@ def update_tournament(tournament_id: int):
 # POST /api/tournaments/<id>/start
 # POST /api/tournaments/<id>/cancel
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("/<int:tournament_id>/open", methods=["POST"])
 @role_required("organizer")
@@ -202,6 +206,7 @@ def cancel_tournament(tournament_id: int):
 # POST  /api/tournaments/registrations/<id>/reject      — reject (organizer*)
 # PATCH /api/tournaments/registrations/<id>/seed        — set/clear seed (organizer*)
 # ---------------------------------------------------------------------------
+
 
 @api_bp.route("/<int:tournament_id>/registrations", methods=["GET"])
 @role_required("organizer")

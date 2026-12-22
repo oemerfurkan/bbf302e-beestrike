@@ -5,6 +5,7 @@ Prefix: /teams (registered in app/__init__.py)
 Core:   app.system.teams (Flask-free domain + raw SQL layer)
 Spec:   docs/teams.md, docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import flash, redirect, render_template, request, url_for
@@ -170,7 +171,9 @@ def team_detail_page(team_id: int):
     is_captain = bool(
         user and team["captain_id"] == user["user_id"] and team["status"] == "active"
     )
-    is_member = bool(user and any(r["user_id"] == user["user_id"] for r in active_roster))
+    is_member = bool(
+        user and any(r["user_id"] == user["user_id"] for r in active_roster)
+    )
 
     pending_requests = []
     if is_captain:
@@ -208,7 +211,9 @@ def team_join_action(team_id: int):
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
 
-@views_bp.route("/<int:team_id>/join-requests/<int:request_id>/decide", methods=["POST"])
+@views_bp.route(
+    "/<int:team_id>/join-requests/<int:request_id>/decide", methods=["POST"]
+)
 @login_required
 def team_decide_request_action(team_id: int, request_id: int):
     user = get_current_user()

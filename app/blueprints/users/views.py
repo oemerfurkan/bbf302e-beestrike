@@ -5,6 +5,7 @@ Prefix: (root — registered in app/__init__.py)
 Core:   app.system.users (Flask-free domain + raw SQL layer)
 Spec:   docs/users.md (BS-001 to BS-019, FR-001 to FR-017), docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import (
@@ -285,7 +286,9 @@ def sessions_page():
 def close_session_action(session_id: int):
     user = get_current_user()
     if user is None:
-        return redirect(url_for("users.login_page", next=url_for("users.sessions_page")))
+        return redirect(
+            url_for("users.login_page", next=url_for("users.sessions_page"))
+        )
 
     timeout = current_app.config.get(
         "SESSION_TIMEOUT_MINUTES", users_system.DEFAULT_SESSION_TIMEOUT_MINUTES
@@ -428,7 +431,9 @@ def admin_grant_role_action(user_id: int):
     return redirect(url_for("users.admin_users_page"))
 
 
-@views_bp.route("/admin/users/<int:user_id>/roles/<string:role_name>/revoke", methods=["POST"])
+@views_bp.route(
+    "/admin/users/<int:user_id>/roles/<string:role_name>/revoke", methods=["POST"]
+)
 def admin_revoke_role_action(user_id: int, role_name: str):
     _, err = _require_admin_html()
     if err is not None:

@@ -4,6 +4,7 @@ Rules for every query in this project (NFR-05):
   * always pass values as parameters:  query_all("SELECT ... WHERE x = %s", (x,))
   * never build SQL with f-strings or string concatenation of user input
 """
+
 import psycopg
 from flask import current_app, g
 from psycopg.rows import dict_row
@@ -12,7 +13,7 @@ from psycopg.rows import dict_row
 def get_db():
     """Return the connection of the current request, opening it on first use."""
     if "db" not in g:
-        g.db = psycopg.connect(current_app.config["DATABASE_URL"], row_factory=dict_row) # type: ignore
+        g.db = psycopg.connect(current_app.config["DATABASE_URL"], row_factory=dict_row)  # type: ignore
     return g.db
 
 

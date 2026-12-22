@@ -1,4 +1,5 @@
 """End-to-end HTTP API and RBAC tests for /api/tournaments and /api/matches."""
+
 from __future__ import annotations
 
 import pytest
@@ -29,9 +30,15 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
     outsider_h = auth_headers(create_session(clean_db, outsider["user_id"]))
 
     game_id = create_game(clean_db, team_size=1)
-    t1 = create_team(clean_db, game_id=game_id, captain_id=p1["user_id"], name="Alpha", tag="ALP")
-    t2 = create_team(clean_db, game_id=game_id, captain_id=p2["user_id"], name="Bravo", tag="BRV")
-    t3 = create_team(clean_db, game_id=game_id, captain_id=p3["user_id"], name="Charlie", tag="CHR")
+    t1 = create_team(
+        clean_db, game_id=game_id, captain_id=p1["user_id"], name="Alpha", tag="ALP"
+    )
+    t2 = create_team(
+        clean_db, game_id=game_id, captain_id=p2["user_id"], name="Bravo", tag="BRV"
+    )
+    t3 = create_team(
+        clean_db, game_id=game_id, captain_id=p3["user_id"], name="Charlie", tag="CHR"
+    )
 
     # 1. Non-organizer cannot create tournament (403); guest gets 401
     assert client.post("/api/tournaments", json={}).status_code == 401
@@ -72,7 +79,9 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
 
     # 4. Eligible check enforces Captain RBAC
     assert (
-        client.get(f"/api/tournaments/eligible?team_id={t1}", headers=outsider_h).status_code
+        client.get(
+            f"/api/tournaments/eligible?team_id={t1}", headers=outsider_h
+        ).status_code
         == 403
     )
     elig = client.get(f"/api/tournaments/eligible?team_id={t1}", headers=p1_h)
@@ -96,9 +105,7 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
     r2_id = r2.get_json()["registration_id"]
     r3_id = r3.get_json()["registration_id"]
 
-    w3 = client.post(
-        f"/api/tournaments/registrations/{r3_id}/withdraw", headers=p3_h
-    )
+    w3 = client.post(f"/api/tournaments/registrations/{r3_id}/withdraw", headers=p3_h)
     assert w3.status_code == 200
     assert w3.get_json()["decided_by"] is None
     assert w3.get_json()["decided_at"] is None
@@ -139,7 +146,9 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
     assert ov_data["counts"]["withdrawn"] == 1
 
     # 7. Close registration -> generate Bo3 bracket -> schedule -> start tournament
-    assert client.post(f"/api/tournaments/{tr_id}/close", headers=org_h).status_code == 200
+    assert (
+        client.post(f"/api/tournaments/{tr_id}/close", headers=org_h).status_code == 200
+    )
     gen = client.post(
         f"/api/matches/tournaments/{tr_id}/generate",
         headers=org_h,
@@ -170,7 +179,9 @@ def test_end_to_end_tournament_matches_and_stats_finish_api(client, clean_db):
         == 200
     )
 
-    assert client.post(f"/api/tournaments/{tr_id}/start", headers=org_h).status_code == 200
+    assert (
+        client.post(f"/api/tournaments/{tr_id}/start", headers=org_h).status_code == 200
+    )
 
     # 8. Captain p1 submits Bo3 report -> organizer reviews & confirms
     rep = client.post(

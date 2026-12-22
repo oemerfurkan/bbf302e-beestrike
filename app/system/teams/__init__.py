@@ -1,4 +1,5 @@
 """Public facade for the Flask-free Teams & Games System package."""
+
 from __future__ import annotations
 
 from .games import create_game, delete_game, list_games, update_game

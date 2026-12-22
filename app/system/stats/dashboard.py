@@ -2,6 +2,7 @@
 
 Spec: docs/stats.md (BS-006, FR-007)
 """
+
 from __future__ import annotations
 
 from typing import Any

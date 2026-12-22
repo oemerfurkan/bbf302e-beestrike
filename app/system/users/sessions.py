@@ -4,6 +4,7 @@ Owner:  Ömer Furkan Yürük
 Tables: user_sessions, users, user_roles, roles
 Spec:   docs/users.md (BS-008, BS-012 to BS-015, FR-003 to FR-005, FR-008)
 """
+
 from __future__ import annotations
 
 import hashlib

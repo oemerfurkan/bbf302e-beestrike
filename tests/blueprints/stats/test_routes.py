@@ -1,4 +1,5 @@
 """Flask HTTP and RBAC integration tests for the /api/stats JSON API (FR-001..FR-007)."""
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -27,7 +28,12 @@ def test_dashboard_enforces_admin_or_organizer_rbac(clean_db, client):
     admin_token = create_session(clean_db, admin["user_id"])
 
     assert client.get("/api/stats/dashboard").status_code == 401
-    assert client.get("/api/stats/dashboard", headers=auth_headers(player_token)).status_code == 403
+    assert (
+        client.get(
+            "/api/stats/dashboard", headers=auth_headers(player_token)
+        ).status_code
+        == 403
+    )
 
     org_resp = client.get("/api/stats/dashboard", headers=auth_headers(org_token))
     assert org_resp.status_code == 200
@@ -44,7 +50,9 @@ def test_finish_tournament_route_rbac_ownership_and_lifecycle(clean_db, client):
     org2 = create_user(clean_db, roles=("player", "organizer"))
     players = [create_user(clean_db, roles=("player",)) for _ in range(4)]
     game_id = create_game(clean_db, team_size=1)
-    teams = [create_team(clean_db, game_id=game_id, captain_id=p["user_id"]) for p in players]
+    teams = [
+        create_team(clean_db, game_id=game_id, captain_id=p["user_id"]) for p in players
+    ]
     tr_id = create_four_team_completed_bracket(
         clean_db,
         game_id=game_id,
@@ -61,12 +69,16 @@ def test_finish_tournament_route_rbac_ownership_and_lifecycle(clean_db, client):
     assert client.post(f"/api/stats/tournaments/{tr_id}/finish").status_code == 401
     # Player (not organizer) -> 403
     assert (
-        client.post(f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(player_token)).status_code
+        client.post(
+            f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(player_token)
+        ).status_code
         == 403
     )
     # Wrong organizer -> 403
     assert (
-        client.post(f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org2_token)).status_code
+        client.post(
+            f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org2_token)
+        ).status_code
         == 403
     )
     # Invalid note type -> 400
@@ -96,7 +108,9 @@ def test_finish_tournament_route_rbac_ownership_and_lifecycle(clean_db, client):
 
     # Missing tournament -> 404
     assert (
-        client.post("/api/stats/tournaments/999999/finish", headers=auth_headers(org1_token)).status_code
+        client.post(
+            "/api/stats/tournaments/999999/finish", headers=auth_headers(org1_token)
+        ).status_code
         == 404
     )
 
@@ -107,7 +121,13 @@ def test_public_stats_endpoints_work_for_guests_and_map_errors(clean_db, client)
     players = [create_user(clean_db, gamertag=f"Hero{i}") for i in range(4)]
     game_id = create_game(clean_db, name="BeeStrike Cup Game", team_size=1)
     teams = [
-        create_team(clean_db, game_id=game_id, captain_id=p["user_id"], name=f"Squad {i}", tag=f"SQ{i}")
+        create_team(
+            clean_db,
+            game_id=game_id,
+            captain_id=p["user_id"],
+            name=f"Squad {i}",
+            tag=f"SQ{i}",
+        )
         for i, p in enumerate(players)
     ]
     tr_id = create_four_team_completed_bracket(
@@ -119,7 +139,9 @@ def test_public_stats_endpoints_work_for_guests_and_map_errors(clean_db, client)
     )
     org_token = create_session(clean_db, org["user_id"])
     assert (
-        client.post(f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org_token)).status_code
+        client.post(
+            f"/api/stats/tournaments/{tr_id}/finish", headers=auth_headers(org_token)
+        ).status_code
         == 200
     )
 
@@ -128,7 +150,9 @@ def test_public_stats_endpoints_work_for_guests_and_map_errors(clean_db, client)
     assert hist.status_code == 200
     assert len(hist.get_json()["tournaments"]) == 1
 
-    assert client.get("/api/stats/tournaments/history?status=invalid").status_code == 400
+    assert (
+        client.get("/api/stats/tournaments/history?status=invalid").status_code == 400
+    )
     assert client.get("/api/stats/tournaments/history?game_id=abc").status_code == 400
 
     pls = client.get(f"/api/stats/tournaments/{tr_id}/placements")
@@ -161,5 +185,15 @@ def test_public_stats_endpoints_work_for_guests_and_map_errors(clean_db, client)
     assert h2h_data["matches_played"] == 1
     assert h2h_data["matches"][0]["best_of"] == 5
     assert client.get("/api/stats/head-to-head").status_code == 400
-    assert client.get(f"/api/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[0]}").status_code == 400
-    assert client.get(f"/api/stats/head-to-head?team1_id={teams[0]}&team2_id=999999").status_code == 404
+    assert (
+        client.get(
+            f"/api/stats/head-to-head?team1_id={teams[0]}&team2_id={teams[0]}"
+        ).status_code
+        == 400
+    )
+    assert (
+        client.get(
+            f"/api/stats/head-to-head?team1_id={teams[0]}&team2_id=999999"
+        ).status_code
+        == 404
+    )

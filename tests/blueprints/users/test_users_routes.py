@@ -1,4 +1,5 @@
 """Flask HTTP and RBAC integration tests for the users JSON API (/api/*, FR-001..FR-017)."""
+
 from __future__ import annotations
 
 import pytest
@@ -57,7 +58,12 @@ def test_patch_me_password_closes_all_sessions_and_clears_cookie(clean_db, flask
         },
     )
     assert bad_resp.status_code == 401
-    assert desktop_client.get("/api/auth/me", headers=auth_headers(desktop_token)).status_code == 200
+    assert (
+        desktop_client.get(
+            "/api/auth/me", headers=auth_headers(desktop_token)
+        ).status_code
+        == 200
+    )
 
     # Valid password change -> 200, closes both sessions, clears cookie
     ok_resp = desktop_client.patch(
@@ -79,8 +85,18 @@ def test_patch_me_password_closes_all_sessions_and_clears_cookie(clean_db, flask
     )
 
     # Both previously active tokens are now rejected with 401
-    assert desktop_client.get("/api/auth/me", headers=auth_headers(desktop_token)).status_code == 401
-    assert mobile_client.get("/api/auth/me", headers=auth_headers(mobile_token)).status_code == 401
+    assert (
+        desktop_client.get(
+            "/api/auth/me", headers=auth_headers(desktop_token)
+        ).status_code
+        == 401
+    )
+    assert (
+        mobile_client.get(
+            "/api/auth/me", headers=auth_headers(mobile_token)
+        ).status_code
+        == 401
+    )
 
     # DB rows carry end_reason = 'password_changed'
     with clean_db.cursor() as cur:
@@ -109,7 +125,10 @@ def test_patch_me_password_closes_all_sessions_and_clears_cookie(clean_db, flask
     )
     assert re_login.status_code == 200
     new_token = re_login.get_json()["token"]
-    assert desktop_client.get("/api/auth/me", headers=auth_headers(new_token)).status_code == 200
+    assert (
+        desktop_client.get("/api/auth/me", headers=auth_headers(new_token)).status_code
+        == 200
+    )
 
 
 @pytest.mark.http
@@ -163,7 +182,9 @@ def test_guest_only_register_login_and_login_required_logout(clean_db, client):
 
 
 @pytest.mark.http
-def test_delete_own_session_clears_cookie_for_current_and_rejects_expired(clean_db, flask_app):
+def test_delete_own_session_clears_cookie_for_current_and_rejects_expired(
+    clean_db, flask_app
+):
     """FR-005: closing own current session clears cookie; expired session returns 404."""
     c1 = flask_app.test_client()
     c2 = flask_app.test_client()
@@ -198,7 +219,9 @@ def test_delete_own_session_clears_cookie_for_current_and_rejects_expired(clean_
         )
 
     # Deleting expired session -> 404
-    assert c1.delete(f"/api/me/sessions/{s2['session']['session_id']}").status_code == 404
+    assert (
+        c1.delete(f"/api/me/sessions/{s2['session']['session_id']}").status_code == 404
+    )
 
     # Deleting own current session -> 200 and clears cookie
     del_resp = c1.delete(f"/api/me/sessions/{s1['session']['session_id']}")
@@ -234,7 +257,10 @@ def test_profile_and_admin_routes_enforce_rbac_and_rules(clean_db, client):
     assert pub_profile.get_json()["profile"]["country_code"] == "TR"
 
     assert client.get("/api/admin/users").status_code == 401
-    assert client.get("/api/admin/users", headers=auth_headers(player_token)).status_code == 403
+    assert (
+        client.get("/api/admin/users", headers=auth_headers(player_token)).status_code
+        == 403
+    )
 
     users_resp = client.get("/api/admin/users", headers=auth_headers(admin_token))
     assert users_resp.status_code == 200

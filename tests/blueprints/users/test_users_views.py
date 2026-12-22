@@ -1,4 +1,5 @@
 """Flask HTML/Jinja2 integration tests for the users frontend views (Issue #3)."""
+
 from __future__ import annotations
 
 import pytest
@@ -166,7 +167,10 @@ def test_admin_users_html_rbac_and_actions(clean_db, client):
 
     # Guest -> 401, non-admin player -> 403
     assert client.get("/admin/users").status_code == 401
-    assert client.get("/admin/users", headers=auth_headers(player_token)).status_code == 403
+    assert (
+        client.get("/admin/users", headers=auth_headers(player_token)).status_code
+        == 403
+    )
 
     # Admin -> 200 with Q-01 users, Q-02 blocked organizer, and FR-017 tournament
     page = client.get("/admin/users", headers=auth_headers(admin_token))

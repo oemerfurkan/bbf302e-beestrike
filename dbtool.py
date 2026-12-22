@@ -52,7 +52,7 @@ def _parse_dotenv(path: Path) -> dict[str, str]:
         if not line or line.startswith("#"):
             continue
         if line.startswith("export "):
-            line = line[len("export "):].lstrip()
+            line = line[len("export ") :].lstrip()
         key, sep, value = line.partition("=")
         if not sep:
             continue
@@ -111,23 +111,35 @@ def collect_apply_files(sql_dir: Path) -> list[Path]:
         match = FILE_RE.match(path.name)
         if not match:
             if path.suffix.lower() == ".sql":
-                print(f"warning: skipping {path.name} (does not match NN-name.sql)",
-                      file=sys.stderr)
+                print(
+                    f"warning: skipping {path.name} (does not match NN-name.sql)",
+                    file=sys.stderr,
+                )
             continue
         number = match.group(1)
         if number in seen:
-            die(f"duplicate sequence number {number}: "
-                f"{seen[number].name} and {path.name}")
+            die(
+                f"duplicate sequence number {number}: "
+                f"{seen[number].name} and {path.name}"
+            )
         seen[number] = path
         files.append(path)
 
     return files
 
 
-def run_psql(db_url: str, sql_file: Path, *, single_transaction: bool,
-             dry_run: bool) -> None:
-    cmd = ["psql", "--dbname", db_url, "--no-psqlrc", "--quiet",
-           "-v", "ON_ERROR_STOP=1"]
+def run_psql(
+    db_url: str, sql_file: Path, *, single_transaction: bool, dry_run: bool
+) -> None:
+    cmd = [
+        "psql",
+        "--dbname",
+        db_url,
+        "--no-psqlrc",
+        "--quiet",
+        "-v",
+        "ON_ERROR_STOP=1",
+    ]
     if single_transaction:
         cmd.append("--single-transaction")
     cmd += ["--file", str(sql_file)]
@@ -140,8 +152,10 @@ def run_psql(db_url: str, sql_file: Path, *, single_transaction: bool,
 
     result = subprocess.run(cmd)
     if result.returncode != 0:
-        die(f"psql failed on {sql_file.name} (exit code {result.returncode})",
-            result.returncode)
+        die(
+            f"psql failed on {sql_file.name} (exit code {result.returncode})",
+            result.returncode,
+        )
 
 
 # --------------------------------------------------------------------------- #
@@ -151,8 +165,12 @@ def cmd_reset(args: argparse.Namespace, db_url: str, sql_dir: Path) -> None:
     reset_path = sql_dir / RESET_FILE
     if not reset_path.is_file():
         die(f"{RESET_FILE} not found in {sql_dir}")
-    run_psql(db_url, reset_path,
-             single_transaction=args.single_transaction, dry_run=args.dry_run)
+    run_psql(
+        db_url,
+        reset_path,
+        single_transaction=args.single_transaction,
+        dry_run=args.dry_run,
+    )
     print("reset complete")
 
 
@@ -162,8 +180,12 @@ def cmd_apply(args: argparse.Namespace, db_url: str, sql_dir: Path) -> None:
         print(f"no SQL files to apply in {sql_dir}")
         return
     for path in files:
-        run_psql(db_url, path,
-                 single_transaction=args.single_transaction, dry_run=args.dry_run)
+        run_psql(
+            db_url,
+            path,
+            single_transaction=args.single_transaction,
+            dry_run=args.dry_run,
+        )
     print(f"applied {len(files)} file(s)")
 
 
@@ -175,23 +197,44 @@ def build_parser() -> argparse.ArgumentParser:
         description="Apply ordered SQL files to a PostgreSQL database via psql.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="File names must look like NN-name.sql (e.g. 00-initial.sql). "
-               f"{RESET_FILE} is only run by the 'reset' subcommand.",
+        f"{RESET_FILE} is only run by the 'reset' subcommand.",
     )
-    parser.add_argument("-d", "--database-url", metavar="URL",
-                        help="database URL (default: $DATABASE_URL)")
-    parser.add_argument("-s", "--sql-dir", metavar="DIR",
-                        help="directory with SQL files (default: $SQL_DIR)")
-    parser.add_argument("--env-file", default=".env", metavar="PATH",
-                        help="dotenv file to load (default: .env)")
-    parser.add_argument("-1", "--single-transaction", action="store_true",
-                        help="run each file in a single transaction")
-    parser.add_argument("-n", "--dry-run", action="store_true",
-                        help="print the psql commands without running them")
+    parser.add_argument(
+        "-d",
+        "--database-url",
+        metavar="URL",
+        help="database URL (default: $DATABASE_URL)",
+    )
+    parser.add_argument(
+        "-s",
+        "--sql-dir",
+        metavar="DIR",
+        help="directory with SQL files (default: $SQL_DIR)",
+    )
+    parser.add_argument(
+        "--env-file",
+        default=".env",
+        metavar="PATH",
+        help="dotenv file to load (default: .env)",
+    )
+    parser.add_argument(
+        "-1",
+        "--single-transaction",
+        action="store_true",
+        help="run each file in a single transaction",
+    )
+    parser.add_argument(
+        "-n",
+        "--dry-run",
+        action="store_true",
+        help="print the psql commands without running them",
+    )
 
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("reset", help=f"execute {RESET_FILE}").set_defaults(func=cmd_reset)
-    sub.add_parser("apply", help=f"apply all NN-name.sql files except {RESET_FILE}"
-                   ).set_defaults(func=cmd_apply)
+    sub.add_parser(
+        "apply", help=f"apply all NN-name.sql files except {RESET_FILE}"
+    ).set_defaults(func=cmd_apply)
     return parser
 
 

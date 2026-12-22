@@ -5,6 +5,7 @@ Prefix: /api (registered in app/__init__.py)
 Core:   app.system.users (Flask-free domain + raw SQL layer)
 Spec:   docs/users.md (BS-001 to BS-019, FR-001 to FR-017), docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import current_app, g, jsonify, make_response, request
@@ -153,9 +154,7 @@ def update_password():
         return _error_response(exc)
 
     g.current_user = None
-    resp = make_response(
-        jsonify({"ok": True, "sessions_closed": sessions_closed}), 200
-    )
+    resp = make_response(jsonify({"ok": True, "sessions_closed": sessions_closed}), 200)
     resp.delete_cookie(SESSION_COOKIE_NAME)
     return resp
 

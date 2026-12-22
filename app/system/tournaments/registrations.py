@@ -7,6 +7,7 @@ Spec:   docs/tournaments.md (BS-006..BS-011, FR-006..FR-010, FR-012)
 All functions accept a psycopg3 Connection with row_factory=dict_row and raise
 DomainError subclasses; never import Flask here.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -24,10 +25,10 @@ from app.system.core.errors import (
 
 from .types import RegistrationCounts, TournamentRegistrationsOverview
 
-
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
+
 
 def _parse_strict_int(value: Any, field_name: str) -> int:
     if isinstance(value, bool) or value is None:
@@ -42,7 +43,9 @@ def _parse_strict_int(value: Any, field_name: str) -> int:
     raise ValidationError(f"{field_name} must be an integer.")
 
 
-def _require_registration(cur: psycopg.Cursor[Any], registration_id: int) -> dict[str, Any]:
+def _require_registration(
+    cur: psycopg.Cursor[Any], registration_id: int
+) -> dict[str, Any]:
     cur.execute(
         """
         SELECT registration_id, tournament_id, team_id, status, seed,
@@ -85,6 +88,7 @@ def _require_tournament_organizer(
 # ---------------------------------------------------------------------------
 # Cross-module read/write helpers
 # ---------------------------------------------------------------------------
+
 
 def get_team_registration(
     conn: psycopg.Connection[Any],
@@ -154,6 +158,7 @@ def withdraw_team_prestart_registrations(
 # FR-010 — List registrations + status counts + remaining slots
 # ---------------------------------------------------------------------------
 
+
 def list_registrations(
     conn: psycopg.Connection[Any],
     tournament_id: int,
@@ -169,7 +174,9 @@ def list_registrations(
         if t is None:
             raise NotFoundError(f"Tournament {tournament_id} does not exist.")
         if t["organizer_id"] != actor_user_id:
-            raise AuthorizationError("Only the assigned organizer can view registrations.")
+            raise AuthorizationError(
+                "Only the assigned organizer can view registrations."
+            )
 
         cur.execute(
             """
@@ -225,6 +232,7 @@ def list_registrations(
 # FR-006 — Register a team (captain only)
 # ---------------------------------------------------------------------------
 
+
 def register_team(
     conn: psycopg.Connection[Any],
     tournament_id: int,
@@ -255,11 +263,15 @@ def register_team(
                     )
 
             # Delegate team existence, captaincy, status, game, and roster check to teams module
-            team = teams_system.get_team_roster_snapshot(conn, parsed_team_id, for_update=True)
+            team = teams_system.get_team_roster_snapshot(
+                conn, parsed_team_id, for_update=True
+            )
             if team["captain_id"] != actor_user_id:
                 raise AuthorizationError("Only the team captain can register the team.")
             if team["status"] != "active":
-                raise BusinessRuleError("Only active teams can register for tournaments.")
+                raise BusinessRuleError(
+                    "Only active teams can register for tournaments."
+                )
             if team["game_id"] != t["game_id"]:
                 raise BusinessRuleError(
                     "Team's game does not match the tournament's game."
@@ -280,7 +292,9 @@ def register_team(
                 )
                 approved_count = int(cur.fetchone()["n"])
                 if approved_count >= t["max_teams"]:
-                    raise BusinessRuleError("Tournament has reached its maximum team capacity.")
+                    raise BusinessRuleError(
+                        "Tournament has reached its maximum team capacity."
+                    )
 
                 cur.execute(
                     """
@@ -313,6 +327,7 @@ def register_team(
 # FR-007 — Withdraw a pending registration (captain only, BS-010: decided_* NULL)
 # ---------------------------------------------------------------------------
 
+
 def withdraw_registration(
     conn: psycopg.Connection[Any],
     registration_id: int,
@@ -333,7 +348,9 @@ def withdraw_registration(
                 "Only the team captain can withdraw the registration."
             )
         if team["status"] != "active":
-            raise BusinessRuleError("Only an active team's captain can withdraw a registration.")
+            raise BusinessRuleError(
+                "Only an active team's captain can withdraw a registration."
+            )
         if reg["status"] != "pending":
             raise BusinessRuleError(
                 f"Only pending registrations can be withdrawn "
@@ -358,6 +375,7 @@ def withdraw_registration(
 # FR-008 — Approve registration (TOCTOU-safe, BS-011)
 # ---------------------------------------------------------------------------
 
+
 def approve_registration(
     conn: psycopg.Connection[Any],
     registration_id: int,
@@ -381,11 +399,11 @@ def approve_registration(
                 )
 
         # Re-validate team is still active, same game, and has full roster via teams module
-        team = teams_system.get_team_roster_snapshot(conn, reg["team_id"], for_update=True)
+        team = teams_system.get_team_roster_snapshot(
+            conn, reg["team_id"], for_update=True
+        )
         if team["status"] != "active":
-            raise BusinessRuleError(
-                "Team is no longer active and cannot be approved."
-            )
+            raise BusinessRuleError("Team is no longer active and cannot be approved.")
         if team["game_id"] != t["game_id"]:
             raise BusinessRuleError(
                 "Team's game no longer matches the tournament's game."
@@ -427,6 +445,7 @@ def approve_registration(
 # FR-008 — Reject registration
 # ---------------------------------------------------------------------------
 
+
 def reject_registration(
     conn: psycopg.Connection[Any],
     registration_id: int,
@@ -464,6 +483,7 @@ def reject_registration(
 # ---------------------------------------------------------------------------
 # FR-009 — Update seed (BS-009)
 # ---------------------------------------------------------------------------
+
 
 def update_seed(
     conn: psycopg.Connection[Any],

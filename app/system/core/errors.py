@@ -4,6 +4,7 @@ Blueprints (HTTP/Jinja2 layer) catch these exceptions and translate them into
 appropriate HTTP status codes or form/flash messages without coupling domain
 logic to Flask.
 """
+
 from __future__ import annotations
 
 

@@ -9,6 +9,7 @@ Submodules:
   * bracket.py  — Bracket generation, readiness verification, scheduling, round format changes
   * results.py  — Result entry/correction, captain reports, review queue, confirm/reject
 """
+
 from .bracket import (
     generate_bracket,
     get_bracket,

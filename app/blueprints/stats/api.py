@@ -5,6 +5,7 @@ Prefix: /api/stats (registered in app/__init__.py)
 Core:   app.system.stats (Flask-free domain + raw SQL layer)
 Spec:   docs/stats.md (FR-001 to FR-007), docs/endpoints.md
 """
+
 from __future__ import annotations
 
 from flask import jsonify, request
@@ -91,7 +92,9 @@ def tournament_placements(tournament_id: int):
     except DomainError as exc:
         return _error_response(exc)
 
-    return jsonify({"tournament_id": tournament_id, "placements": [dict(row) for row in rows]}), 200
+    return jsonify(
+        {"tournament_id": tournament_id, "placements": [dict(row) for row in rows]}
+    ), 200
 
 
 @api_bp.route("/tournaments/<int:tournament_id>/history", methods=["GET"])
@@ -101,7 +104,9 @@ def tournament_status_timeline(tournament_id: int):
     except DomainError as exc:
         return _error_response(exc)
 
-    return jsonify({"tournament_id": tournament_id, "history": [dict(row) for row in rows]}), 200
+    return jsonify(
+        {"tournament_id": tournament_id, "history": [dict(row) for row in rows]}
+    ), 200
 
 
 # ---------------------------------------------------------------------------

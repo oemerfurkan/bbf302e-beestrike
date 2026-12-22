@@ -6,6 +6,7 @@ Spec:   docs/users.md (FR-001 to FR-004, BS-014), docs/endpoints.md
 Other blueprints import ``get_current_user``, ``login_required``, ``role_required``,
 ``get_json_object``, and ``_error_response`` from this module.
 """
+
 from __future__ import annotations
 
 from functools import wraps
@@ -92,7 +93,11 @@ def login_required(fn):
         if get_current_user() is None:
             if _is_api_request():
                 return jsonify({"error": "authentication required"}), 401
-            next_path = request.full_path.rstrip("?") if request.method == "GET" else request.path
+            next_path = (
+                request.full_path.rstrip("?")
+                if request.method == "GET"
+                else request.path
+            )
             return redirect(url_for("users.login_page", next=next_path))
         return fn(*args, **kwargs)
 
@@ -110,7 +115,9 @@ def role_required(*required_roles: str):
                 if _is_api_request():
                     return jsonify({"error": "authentication required"}), 401
                 next_path = (
-                    request.full_path.rstrip("?") if request.method == "GET" else request.path
+                    request.full_path.rstrip("?")
+                    if request.method == "GET"
+                    else request.path
                 )
                 return redirect(url_for("users.login_page", next=next_path))
             if not any(role in user["roles"] for role in required_roles):
