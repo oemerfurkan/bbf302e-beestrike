@@ -13,6 +13,7 @@ from typing import Any
 import psycopg
 from psycopg import errors as pg_errors
 
+from app.system import tournaments as tournaments_system
 from app.system.core.errors import (
     BusinessRuleError,
     ConflictError,
@@ -430,20 +431,11 @@ def deactivate_user(
                 )
                 join_requests_rejected += cur.rowcount
 
-                cur.execute(
-                    """
-                    UPDATE registrations r
-                    SET status = 'withdrawn',
-                        seed = NULL
-                    FROM tournaments t
-                    WHERE r.tournament_id = t.tournament_id
-                      AND r.team_id = %s
-                      AND r.status IN ('pending', 'approved')
-                      AND t.status IN ('draft', 'registration_open', 'registration_closed')
-                    """,
-                    (team_id,),
+                registrations_withdrawn += (
+                    tournaments_system.withdraw_team_prestart_registrations(
+                        conn, team_id
+                    )
                 )
-                registrations_withdrawn += cur.rowcount
                 teams_disbanded.append(team_id)
 
         # 4. Close any remaining active memberships on non-captained teams
