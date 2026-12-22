@@ -17,6 +17,7 @@ from .activity import get_player_activity
 from .admin import (
     activate_user,
     deactivate_user,
+    ensure_bootstrap_admins,
     grant_role,
     list_active_organizers,
     list_blocked_organizers,
@@ -71,6 +72,7 @@ __all__ = [
     "change_password",
     "close_user_session",
     "deactivate_user",
+    "ensure_bootstrap_admins",
     "expire_stale_sessions",
     "generate_session_token",
     "get_player_activity",

@@ -60,6 +60,7 @@ class AdminUserListRow(TypedDict):
     created_at: datetime
     deactivated_at: datetime | None
     roles: str
+    is_bootstrap_admin: bool
     active_session_count: int
     active_team_count: int
 

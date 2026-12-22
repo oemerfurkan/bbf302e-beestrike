@@ -33,8 +33,15 @@ def create_user(
     is_active: bool = True,
     gamertag: str | None = None,
     country_code: str | None = None,
+    bootstrap: bool = False,
+    granted_by: int | None = None,
 ) -> dict[str, Any]:
-    """Insert a user with the requested roles and optional player profile."""
+    """Insert a user with the requested roles and optional player profile.
+
+    By default, non-'player' roles receive a non-null ``granted_by`` so regular
+    test fixtures can be revoked/deactivated freely; pass ``bootstrap=True`` to
+    create a protected initial bootstrap admin (``granted_by = NULL``).
+    """
     seq = _next_id()
     uname = username or f"user_{seq}"
     uemail = email or f"{uname}@test.beestrike.local"
@@ -52,14 +59,18 @@ def create_user(
         user = dict(cur.fetchone())
 
         for role_name in dict.fromkeys(roles):
+            if role_name == "player" or bootstrap:
+                granter = None
+            else:
+                granter = granted_by if granted_by is not None else user["user_id"]
             cur.execute(
                 """
                 INSERT INTO user_roles (user_id, role_id, granted_by)
-                SELECT %s, role_id, NULL
+                SELECT %s, role_id, %s
                 FROM roles
                 WHERE role_name = %s
                 """,
-                (user["user_id"], role_name),
+                (user["user_id"], granter, role_name),
             )
 
         if gamertag is not None:

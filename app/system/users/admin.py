@@ -9,10 +9,11 @@ Spec:   docs/users.md (BS-005, BS-008, BS-009, BS-011, BS-013, BS-019,
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping, Sequence
 
 import psycopg
 from psycopg import errors as pg_errors
+from werkzeug.security import generate_password_hash
 
 from app.system import tournaments as tournaments_system
 from app.system.core.errors import (
@@ -25,12 +26,110 @@ from app.system.core.errors import (
 from .sessions import get_user_roles
 from .types import (
     DEFAULT_SESSION_TIMEOUT_MINUTES,
+    MIN_PASSWORD_LENGTH,
     AdminUserListRow,
     BlockedOrganizerRow,
     OrganizerOptionRow,
     ReassignableTournamentRow,
     UserAccountRow,
 )
+
+
+# ---------------------------------------------------------------------------
+# Bootstrap administrators (BS-011): granted_by IS NULL -> protected
+# ---------------------------------------------------------------------------
+
+
+def ensure_bootstrap_admins(
+    conn: psycopg.Connection[Any],
+    admins: Sequence[Mapping[str, Any]],
+) -> list[UserAccountRow]:
+    """Ensure every configured initial admin exists, is active, and holds bootstrap roles.
+
+    Initial administrators receive 'player', 'organizer', and 'admin' roles with
+    ``granted_by = NULL`` so the system can reliably distinguish bootstrap admins
+    from later delegated admins and prevent their deactivation or role revocation.
+    """
+    ensured: list[UserAccountRow] = []
+    if not admins:
+        return ensured
+
+    for entry in admins:
+        username = (entry.get("username") or "").strip()
+        password = entry.get("password") or ""
+        email = (entry.get("email") or f"{username}@beestrike.local").strip()
+
+        if len(username) < 3 or len(username) > 30:
+            raise ValidationError(
+                f"Bootstrap admin username '{username}' must be 3–30 characters."
+            )
+        if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
+            raise ValidationError(
+                f"Bootstrap admin '{username}' password must be at least {MIN_PASSWORD_LENGTH} characters."
+            )
+
+        with conn.transaction(), conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT user_id, username, email, is_active, created_at, deactivated_at
+                FROM users
+                WHERE LOWER(username) = LOWER(%s)
+                   OR LOWER(email) = LOWER(%s)
+                LIMIT 1
+                FOR UPDATE
+                """,
+                (username, email),
+            )
+            user = cur.fetchone()
+            if user is None:
+                pw_hash = generate_password_hash(password)
+                cur.execute(
+                    """
+                    INSERT INTO users (username, email, password_hash, is_active)
+                    VALUES (%s, %s, %s, TRUE)
+                    RETURNING user_id, username, email, is_active, created_at, deactivated_at
+                    """,
+                    (username, email, pw_hash),
+                )
+                user = cur.fetchone()
+            elif not user["is_active"]:
+                cur.execute(
+                    """
+                    UPDATE users
+                    SET is_active = TRUE, deactivated_at = NULL
+                    WHERE user_id = %s
+                    RETURNING user_id, username, email, is_active, created_at, deactivated_at
+                    """,
+                    (user["user_id"],),
+                )
+                user = cur.fetchone()
+
+            for role_name in ("player", "organizer", "admin"):
+                cur.execute(
+                    """
+                    INSERT INTO user_roles (user_id, role_id, granted_by)
+                    SELECT %s, role_id, NULL
+                    FROM roles
+                    WHERE role_name = %s
+                    ON CONFLICT (user_id, role_id) DO UPDATE
+                    SET granted_by = NULL
+                    """,
+                    (user["user_id"], role_name),
+                )
+
+        ensured.append(
+            {
+                "user_id": user["user_id"],
+                "username": user["username"],
+                "email": user["email"],
+                "is_active": user["is_active"],
+                "created_at": user["created_at"],
+                "deactivated_at": user["deactivated_at"],
+                "roles": get_user_roles(conn, user["user_id"]),
+            }
+        )
+
+    return ensured
 
 
 # ---------------------------------------------------------------------------
@@ -75,6 +174,10 @@ def list_users_for_admin(
                    STRING_AGG(DISTINCT r.role_name, ', ' ORDER BY r.role_name),
                    ''
                ) AS roles,
+               COALESCE(
+                   BOOL_OR(r.role_name IN ('admin', 'organizer') AND ur.granted_by IS NULL),
+                   FALSE
+               ) AS is_bootstrap_admin,
                COUNT(DISTINCT s.session_id) FILTER (
                    WHERE s.ended_at IS NULL
                      AND s.last_seen_at >= now() - make_interval(mins => %s)
@@ -222,6 +325,25 @@ def deactivate_user(
             raise NotFoundError(f"User {target_user_id} does not exist.")
         if not user["is_active"]:
             raise BusinessRuleError("User is already deactivated.")
+
+        # Guard 0 (BS-011): bootstrap admin accounts (granted_by IS NULL on admin/organizer)
+        # cannot be deactivated.
+        cur.execute(
+            """
+            SELECT 1
+            FROM user_roles ur
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE ur.user_id = %s
+              AND r.role_name IN ('admin', 'organizer')
+              AND ur.granted_by IS NULL
+            LIMIT 1
+            """,
+            (target_user_id,),
+        )
+        if cur.fetchone() is not None:
+            raise BusinessRuleError(
+                "Cannot deactivate a bootstrap administrator account."
+            )
 
         # Guard 1: unfinished tournaments organized by this user
         cur.execute(
@@ -560,6 +682,27 @@ def revoke_role(
         user = cur.fetchone()
         if user is None:
             raise NotFoundError(f"User {target_user_id} does not exist.")
+
+        # BS-011: bootstrap admin/organizer roles (granted_by IS NULL) cannot be revoked
+        cur.execute(
+            """
+            SELECT ur.granted_by
+            FROM user_roles ur
+            JOIN roles r ON r.role_id = ur.role_id
+            WHERE ur.user_id = %s
+              AND r.role_name = %s
+            """,
+            (target_user_id, clean_role),
+        )
+        role_row = cur.fetchone()
+        if role_row is None:
+            raise NotFoundError(
+                f"User {target_user_id} does not hold the '{clean_role}' role."
+            )
+        if clean_role in ("admin", "organizer") and role_row["granted_by"] is None:
+            raise BusinessRuleError(
+                f"Cannot revoke the bootstrap '{clean_role}' role from an initial administrator."
+            )
 
         if clean_role == "organizer":
             cur.execute(

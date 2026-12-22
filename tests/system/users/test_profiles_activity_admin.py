@@ -327,3 +327,41 @@ def test_admin_lookup_helpers_list_reassignable_tournaments_and_active_organizer
 
     organizers = users_system.list_active_organizers(db_conn)
     assert [o["user_id"] for o in organizers] == [org1["user_id"]]
+
+
+@pytest.mark.system
+def test_bootstrap_admins_are_idempotent_and_protected_from_revocation_and_deactivation(
+    db_conn,
+):
+    """BS-011: Bootstrap admins (granted_by IS NULL) cannot be deactivated or demoted."""
+    cfg = [{"username": "root_boss", "password": "RootPassword123!"}]
+    first = users_system.ensure_bootstrap_admins(db_conn, cfg)
+    second = users_system.ensure_bootstrap_admins(db_conn, cfg)
+    assert len(first) == 1
+    assert first[0]["user_id"] == second[0]["user_id"]
+    assert set(first[0]["roles"]) == {"player", "organizer", "admin"}
+    root_id = first[0]["user_id"]
+
+    # Add a second (delegated) admin so the "last active admin" guard does not mask bootstrap protection
+    delegated = create_user(db_conn, username="delegated_adm", roles=("player",))
+    users_system.grant_role(db_conn, delegated["user_id"], "admin", root_id)
+    users_system.grant_role(db_conn, delegated["user_id"], "organizer", root_id)
+
+    # Bootstrap admin cannot lose 'admin' or 'organizer' role, nor be deactivated
+    with pytest.raises(BusinessRuleError, match="bootstrap"):
+        users_system.revoke_role(db_conn, root_id, "admin")
+    with pytest.raises(BusinessRuleError, match="bootstrap"):
+        users_system.revoke_role(db_conn, root_id, "organizer")
+    with pytest.raises(BusinessRuleError, match="bootstrap"):
+        users_system.deactivate_user(db_conn, root_id)
+
+    # Q-01 accurately flags is_bootstrap_admin
+    rows = {r["user_id"]: r for r in users_system.list_users_for_admin(db_conn)}
+    assert rows[root_id]["is_bootstrap_admin"] is True
+    assert rows[delegated["user_id"]]["is_bootstrap_admin"] is False
+
+    # Delegated admin CAN be demoted and deactivated cleanly
+    users_system.revoke_role(db_conn, delegated["user_id"], "admin")
+    users_system.revoke_role(db_conn, delegated["user_id"], "organizer")
+    res = users_system.deactivate_user(db_conn, delegated["user_id"])
+    assert res["user"]["is_active"] is False

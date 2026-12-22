@@ -72,7 +72,12 @@
         {% for u in users %}
           <tr class="hover:bg-slate-800/40 transition align-middle">
             <td class="px-5 py-3.5">
-              <div class="font-semibold text-white">{{ u.username }}</div>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-white">{{ u.username }}</span>
+                {% if u.is_bootstrap_admin %}
+                  <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-semibold uppercase tracking-wide" title="Initial protected administrator">Bootstrap</span>
+                {% endif %}
+              </div>
               <div class="text-xs text-slate-400">{{ u.email }}</div>
             </td>
             <td class="px-4 py-3.5 whitespace-nowrap">
@@ -83,7 +88,7 @@
                 {% for role in u.role_list %}
                   <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     {{ role }}
-                    {% if role != 'player' %}
+                    {% if role != 'player' and not (u.is_bootstrap_admin and role in ('admin', 'organizer')) %}
                       <form method="post" action="{{ url_for('users.admin_revoke_role_action', user_id=u.user_id, role_name=role) }}" class="inline">
                         <button
                           type="submit"
@@ -123,7 +128,9 @@
               {% endif %}
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
-              {% if u.is_active %}
+              {% if u.is_bootstrap_admin %}
+                <span class="text-xs font-medium text-slate-500" title="Bootstrap administrators cannot be deactivated">Protected</span>
+              {% elif u.is_active %}
                 <form method="post"
                       action="{{ url_for('users.admin_deactivate_action', user_id=u.user_id) }}"
                       data-confirm="Deactivate account '{{ u.username }}'? Their open sessions will be closed."

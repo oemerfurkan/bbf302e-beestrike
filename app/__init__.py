@@ -1,10 +1,29 @@
 import os
 
+import psycopg
 from flask import Flask, render_template, send_from_directory
+from psycopg.rows import dict_row
 
 from config import Config
 
 from . import db
+
+
+def _sync_bootstrap_admins(app: Flask) -> None:
+    """Create/activate any bootstrap admins declared in Config.ADMINS on startup."""
+    admins = app.config.get("ADMINS") or []
+    db_url = app.config.get("DATABASE_URL")
+    if app.config.get("TESTING") or not admins or not db_url:
+        return
+    try:
+        from .system.users import ensure_bootstrap_admins
+
+        with psycopg.connect(db_url, row_factory=dict_row, connect_timeout=2) as conn:
+            ensure_bootstrap_admins(conn, admins)
+            conn.commit()
+    except psycopg.Error:
+        # Allow commands like `flask routes` or startup before schema init without crashing.
+        pass
 
 
 def create_app(config_class=Config):
@@ -53,5 +72,7 @@ def create_app(config_class=Config):
             "favicon.ico",
             mimetype="image/vnd.microsoft.icon",
         )
+
+    _sync_bootstrap_admins(app)
 
     return app
