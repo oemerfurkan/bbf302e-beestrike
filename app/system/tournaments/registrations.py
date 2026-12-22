@@ -1,8 +1,8 @@
-"""Tournament registration management (Flask-free domain logic).
+"""Tournament registration management and seeding (Flask-free domain logic).
 
-Owner:  Muhammet Ahmet Saydam / Mehmet Raşit Arda
-Tables: registrations, tournaments, teams, team_memberships, games
-Spec:   docs/tournaments.md (FR-013..FR-021)
+Owner:  Mehmet Raşit Arda
+Tables: registrations (team/captain/roster checks delegated to app.system.teams)
+Spec:   docs/tournaments.md (BS-006..BS-011, FR-006..FR-010, FR-012)
 
 All functions accept a psycopg3 Connection with row_factory=dict_row and raise
 DomainError subclasses; never import Flask here.
@@ -13,6 +13,7 @@ from typing import Any
 
 import psycopg
 
+from app.system import teams as teams_system
 from app.system.core.errors import (
     AuthorizationError,
     BusinessRuleError,
@@ -21,12 +22,27 @@ from app.system.core.errors import (
     ValidationError,
 )
 
+from .types import RegistrationCounts, TournamentRegistrationsOverview
+
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Internal helpers
 # ---------------------------------------------------------------------------
 
-def _require_registration(cur, registration_id: int) -> dict[str, Any]:
+def _parse_strict_int(value: Any, field_name: str) -> int:
+    if isinstance(value, bool) or value is None:
+        raise ValidationError(f"{field_name} must be an integer.")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip():
+        try:
+            return int(value.strip())
+        except ValueError as exc:
+            raise ValidationError(f"{field_name} must be an integer.") from exc
+    raise ValidationError(f"{field_name} must be an integer.")
+
+
+def _require_registration(cur: psycopg.Cursor[Any], registration_id: int) -> dict[str, Any]:
     cur.execute(
         """
         SELECT registration_id, tournament_id, team_id, status, seed,
@@ -43,7 +59,11 @@ def _require_registration(cur, registration_id: int) -> dict[str, Any]:
     return row
 
 
-def _require_tournament_organizer(cur, tournament_id: int, actor_user_id: int) -> dict[str, Any]:
+def _require_tournament_organizer(
+    cur: psycopg.Cursor[Any],
+    tournament_id: int,
+    actor_user_id: int,
+) -> dict[str, Any]:
     """Lock and return the tournament row; raise AuthorizationError if actor is not organizer."""
     cur.execute(
         """
@@ -62,36 +82,68 @@ def _require_tournament_organizer(cur, tournament_id: int, actor_user_id: int) -
     return t
 
 
-def _get_team_captain(cur, team_id: int) -> int | None:
-    cur.execute(
-        """
-        SELECT u.user_id
-        FROM team_memberships tm
-        JOIN users u ON u.user_id = tm.user_id
-        WHERE tm.team_id = %s
-          AND tm.role = 'captain'
-          AND tm.left_at IS NULL
-        LIMIT 1
-        """,
-        (team_id,),
-    )
-    row = cur.fetchone()
-    return row["user_id"] if row else None
+# ---------------------------------------------------------------------------
+# Cross-module read/write helpers
+# ---------------------------------------------------------------------------
+
+def get_approved_registrations(
+    conn: psycopg.Connection[Any],
+    tournament_id: int,
+) -> list[dict[str, Any]]:
+    """Return approved team_ids and seeds for ``tournament_id``, ordered by seed ASC NULLS LAST."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT team_id, seed
+            FROM registrations
+            WHERE tournament_id = %s AND status = 'approved'
+            ORDER BY seed ASC NULLS LAST, registered_at ASC
+            """,
+            (tournament_id,),
+        )
+        return list(cur.fetchall())
+
+
+def withdraw_team_prestart_registrations(
+    conn: psycopg.Connection[Any],
+    team_id: int,
+) -> int:
+    """Withdraw a disbanded team's pending/approved registrations in pre-start tournaments (FR-012).
+
+    Runs inside the caller's transaction (called by Users FR-015 on solo-captain
+    account deactivation). Clears ``seed`` per BS-009 and preserves any existing
+    organizer decision audit trail (``decided_by`` / ``decided_at``) per BS-010.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE registrations r
+            SET status = 'withdrawn',
+                seed = NULL
+            FROM tournaments t
+            WHERE r.tournament_id = t.tournament_id
+              AND r.team_id = %s
+              AND r.status IN ('pending', 'approved')
+              AND t.status IN ('draft', 'registration_open', 'registration_closed')
+            """,
+            (team_id,),
+        )
+        return cur.rowcount
 
 
 # ---------------------------------------------------------------------------
-# List registrations for a tournament
+# FR-010 — List registrations + status counts + remaining slots
 # ---------------------------------------------------------------------------
 
 def list_registrations(
     conn: psycopg.Connection[Any],
     tournament_id: int,
     actor_user_id: int,
-) -> list[dict[str, Any]]:
-    """Return all registrations for a tournament (organizer only)."""
+) -> TournamentRegistrationsOverview:
+    """Return all registrations, per-status counts, and remaining slots (FR-010, organizer*)."""
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT organizer_id FROM tournaments WHERE tournament_id = %s",
+            "SELECT organizer_id, max_teams FROM tournaments WHERE tournament_id = %s",
             (tournament_id,),
         )
         t = cur.fetchone()
@@ -120,119 +172,121 @@ def list_registrations(
             FROM registrations r
             JOIN teams tm ON tm.team_id = r.team_id
             WHERE r.tournament_id = %s
-            ORDER BY r.registered_at ASC
+            ORDER BY r.registered_at ASC, r.registration_id ASC
             """,
             (tournament_id,),
         )
-        return cur.fetchall()
+        rows = list(cur.fetchall())
+
+    counts: RegistrationCounts = {
+        "pending": 0,
+        "approved": 0,
+        "rejected": 0,
+        "withdrawn": 0,
+        "total": len(rows),
+    }
+    for row in rows:
+        st = row["status"]
+        if st in counts:
+            counts[st] += 1  # type: ignore[literal-required]
+
+    max_teams = int(t["max_teams"])
+    remaining_slots = max(0, max_teams - counts["approved"])
+
+    return {
+        "tournament_id": tournament_id,
+        "max_teams": max_teams,
+        "remaining_slots": remaining_slots,
+        "counts": counts,
+        "registrations": rows,
+    }
 
 
 # ---------------------------------------------------------------------------
-# Register a team
+# FR-006 — Register a team (captain only)
 # ---------------------------------------------------------------------------
 
 def register_team(
     conn: psycopg.Connection[Any],
     tournament_id: int,
-    team_id: int,
+    team_id: Any,
     actor_user_id: int,
 ) -> dict[str, Any]:
-    """Submit a registration for a team (captain only). Returns the new registration row."""
-    with conn.transaction(), conn.cursor() as cur:
-        # Fetch and lock tournament (FOR UPDATE to prevent concurrent over-registration)
-        cur.execute(
-            """
-            SELECT tournament_id, status, max_teams, game_id
-            FROM tournaments
-            WHERE tournament_id = %s
-            FOR UPDATE
-            """,
-            (tournament_id,),
-        )
-        t = cur.fetchone()
-        if t is None:
-            raise NotFoundError(f"Tournament {tournament_id} does not exist.")
-        if t["status"] != "registration_open":
-            raise BusinessRuleError(
-                f"Tournament is not open for registration (status: '{t['status']}')."
-            )
+    """Submit a registration for a team (FR-006, captain only)."""
+    parsed_team_id = _parse_strict_int(team_id, "team_id")
 
-        # Fetch team
-        cur.execute(
-            "SELECT team_id, game_id, status FROM teams WHERE team_id = %s",
-            (team_id,),
-        )
-        team = cur.fetchone()
-        if team is None:
-            raise NotFoundError(f"Team {team_id} does not exist.")
+    with conn.transaction():
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT tournament_id, status, max_teams, game_id
+                FROM tournaments
+                WHERE tournament_id = %s
+                FOR UPDATE
+                """,
+                (tournament_id,),
+            )
+            t = cur.fetchone()
+            if t is None:
+                raise NotFoundError(f"Tournament {tournament_id} does not exist.")
+            if t["status"] != "registration_open":
+                raise BusinessRuleError(
+                    f"Tournament is not open for registration (status: '{t['status']}')."
+                )
+
+        # Delegate team existence, captaincy, status, game, and roster check to teams module
+        team = teams_system.get_team_roster_snapshot(conn, parsed_team_id, for_update=True)
+        if team["captain_id"] != actor_user_id:
+            raise AuthorizationError("Only the team captain can register the team.")
         if team["status"] != "active":
             raise BusinessRuleError("Only active teams can register for tournaments.")
         if team["game_id"] != t["game_id"]:
             raise BusinessRuleError(
                 "Team's game does not match the tournament's game."
             )
-
-        # Verify actor is captain
-        captain_id = _get_team_captain(cur, team_id)
-        if captain_id != actor_user_id:
-            raise AuthorizationError("Only the team captain can register the team.")
-
-        # Check full roster (team_size from games)
-        cur.execute("SELECT team_size FROM games WHERE game_id = %s", (t["game_id"],))
-        game = cur.fetchone()
-        cur.execute(
-            """
-            SELECT COUNT(*) AS n FROM team_memberships
-            WHERE team_id = %s AND left_at IS NULL
-            """,
-            (team_id,),
-        )
-        roster_count = cur.fetchone()["n"]
-        if roster_count != game["team_size"]:
+        if team["active_roster_size"] != team["required_team_size"]:
             raise BusinessRuleError(
-                f"Team must have exactly {game['team_size']} active members "
-                f"(currently {roster_count})."
+                f"Team must have exactly {team['required_team_size']} active members "
+                f"(currently {team['active_roster_size']})."
             )
 
-        # Check capacity
-        cur.execute(
-            """
-            SELECT COUNT(*) AS n FROM registrations
-            WHERE tournament_id = %s AND status = 'approved'
-            """,
-            (tournament_id,),
-        )
-        approved_count = cur.fetchone()["n"]
-        if approved_count >= t["max_teams"]:
-            raise BusinessRuleError("Tournament has reached its maximum team capacity.")
-
-        # Check duplicate registration
-        cur.execute(
-            """
-            SELECT registration_id FROM registrations
-            WHERE tournament_id = %s AND team_id = %s
-            """,
-            (tournament_id, team_id),
-        )
-        existing = cur.fetchone()
-        if existing is not None:
-            raise ConflictError(
-                f"Team {team_id} is already registered for tournament {tournament_id}."
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS n FROM registrations
+                WHERE tournament_id = %s AND status = 'approved'
+                """,
+                (tournament_id,),
             )
+            approved_count = int(cur.fetchone()["n"])
+            if approved_count >= t["max_teams"]:
+                raise BusinessRuleError("Tournament has reached its maximum team capacity.")
 
-        cur.execute(
-            """
-            INSERT INTO registrations (tournament_id, team_id, status)
-            VALUES (%s, %s, 'pending')
-            RETURNING registration_id, tournament_id, team_id, status, registered_at
-            """,
-            (tournament_id, team_id),
-        )
-        return cur.fetchone()
+            cur.execute(
+                """
+                SELECT registration_id FROM registrations
+                WHERE tournament_id = %s AND team_id = %s
+                """,
+                (tournament_id, parsed_team_id),
+            )
+            if cur.fetchone() is not None:
+                raise ConflictError(
+                    f"Team {parsed_team_id} is already registered for tournament {tournament_id}."
+                )
+
+            cur.execute(
+                """
+                INSERT INTO registrations (tournament_id, team_id, status)
+                VALUES (%s, %s, 'pending')
+                RETURNING registration_id, tournament_id, team_id, status, registered_at
+                """,
+                (tournament_id, parsed_team_id),
+            )
+            return cur.fetchone()
 
 
 # ---------------------------------------------------------------------------
-# Withdraw registration
+# FR-007 — Withdraw a pending registration (captain only, BS-010: decided_* NULL)
 # ---------------------------------------------------------------------------
 
 def withdraw_registration(
@@ -240,35 +294,44 @@ def withdraw_registration(
     registration_id: int,
     actor_user_id: int,
 ) -> dict[str, Any]:
-    """Withdraw a pending registration (captain of registered team only)."""
-    with conn.transaction(), conn.cursor() as cur:
-        reg = _require_registration(cur, registration_id)
+    """Withdraw a pending registration (FR-007, captain only).
+
+    Per BS-010, captain withdrawal does NOT populate ``decided_by`` or ``decided_at``
+    (those fields are strictly for organizer approve/reject decisions).
+    """
+    with conn.transaction():
+        with conn.cursor() as cur:
+            reg = _require_registration(cur, registration_id)
+
+        team = teams_system.get_team_roster_snapshot(conn, reg["team_id"])
+        if team["captain_id"] != actor_user_id:
+            raise AuthorizationError(
+                "Only the team captain can withdraw the registration."
+            )
+        if team["status"] != "active":
+            raise BusinessRuleError("Only an active team's captain can withdraw a registration.")
         if reg["status"] != "pending":
             raise BusinessRuleError(
                 f"Only pending registrations can be withdrawn "
                 f"(current status: '{reg['status']}')."
             )
-        # Verify actor is captain of the team
-        captain_id = _get_team_captain(cur, reg["team_id"])
-        if captain_id != actor_user_id:
-            raise AuthorizationError(
-                "Only the team captain can withdraw the registration."
-            )
 
-        cur.execute(
-            """
-            UPDATE registrations
-            SET status = 'withdrawn', decided_by = %s, decided_at = now()
-            WHERE registration_id = %s
-            RETURNING registration_id, tournament_id, team_id, status
-            """,
-            (actor_user_id, registration_id),
-        )
-        return cur.fetchone()
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE registrations
+                SET status = 'withdrawn'
+                WHERE registration_id = %s
+                RETURNING registration_id, tournament_id, team_id, status,
+                          decided_by, decided_at
+                """,
+                (registration_id,),
+            )
+            return cur.fetchone()
 
 
 # ---------------------------------------------------------------------------
-# Approve registration (TOCTOU-safe)
+# FR-008 — Approve registration (TOCTOU-safe, BS-011)
 # ---------------------------------------------------------------------------
 
 def approve_registration(
@@ -276,31 +339,25 @@ def approve_registration(
     registration_id: int,
     actor_user_id: int,
 ) -> dict[str, Any]:
-    """Approve a pending registration with capacity re-check (TOCTOU-safe)."""
-    with conn.transaction(), conn.cursor() as cur:
-        reg = _require_registration(cur, registration_id)
-        if reg["status"] != "pending":
-            raise BusinessRuleError(
-                f"Only pending registrations can be approved "
-                f"(current status: '{reg['status']}')."
-            )
+    """Approve a pending registration with atomic capacity & roster re-check (FR-008, BS-011)."""
+    with conn.transaction():
+        with conn.cursor() as cur:
+            reg = _require_registration(cur, registration_id)
+            t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
 
-        # Lock tournament row for capacity check
-        t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
-        if t["status"] != "registration_open":
-            raise BusinessRuleError(
-                f"Tournament is not in registration_open status "
-                f"(current: '{t['status']}')."
-            )
+            if reg["status"] != "pending":
+                raise BusinessRuleError(
+                    f"Only pending registrations can be approved "
+                    f"(current status: '{reg['status']}')."
+                )
+            if t["status"] != "registration_open":
+                raise BusinessRuleError(
+                    f"Tournament is not in registration_open status "
+                    f"(current: '{t['status']}')."
+                )
 
-        # Re-validate team is still active, same game, and has a full roster (FR-008)
-        cur.execute(
-            "SELECT game_id, status FROM teams WHERE team_id = %s",
-            (reg["team_id"],),
-        )
-        team = cur.fetchone()
-        if team is None:
-            raise NotFoundError(f"Team {reg['team_id']} no longer exists.")
+        # Re-validate team is still active, same game, and has full roster via teams module
+        team = teams_system.get_team_roster_snapshot(conn, reg["team_id"], for_update=True)
         if team["status"] != "active":
             raise BusinessRuleError(
                 "Team is no longer active and cannot be approved."
@@ -309,51 +366,41 @@ def approve_registration(
             raise BusinessRuleError(
                 "Team's game no longer matches the tournament's game."
             )
-
-        cur.execute("SELECT team_size FROM games WHERE game_id = %s", (t["game_id"],))
-        game = cur.fetchone()
-        cur.execute(
-            """
-            SELECT COUNT(*) AS n FROM team_memberships
-            WHERE team_id = %s AND left_at IS NULL
-            """,
-            (reg["team_id"],),
-        )
-        roster_count = cur.fetchone()["n"]
-        if roster_count != game["team_size"]:
+        if team["active_roster_size"] != team["required_team_size"]:
             raise BusinessRuleError(
-                f"Team must have exactly {game['team_size']} active members "
-                f"(currently {roster_count}). Cannot approve."
+                f"Team must have exactly {team['required_team_size']} active members "
+                f"(currently {team['active_roster_size']}). Cannot approve."
             )
 
-        # Re-check capacity (TOCTOU)
-        cur.execute(
-            """
-            SELECT COUNT(*) AS n FROM registrations
-            WHERE tournament_id = %s AND status = 'approved'
-            """,
-            (reg["tournament_id"],),
-        )
-        approved_count = cur.fetchone()["n"]
-        if approved_count >= t["max_teams"]:
-            raise BusinessRuleError(
-                "Tournament has reached its maximum team capacity. Cannot approve."
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT COUNT(*) AS n FROM registrations
+                WHERE tournament_id = %s AND status = 'approved'
+                """,
+                (reg["tournament_id"],),
             )
+            approved_count = int(cur.fetchone()["n"])
+            if approved_count >= t["max_teams"]:
+                raise BusinessRuleError(
+                    "Tournament has reached its maximum team capacity. Cannot approve."
+                )
 
-        cur.execute(
-            """
-            UPDATE registrations
-            SET status = 'approved', decided_by = %s, decided_at = now()
-            WHERE registration_id = %s
-            RETURNING registration_id, tournament_id, team_id, status
-            """,
-            (actor_user_id, registration_id),
-        )
-        return cur.fetchone()
+            cur.execute(
+                """
+                UPDATE registrations
+                SET status = 'approved', decided_by = %s, decided_at = now()
+                WHERE registration_id = %s
+                RETURNING registration_id, tournament_id, team_id, status,
+                          decided_by, decided_at
+                """,
+                (actor_user_id, registration_id),
+            )
+            return cur.fetchone()
 
 
 # ---------------------------------------------------------------------------
-# Reject registration
+# FR-008 — Reject registration
 # ---------------------------------------------------------------------------
 
 def reject_registration(
@@ -361,23 +408,16 @@ def reject_registration(
     registration_id: int,
     actor_user_id: int,
 ) -> dict[str, Any]:
-    """Reject a pending registration (organizer only)."""
+    """Reject a pending registration (FR-008, organizer* only)."""
     with conn.transaction(), conn.cursor() as cur:
         reg = _require_registration(cur, registration_id)
+        t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
+
         if reg["status"] != "pending":
             raise BusinessRuleError(
                 f"Only pending registrations can be rejected "
                 f"(current status: '{reg['status']}')."
             )
-
-        # Verify organizer and tournament status
-        cur.execute(
-            "SELECT organizer_id, status FROM tournaments WHERE tournament_id = %s",
-            (reg["tournament_id"],),
-        )
-        t = cur.fetchone()
-        if t["organizer_id"] != actor_user_id:
-            raise AuthorizationError("Only the assigned organizer can reject registrations.")
         if t["status"] != "registration_open":
             raise BusinessRuleError(
                 f"Registrations can only be rejected while tournament is in "
@@ -389,7 +429,8 @@ def reject_registration(
             UPDATE registrations
             SET status = 'rejected', decided_by = %s, decided_at = now()
             WHERE registration_id = %s
-            RETURNING registration_id, tournament_id, team_id, status
+            RETURNING registration_id, tournament_id, team_id, status,
+                      decided_by, decided_at
             """,
             (actor_user_id, registration_id),
         )
@@ -397,7 +438,7 @@ def reject_registration(
 
 
 # ---------------------------------------------------------------------------
-# Update seed
+# FR-009 — Update seed (BS-009)
 # ---------------------------------------------------------------------------
 
 def update_seed(
@@ -406,47 +447,39 @@ def update_seed(
     actor_user_id: int,
     seed: int | None,
 ) -> dict[str, Any]:
-    """Set or clear the seed for an approved registration (organizer only).
-
-    Allowed when tournament is registration_open or registration_closed.
-    Seed must be in [1, max_teams] and unique within the tournament (or null).
-    """
+    """Set or clear the seed for an approved registration (FR-009, organizer* only)."""
     with conn.transaction(), conn.cursor() as cur:
         reg = _require_registration(cur, registration_id)
+        t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
+
         if reg["status"] != "approved":
             raise BusinessRuleError(
                 f"Only approved registrations can have a seed assigned "
                 f"(current status: '{reg['status']}')."
             )
-
-        # Fetch and lock tournament
-        t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
         if t["status"] not in ("registration_open", "registration_closed"):
             raise BusinessRuleError(
                 f"Seeds can only be assigned when tournament is 'registration_open' or "
                 f"'registration_closed' (current: '{t['status']}')."
             )
 
+        parsed_seed: int | None = None
         if seed is not None:
-            try:
-                seed = int(seed)
-            except (TypeError, ValueError):
-                raise ValidationError("seed must be an integer.")
-            if seed < 1 or seed > t["max_teams"]:
+            parsed_seed = _parse_strict_int(seed, "seed")
+            if parsed_seed < 1 or parsed_seed > t["max_teams"]:
                 raise ValidationError(
-                    f"seed must be between 1 and {t['max_teams']} (got {seed})."
+                    f"seed must be between 1 and {t['max_teams']} (got {parsed_seed})."
                 )
-            # Uniqueness check (excluding the current registration)
             cur.execute(
                 """
                 SELECT registration_id FROM registrations
                 WHERE tournament_id = %s AND seed = %s AND registration_id <> %s
                 """,
-                (reg["tournament_id"], seed, registration_id),
+                (reg["tournament_id"], parsed_seed, registration_id),
             )
             if cur.fetchone() is not None:
                 raise ConflictError(
-                    f"Seed {seed} is already assigned to another team in this tournament."
+                    f"Seed {parsed_seed} is already assigned to another team in this tournament."
                 )
 
         cur.execute(
@@ -456,6 +489,6 @@ def update_seed(
             WHERE registration_id = %s
             RETURNING registration_id, tournament_id, team_id, status, seed
             """,
-            (seed, registration_id),
+            (parsed_seed, registration_id),
         )
         return cur.fetchone()
