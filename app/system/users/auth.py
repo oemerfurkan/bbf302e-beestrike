@@ -35,8 +35,10 @@ def register_user(
     Enforces case-insensitive uniqueness on username and email through database
     unique indexes and hashes passwords with Werkzeug (salted hash, never plain text).
     """
-    clean_username = (username or "").strip()
-    clean_email = (email or "").strip()
+    if not isinstance(username, str) or not isinstance(email, str) or not isinstance(password, str):
+        raise ValidationError("Username, email, and password must be strings.")
+    clean_username = username.strip()
+    clean_email = email.strip()
 
     if len(clean_username) < 3 or len(clean_username) > 30:
         raise ValidationError("Username must be between 3 and 30 characters.")
@@ -108,7 +110,9 @@ def login_user(
     Returns the opaque session token (to be sent to the client), session metadata,
     and the authenticated user summary (without password_hash).
     """
-    identifier = (username or "").strip()
+    if not isinstance(username, str) or not isinstance(password, str):
+        raise AuthenticationError("Username and password are required.")
+    identifier = username.strip()
     if not identifier or not password:
         raise AuthenticationError("Username and password are required.")
 
@@ -176,7 +180,7 @@ def change_password(
 
     Returns the number of sessions closed.
     """
-    if not current_password or not new_password:
+    if not isinstance(current_password, str) or not isinstance(new_password, str) or not current_password or not new_password:
         raise ValidationError("Current password and new password are required.")
     if len(new_password) < MIN_PASSWORD_LENGTH:
         raise ValidationError(

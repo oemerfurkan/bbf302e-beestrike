@@ -15,9 +15,29 @@ from psycopg import errors as pg_errors
 
 from app.system.core.errors import ConflictError, NotFoundError, ValidationError
 
-from .types import PlayerProfileRow
+from .types import PlayerDirectoryRow, PlayerProfileRow
 
 _COUNTRY_CODE_RE = re.compile(r"^[A-Z]{2}$")
+
+
+def list_players_directory(
+    conn: psycopg.Connection[Any],
+) -> list[PlayerDirectoryRow]:
+    """Return all users with optional public profile info for player directory views."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT u.user_id,
+                   u.username,
+                   u.is_active,
+                   pp.gamertag,
+                   pp.country_code
+            FROM users u
+            LEFT JOIN player_profiles pp ON pp.user_id = u.user_id
+            ORDER BY u.username ASC
+            """
+        )
+        return list(cur.fetchall())
 
 
 def get_player_profile(
@@ -53,7 +73,9 @@ def upsert_player_profile(
     bio: str | None = None,
 ) -> PlayerProfileRow:
     """Create or update a player's public profile using INSERT ... ON CONFLICT DO UPDATE (FR-010)."""
-    clean_gamertag = (gamertag or "").strip()
+    if not isinstance(gamertag, str):
+        raise ValidationError("Gamertag must be a string.")
+    clean_gamertag = gamertag.strip()
     if not clean_gamertag or len(clean_gamertag) > 30:
         raise ValidationError("Gamertag is required and must be at most 30 characters.")
 

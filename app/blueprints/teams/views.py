@@ -1,7 +1,9 @@
-"""HTML views for the Teams module (thin layer over app.system.teams).
+"""HTML views for the Teams & Games module (thin layer over app.system.teams).
 
-Owner: Doğukan Duran
-All business logic and parameterized SQL live in app.system.teams.
+Owner:  Doğukan Duran
+Prefix: /teams (registered in app/__init__.py)
+Core:   app.system.teams (Flask-free domain + raw SQL layer)
+Spec:   docs/teams.md, docs/endpoints.md
 """
 from __future__ import annotations
 
@@ -12,15 +14,15 @@ from app.blueprints.users.routes import get_current_user, login_required, role_r
 from app.system import teams as teams_system
 from app.system.core.errors import DomainError, NotFoundError
 
-from . import bp
+from . import views_bp
 
 
 # ---------------------------------------------------------------------------
-# Games Catalog UI (FR-001, FR-002, FR-003, FR-004)
+# Games Catalog UI (FR-001..FR-004)
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/games/view", methods=["GET"])
+@views_bp.route("/games", methods=["GET"])
 def games_page():
     games = teams_system.list_games(db.get_db())
     user = get_current_user()
@@ -28,7 +30,7 @@ def games_page():
     return render_template("teams/games.html", games=games, is_admin=is_admin)
 
 
-@bp.route("/games/view/create", methods=["POST"])
+@views_bp.route("/games/create", methods=["POST"])
 @role_required("admin")
 def games_create_action():
     name = (request.form.get("name") or "").strip()
@@ -51,7 +53,7 @@ def games_create_action():
     return redirect(url_for("teams.games_page"))
 
 
-@bp.route("/games/view/<int:game_id>/update", methods=["POST"])
+@views_bp.route("/games/<int:game_id>/update", methods=["POST"])
 @role_required("admin")
 def games_update_action(game_id: int):
     name = (request.form.get("name") or "").strip()
@@ -74,7 +76,7 @@ def games_update_action(game_id: int):
     return redirect(url_for("teams.games_page"))
 
 
-@bp.route("/games/view/<int:game_id>/delete", methods=["POST"])
+@views_bp.route("/games/<int:game_id>/delete", methods=["POST"])
 @role_required("admin")
 def games_delete_action(game_id: int):
     try:
@@ -90,7 +92,8 @@ def games_delete_action(game_id: int):
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/view", methods=["GET"])
+@views_bp.route("", methods=["GET"])
+@views_bp.route("/", methods=["GET"])
 def teams_page():
     q = (request.args.get("q") or "").strip()
     game_id_raw = (request.args.get("game_id") or "").strip()
@@ -112,7 +115,7 @@ def teams_page():
     )
 
 
-@bp.route("/view/create", methods=["POST"])
+@views_bp.route("/create", methods=["POST"])
 @login_required
 def teams_create_action():
     user = get_current_user()
@@ -140,17 +143,25 @@ def teams_create_action():
 
 
 # ---------------------------------------------------------------------------
-# Team Detail, Roster Management & Join Requests UI (FR-007 to FR-013, Q-05)
+# Team Detail, Roster Management & Join Requests UI (FR-007..FR-013, Q-05)
 # ---------------------------------------------------------------------------
 
 
-@bp.route("/view/<int:team_id>", methods=["GET"])
+@views_bp.route("/<int:team_id>", methods=["GET"])
 def team_detail_page(team_id: int):
     conn = db.get_db()
     try:
         team, roster = teams_system.get_team_detail(conn, team_id)
-    except NotFoundError:
-        return render_template("error.html", error="Team not found", code=404), 404
+    except NotFoundError as exc:
+        return (
+            render_template(
+                "error.html",
+                status_code=404,
+                error_title="Team Not Found",
+                error_message=str(exc),
+            ),
+            404,
+        )
 
     active_roster = [r for r in roster if r["left_at"] is None]
     past_roster = [r for r in roster if r["left_at"] is not None]
@@ -178,7 +189,7 @@ def team_detail_page(team_id: int):
     )
 
 
-@bp.route("/view/<int:team_id>/join", methods=["POST"])
+@views_bp.route("/<int:team_id>/join", methods=["POST"])
 @login_required
 def team_join_action(team_id: int):
     user = get_current_user()
@@ -197,7 +208,7 @@ def team_join_action(team_id: int):
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
 
-@bp.route("/view/<int:team_id>/join-requests/<int:request_id>/decide", methods=["POST"])
+@views_bp.route("/<int:team_id>/join-requests/<int:request_id>/decide", methods=["POST"])
 @login_required
 def team_decide_request_action(team_id: int, request_id: int):
     user = get_current_user()
@@ -219,7 +230,7 @@ def team_decide_request_action(team_id: int, request_id: int):
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
 
-@bp.route("/view/<int:team_id>/members/<int:member_user_id>/remove", methods=["POST"])
+@views_bp.route("/<int:team_id>/members/<int:member_user_id>/remove", methods=["POST"])
 @login_required
 def team_remove_member_action(team_id: int, member_user_id: int):
     user = get_current_user()
@@ -236,7 +247,7 @@ def team_remove_member_action(team_id: int, member_user_id: int):
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
 
-@bp.route("/view/<int:team_id>/captain/<int:new_captain_id>", methods=["POST"])
+@views_bp.route("/<int:team_id>/captain/<int:new_captain_id>", methods=["POST"])
 @login_required
 def team_transfer_captain_action(team_id: int, new_captain_id: int):
     user = get_current_user()
@@ -253,7 +264,7 @@ def team_transfer_captain_action(team_id: int, new_captain_id: int):
     return redirect(url_for("teams.team_detail_page", team_id=team_id))
 
 
-@bp.route("/view/<int:team_id>/disband", methods=["POST"])
+@views_bp.route("/<int:team_id>/disband", methods=["POST"])
 @login_required
 def team_disband_action(team_id: int):
     user = get_current_user()

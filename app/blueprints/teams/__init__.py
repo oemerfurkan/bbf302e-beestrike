@@ -1,5 +1,9 @@
 from flask import Blueprint
 
-bp = Blueprint("teams", __name__)
+api_bp = Blueprint("teams_api", __name__)
+views_bp = Blueprint("teams", __name__)
 
-from . import routes, views  # noqa: E402,F401
+from . import api, views  # noqa: E402,F401
+
+# Backward-compat alias
+bp = views_bp

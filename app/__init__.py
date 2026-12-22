@@ -18,7 +18,8 @@ def create_app(config_class=Config):
     from .blueprints.matches import views_bp as matches_views_bp
     from .blueprints.stats import api_bp as stats_api_bp
     from .blueprints.stats import views_bp as stats_views_bp
-    from .blueprints.teams import bp as teams_bp
+    from .blueprints.teams import api_bp as teams_api_bp
+    from .blueprints.teams import views_bp as teams_views_bp
     from .blueprints.tournaments import api_bp as tournaments_api_bp
     from .blueprints.tournaments import views_bp as tournaments_views_bp
     from .blueprints.users import api_bp as users_api_bp
@@ -26,7 +27,8 @@ def create_app(config_class=Config):
 
     app.register_blueprint(users_views_bp)
     app.register_blueprint(users_api_bp, url_prefix="/api")
-    app.register_blueprint(teams_bp, url_prefix="/teams")
+    app.register_blueprint(teams_views_bp, url_prefix="/teams")
+    app.register_blueprint(teams_api_bp, url_prefix="/api/teams")
     app.register_blueprint(tournaments_views_bp, url_prefix="/tournaments")
     app.register_blueprint(tournaments_api_bp, url_prefix="/api/tournaments")
     app.register_blueprint(matches_views_bp, url_prefix="/matches")

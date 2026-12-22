@@ -12,6 +12,7 @@ from flask import jsonify, request
 from app.blueprints.users.routes import (
     _error_response,
     get_current_user,
+    get_json_object,
     login_required,
     role_required,
 )
@@ -81,8 +82,8 @@ def get_tournament(tournament_id: int):
 @role_required("organizer")
 def create_tournament():
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         t = tournaments_system.create_tournament(
             get_db(),
             actor_user_id=actor["user_id"],
@@ -103,20 +104,20 @@ def create_tournament():
 @role_required("organizer")
 def update_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    kwargs = {}
-    for field in (
-        "game_id",
-        "name",
-        "description",
-        "start_date",
-        "end_date",
-        "max_teams",
-        "prize_pool",
-    ):
-        if field in data:
-            kwargs[field] = data[field]
     try:
+        data = get_json_object()
+        kwargs = {}
+        for field in (
+            "game_id",
+            "name",
+            "description",
+            "start_date",
+            "end_date",
+            "max_teams",
+            "prize_pool",
+        ):
+            if field in data:
+                kwargs[field] = data[field]
         t = tournaments_system.update_tournament(
             get_db(),
             tournament_id,
@@ -140,8 +141,8 @@ def update_tournament(tournament_id: int):
 @role_required("organizer")
 def open_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         t = tournaments_system.open_registration(
             get_db(), tournament_id, actor["user_id"], note=data.get("note")
         )
@@ -154,8 +155,8 @@ def open_tournament(tournament_id: int):
 @role_required("organizer")
 def close_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         t = tournaments_system.close_registration(
             get_db(), tournament_id, actor["user_id"], note=data.get("note")
         )
@@ -168,8 +169,8 @@ def close_tournament(tournament_id: int):
 @role_required("organizer")
 def start_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         t = tournaments_system.start_tournament(
             get_db(), tournament_id, actor["user_id"], note=data.get("note")
         )
@@ -182,8 +183,8 @@ def start_tournament(tournament_id: int):
 @role_required("organizer")
 def cancel_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         t = tournaments_system.cancel_tournament(
             get_db(), tournament_id, actor["user_id"], note=data.get("note")
         )
@@ -227,11 +228,11 @@ def list_registrations(tournament_id: int):
 @login_required
 def register_team(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    team_id = data.get("team_id")
-    if team_id is None:
-        return jsonify({"error": "team_id is required"}), 400
     try:
+        data = get_json_object()
+        team_id = data.get("team_id")
+        if team_id is None:
+            return jsonify({"error": "team_id is required"}), 400
         reg = tournaments_system.register_team(
             get_db(), tournament_id, team_id, actor["user_id"]
         )
@@ -283,11 +284,11 @@ def reject_registration(registration_id: int):
 @role_required("organizer")
 def update_seed(registration_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    if "seed" not in data:
-        return jsonify({"error": "seed field is required (use null to clear)"}), 400
-    seed = data["seed"]
     try:
+        data = get_json_object()
+        if "seed" not in data:
+            return jsonify({"error": "seed field is required (use null to clear)"}), 400
+        seed = data["seed"]
         reg = tournaments_system.update_seed(
             get_db(), registration_id, actor["user_id"], seed
         )

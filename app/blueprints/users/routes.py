@@ -3,16 +3,15 @@
 Owner:  Ömer Furkan Yürük
 Spec:   docs/users.md (FR-001 to FR-004, BS-014), docs/endpoints.md
 
-Other blueprints import ``get_current_user``, ``login_required``, and ``role_required``
-from this module. HTTP route definitions live in ``api.py`` (/api/* JSON API) and
-``views.py`` (/ Jinja2 HTML frontend).
+Other blueprints import ``get_current_user``, ``login_required``, ``role_required``,
+``get_json_object``, and ``_error_response`` from this module.
 """
 from __future__ import annotations
 
 from functools import wraps
 from typing import Any
 
-from flask import current_app, g, jsonify, request
+from flask import current_app, g, jsonify, redirect, render_template, request, url_for
 
 from app.db import get_db
 from app.system import users as users_system
@@ -29,6 +28,11 @@ from app.system.core.errors import (
 SESSION_COOKIE_NAME = "beestrike_session"
 
 
+def _is_api_request() -> bool:
+    """Return True when the current request targets a JSON /api/* endpoint."""
+    return request.path.startswith("/api/")
+
+
 def _extract_session_token() -> str | None:
     """Read raw session token from Authorization: Bearer header or session cookie."""
     auth_header = request.headers.get("Authorization", "")
@@ -37,6 +41,16 @@ def _extract_session_token() -> str | None:
         if token:
             return token
     return request.cookies.get(SESSION_COOKIE_NAME)
+
+
+def get_json_object() -> dict[str, Any]:
+    """Parse the request JSON body as a dict, raising ValidationError if not an object."""
+    raw = request.get_json(silent=True)
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValidationError("Request body must be a JSON object.")
+    return raw
 
 
 def get_current_user() -> dict[str, Any] | None:
@@ -62,7 +76,9 @@ def guest_only(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if get_current_user() is not None:
-            return jsonify({"error": "already authenticated"}), 403
+            if _is_api_request():
+                return jsonify({"error": "already authenticated"}), 403
+            return redirect(url_for("index"))
         return fn(*args, **kwargs)
 
     return wrapper
@@ -74,7 +90,10 @@ def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if get_current_user() is None:
-            return jsonify({"error": "authentication required"}), 401
+            if _is_api_request():
+                return jsonify({"error": "authentication required"}), 401
+            next_path = request.full_path.rstrip("?") if request.method == "GET" else request.path
+            return redirect(url_for("users.login_page", next=next_path))
         return fn(*args, **kwargs)
 
     return wrapper
@@ -88,9 +107,24 @@ def role_required(*required_roles: str):
         def wrapper(*args, **kwargs):
             user = get_current_user()
             if user is None:
-                return jsonify({"error": "authentication required"}), 401
+                if _is_api_request():
+                    return jsonify({"error": "authentication required"}), 401
+                next_path = (
+                    request.full_path.rstrip("?") if request.method == "GET" else request.path
+                )
+                return redirect(url_for("users.login_page", next=next_path))
             if not any(role in user["roles"] for role in required_roles):
-                return jsonify({"error": "forbidden"}), 403
+                if _is_api_request():
+                    return jsonify({"error": "forbidden"}), 403
+                return (
+                    render_template(
+                        "error.html",
+                        status_code=403,
+                        error_title="Access Denied",
+                        error_message="You do not have permission to access this resource.",
+                    ),
+                    403,
+                )
             return fn(*args, **kwargs)
 
         return wrapper

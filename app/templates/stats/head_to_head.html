@@ -16,7 +16,7 @@
           <option value="">— Select Team 1 —</option>
           {% for t in teams %}
             <option value="{{ t.team_id }}" {% if t.team_id == selected_team1_id %}selected{% endif %}>
-              {{ t.name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (Disbanded){% endif %}
+              {{ t.team_name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (Disbanded){% endif %}
             </option>
           {% endfor %}
         </select>
@@ -27,7 +27,7 @@
           <option value="">— Select Team 2 —</option>
           {% for t in teams %}
             <option value="{{ t.team_id }}" {% if t.team_id == selected_team2_id %}selected{% endif %}>
-              {{ t.name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (Disbanded){% endif %}
+              {{ t.team_name }} [{{ t.tag }}] · {{ t.game_name }}{% if t.status == 'disbanded' %} (Disbanded){% endif %}
             </option>
           {% endfor %}
         </select>

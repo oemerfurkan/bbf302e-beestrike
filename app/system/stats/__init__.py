@@ -13,18 +13,12 @@ Submodules:
   * players.py     — Player career stats & tournament history (FR-005)
   * dashboard.py   — Admin & Organizer dashboard summary (FR-007)
 """
-from .dashboard import get_dashboard_summary
+from .dashboard import get_dashboard_summary, list_ongoing_tournaments
 from .history import (
     get_tournament_status_history,
     list_tournament_history,
     record_status_change,
-)
-from .lookups import (
-    get_tournament_header,
-    list_games,
-    list_ongoing_tournaments,
-    list_players,
-    list_teams,
+    validate_status_note,
 )
 from .placements import (
     calculate_placements,
@@ -75,13 +69,10 @@ __all__ = [
     "get_team_placement_history",
     "get_team_rankings",
     "get_team_stats",
-    "get_tournament_header",
     "get_tournament_placements",
     "get_tournament_status_history",
-    "list_games",
     "list_ongoing_tournaments",
-    "list_players",
-    "list_teams",
     "list_tournament_history",
     "record_status_change",
+    "validate_status_note",
 ]

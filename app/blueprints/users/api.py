@@ -19,6 +19,7 @@ from .routes import (
     _error_response,
     _extract_session_token,
     get_current_user,
+    get_json_object,
     guest_only,
     login_required,
     role_required,
@@ -33,8 +34,8 @@ from .routes import (
 @api_bp.route("/auth/register", methods=["POST"])
 @guest_only
 def register():
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         user = users_system.register_user(
             get_db(),
             username=data.get("username", ""),
@@ -50,8 +51,8 @@ def register():
 @api_bp.route("/auth/login", methods=["POST"])
 @guest_only
 def login():
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         result = users_system.login_user(
             get_db(),
             username=data.get("username", ""),
@@ -108,8 +109,8 @@ def get_own_profile():
 @login_required
 def save_own_profile():
     user = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         profile = users_system.upsert_player_profile(
             get_db(),
             user_id=user["user_id"],
@@ -140,8 +141,8 @@ def get_public_profile(user_id: int):
 @login_required
 def update_password():
     user = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         sessions_closed = users_system.change_password(
             get_db(),
             user_id=user["user_id"],
@@ -268,8 +269,8 @@ def admin_deactivate_user(user_id: int):
 @role_required("admin")
 def admin_grant_role(user_id: int):
     admin = get_current_user()
-    data = request.get_json(silent=True) or {}
     try:
+        data = get_json_object()
         grant = users_system.grant_role(
             get_db(),
             target_user_id=user_id,
@@ -294,11 +295,11 @@ def admin_revoke_role(user_id: int, role_name: str):
 @api_bp.route("/admin/tournaments/<int:tournament_id>/organizer", methods=["PATCH"])
 @role_required("admin")
 def admin_reassign_tournament(tournament_id: int):
-    data = request.get_json(silent=True) or {}
-    new_organizer_id = data.get("organizer_id")
-    if isinstance(new_organizer_id, bool) or not isinstance(new_organizer_id, int):
-        return jsonify({"error": "organizer_id (integer) is required"}), 400
     try:
+        data = get_json_object()
+        new_organizer_id = data.get("organizer_id")
+        if isinstance(new_organizer_id, bool) or not isinstance(new_organizer_id, int):
+            return jsonify({"error": "organizer_id (integer) is required"}), 400
         result = users_system.reassign_tournament_organizer(
             get_db(),
             tournament_id=tournament_id,

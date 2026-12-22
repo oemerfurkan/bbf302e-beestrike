@@ -43,6 +43,14 @@ class PlayerProfileRow(TypedDict):
     updated_at: datetime
 
 
+class PlayerDirectoryRow(TypedDict):
+    user_id: int
+    username: str
+    is_active: bool
+    gamertag: str | None
+    country_code: str | None
+
+
 class AdminUserListRow(TypedDict):
     user_id: int
     username: str

@@ -12,6 +12,9 @@ from flask import flash, redirect, render_template, request, url_for
 from app.blueprints.users.routes import get_current_user
 from app.db import get_db
 from app.system import stats as stats_system
+from app.system import teams as teams_system
+from app.system import tournaments as tournaments_system
+from app.system import users as users_system
 from app.system.core.errors import (
     AuthorizationError,
     BusinessRuleError,
@@ -52,7 +55,7 @@ def _render_error(status_code: int, title: str, message: str):
 @views_bp.route("/rankings", methods=["GET"])
 def rankings_page():
     conn = get_db()
-    games = stats_system.list_games(conn)
+    games = teams_system.list_games(conn)
     selected_game_id, parse_err = _parse_optional_int(request.args.get("game_id"))
     error = parse_err
     selected_game = None
@@ -90,7 +93,7 @@ def rankings_page():
 @views_bp.route("/history", methods=["GET"])
 def history_page():
     conn = get_db()
-    games = stats_system.list_games(conn)
+    games = teams_system.list_games(conn)
     game_id, parse_err = _parse_optional_int(request.args.get("game_id"))
     status = (request.args.get("status") or "").strip() or None
     error = parse_err
@@ -124,13 +127,10 @@ def history_page():
 @views_bp.route("/tournaments/<int:tournament_id>", methods=["GET"])
 def tournament_results_page(tournament_id: int):
     conn = get_db()
-    tournament = stats_system.get_tournament_header(conn, tournament_id)
-    if tournament is None:
-        return _render_error(
-            404,
-            "Tournament Not Found",
-            f"Tournament #{tournament_id} does not exist.",
-        )
+    try:
+        tournament = tournaments_system.get_tournament(conn, tournament_id)
+    except NotFoundError as exc:
+        return _render_error(404, "Tournament Not Found", str(exc))
 
     placements = stats_system.get_tournament_placements(conn, tournament_id)
     timeline = stats_system.get_tournament_status_history(conn, tournament_id)
@@ -223,7 +223,7 @@ def team_stats_page(team_id: int):
 @views_bp.route("/players", methods=["GET"])
 def players_directory_page():
     conn = get_db()
-    players = stats_system.list_players(conn)
+    players = users_system.list_players_directory(conn)
     return render_template("stats/players_directory.html", players=players)
 
 
@@ -251,7 +251,10 @@ def player_stats_page(user_id: int):
 @views_bp.route("/head-to-head", methods=["GET"])
 def head_to_head_page():
     conn = get_db()
-    teams = stats_system.list_teams(conn)
+    teams = sorted(
+        teams_system.list_teams(conn),
+        key=lambda r: (r["game_name"].lower(), r["status"], r["team_name"].lower()),
+    )
     team1_id, err1 = _parse_optional_int(request.args.get("team1_id"))
     team2_id, err2 = _parse_optional_int(request.args.get("team2_id"))
     error = err1 or err2

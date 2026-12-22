@@ -9,36 +9,17 @@ from __future__ import annotations
 
 from flask import jsonify, request
 
-from app.blueprints.users.routes import get_current_user, role_required
+from app.blueprints.users.routes import (
+    _error_response,
+    get_current_user,
+    get_json_object,
+    role_required,
+)
 from app.db import get_db
 from app.system import stats as stats_system
-from app.system.core.errors import (
-    AuthenticationError,
-    AuthorizationError,
-    BusinessRuleError,
-    ConflictError,
-    DomainError,
-    NotFoundError,
-    ValidationError,
-)
+from app.system.core.errors import DomainError, ValidationError
 
 from . import api_bp
-
-
-def _error_response(exc: DomainError):
-    if isinstance(exc, ValidationError):
-        status = 400
-    elif isinstance(exc, AuthenticationError):
-        status = 401
-    elif isinstance(exc, AuthorizationError):
-        status = 403
-    elif isinstance(exc, NotFoundError):
-        status = 404
-    elif isinstance(exc, (ConflictError, BusinessRuleError)):
-        status = 409
-    else:
-        status = 400
-    return jsonify({"error": str(exc)}), status
 
 
 def _parse_int_query_param(name: str, *, required: bool = False) -> int | None:
@@ -62,12 +43,12 @@ def _parse_int_query_param(name: str, *, required: bool = False) -> int | None:
 @role_required("organizer")
 def finish_tournament(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    note = data.get("note")
-    if note is not None and not isinstance(note, str):
-        return jsonify({"error": "note must be a string"}), 400
-
     try:
+        data = get_json_object()
+        note = data.get("note")
+        if note is not None and not isinstance(note, str):
+            return jsonify({"error": "note must be a string"}), 400
+
         placements = stats_system.finish_tournament_and_record_placements(
             get_db(),
             tournament_id=tournament_id,

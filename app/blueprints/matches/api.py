@@ -12,6 +12,7 @@ from flask import jsonify, request
 from app.blueprints.users.routes import (
     _error_response,
     get_current_user,
+    get_json_object,
     login_required,
     role_required,
 )
@@ -66,9 +67,9 @@ def team_path(tournament_id: int, team_id: int):
 @role_required("organizer")
 def generate_bracket(tournament_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    best_of = data.get("best_of", 1)
     try:
+        data = get_json_object()
+        best_of = data.get("best_of", 1)
         result = matches_system.generate_bracket(
             get_db(), tournament_id, actor["user_id"], best_of=best_of
         )
@@ -88,11 +89,11 @@ def generate_bracket(tournament_id: int):
 @role_required("organizer")
 def schedule_match(match_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    scheduled_at = data.get("scheduled_at")
-    if not scheduled_at:
-        return jsonify({"error": "scheduled_at is required"}), 400
     try:
+        data = get_json_object()
+        scheduled_at = data.get("scheduled_at")
+        if not scheduled_at:
+            return jsonify({"error": "scheduled_at is required"}), 400
         row = matches_system.schedule_match(
             get_db(), match_id, actor["user_id"], scheduled_at
         )
@@ -105,11 +106,11 @@ def schedule_match(match_id: int):
 @role_required("organizer")
 def set_match_format(match_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    best_of = data.get("best_of")
-    if best_of is None:
-        return jsonify({"error": "best_of is required"}), 400
     try:
+        data = get_json_object()
+        best_of = data.get("best_of")
+        if best_of is None:
+            return jsonify({"error": "best_of is required"}), 400
         result = matches_system.set_round_format(
             get_db(), match_id, actor["user_id"], best_of
         )
@@ -122,15 +123,15 @@ def set_match_format(match_id: int):
 @role_required("organizer")
 def enter_result(match_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    team1_score = data.get("team1_score")
-    team2_score = data.get("team2_score")
-    winner_team_id = data.get("winner_team_id")
-    if None in (team1_score, team2_score, winner_team_id):
-        return jsonify(
-            {"error": "team1_score, team2_score and winner_team_id are required"}
-        ), 400
     try:
+        data = get_json_object()
+        team1_score = data.get("team1_score")
+        team2_score = data.get("team2_score")
+        winner_team_id = data.get("winner_team_id")
+        if None in (team1_score, team2_score, winner_team_id):
+            return jsonify(
+                {"error": "team1_score, team2_score and winner_team_id are required"}
+            ), 400
         result = matches_system.enter_result(
             get_db(),
             match_id,
@@ -157,16 +158,16 @@ def enter_result(match_id: int):
 @login_required
 def submit_report(match_id: int):
     actor = get_current_user()
-    data = request.get_json(silent=True) or {}
-    reporting_team_id = data.get("reporting_team_id")
-    team1_score = data.get("team1_score")
-    team2_score = data.get("team2_score")
-    winner_team_id = data.get("winner_team_id")
-    if None in (reporting_team_id, team1_score, team2_score, winner_team_id):
-        return jsonify(
-            {"error": "reporting_team_id, team1_score, team2_score and winner_team_id are required"}
-        ), 400
     try:
+        data = get_json_object()
+        reporting_team_id = data.get("reporting_team_id")
+        team1_score = data.get("team1_score")
+        team2_score = data.get("team2_score")
+        winner_team_id = data.get("winner_team_id")
+        if None in (reporting_team_id, team1_score, team2_score, winner_team_id):
+            return jsonify(
+                {"error": "reporting_team_id, team1_score, team2_score and winner_team_id are required"}
+            ), 400
         report = matches_system.submit_report(
             get_db(),
             match_id,

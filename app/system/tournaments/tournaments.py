@@ -40,6 +40,7 @@ _VALID_STATUSES = (
 )
 _MAX_NAME_LENGTH = 120
 _MAX_DESCRIPTION_LENGTH = 1000
+_MAX_TEAMS_LIMIT = 32767
 _UNSET: Any = object()
 
 
@@ -322,8 +323,8 @@ def create_tournament(
         raise ValidationError("end_date cannot be before start_date.")
 
     parsed_max_teams = _parse_strict_int(max_teams, "max_teams")
-    if parsed_max_teams < 2:
-        raise ValidationError("max_teams must be at least 2.")
+    if parsed_max_teams < 2 or parsed_max_teams > _MAX_TEAMS_LIMIT:
+        raise ValidationError(f"max_teams must be between 2 and {_MAX_TEAMS_LIMIT}.")
 
     parsed_prize = _validate_prize_pool(prize_pool)
 
@@ -420,8 +421,10 @@ def update_tournament(
         eff_max_teams = t["max_teams"]
         if max_teams is not _UNSET and max_teams is not None:
             eff_max_teams = _parse_strict_int(max_teams, "max_teams")
-            if eff_max_teams < 2:
-                raise ValidationError("max_teams must be at least 2.")
+            if eff_max_teams < 2 or eff_max_teams > _MAX_TEAMS_LIMIT:
+                raise ValidationError(
+                    f"max_teams must be between 2 and {_MAX_TEAMS_LIMIT}."
+                )
 
         eff_prize = t["prize_pool"]
         if prize_pool is not _UNSET and prize_pool is not None:

@@ -54,3 +54,56 @@ def get_dashboard_summary(
             """
         )
         return cur.fetchall()
+
+
+def list_ongoing_tournaments(
+    conn: psycopg.Connection[Any],
+    organizer_id: int | None = None,
+) -> list[dict[str, Any]]:
+    """Return ongoing tournaments (optionally scoped to an organizer) with match progress."""
+    with conn.cursor() as cur:
+        if organizer_id is not None:
+            cur.execute(
+                """
+                SELECT tr.tournament_id,
+                       tr.name AS tournament_name,
+                       tr.organizer_id,
+                       u.username AS organizer_username,
+                       g.name AS game_name,
+                       tr.prize_pool,
+                       COUNT(m.match_id) FILTER (WHERE m.status <> 'bye') AS total_matches,
+                       COUNT(m.match_id) FILTER (WHERE m.status = 'completed') AS completed_matches
+                FROM tournaments tr
+                JOIN games g ON g.game_id = tr.game_id
+                JOIN users u ON u.user_id = tr.organizer_id
+                LEFT JOIN matches m ON m.tournament_id = tr.tournament_id
+                WHERE tr.status = 'ongoing'
+                  AND tr.organizer_id = %s
+                GROUP BY tr.tournament_id, tr.name, tr.organizer_id, u.username,
+                         g.name, tr.prize_pool
+                ORDER BY tr.start_date DESC, tr.tournament_id DESC
+                """,
+                (organizer_id,),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT tr.tournament_id,
+                       tr.name AS tournament_name,
+                       tr.organizer_id,
+                       u.username AS organizer_username,
+                       g.name AS game_name,
+                       tr.prize_pool,
+                       COUNT(m.match_id) FILTER (WHERE m.status <> 'bye') AS total_matches,
+                       COUNT(m.match_id) FILTER (WHERE m.status = 'completed') AS completed_matches
+                FROM tournaments tr
+                JOIN games g ON g.game_id = tr.game_id
+                JOIN users u ON u.user_id = tr.organizer_id
+                LEFT JOIN matches m ON m.tournament_id = tr.tournament_id
+                WHERE tr.status = 'ongoing'
+                GROUP BY tr.tournament_id, tr.name, tr.organizer_id, u.username,
+                         g.name, tr.prize_pool
+                ORDER BY tr.start_date DESC, tr.tournament_id DESC
+                """
+            )
+        return list(cur.fetchall())

@@ -215,74 +215,79 @@ def register_team(
     """Submit a registration for a team (FR-006, captain only)."""
     parsed_team_id = _parse_strict_int(team_id, "team_id")
 
-    with conn.transaction():
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT tournament_id, status, max_teams, game_id
-                FROM tournaments
-                WHERE tournament_id = %s
-                FOR UPDATE
-                """,
-                (tournament_id,),
-            )
-            t = cur.fetchone()
-            if t is None:
-                raise NotFoundError(f"Tournament {tournament_id} does not exist.")
-            if t["status"] != "registration_open":
+    try:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT tournament_id, status, max_teams, game_id
+                    FROM tournaments
+                    WHERE tournament_id = %s
+                    FOR UPDATE
+                    """,
+                    (tournament_id,),
+                )
+                t = cur.fetchone()
+                if t is None:
+                    raise NotFoundError(f"Tournament {tournament_id} does not exist.")
+                if t["status"] != "registration_open":
+                    raise BusinessRuleError(
+                        f"Tournament is not open for registration (status: '{t['status']}')."
+                    )
+
+            # Delegate team existence, captaincy, status, game, and roster check to teams module
+            team = teams_system.get_team_roster_snapshot(conn, parsed_team_id, for_update=True)
+            if team["captain_id"] != actor_user_id:
+                raise AuthorizationError("Only the team captain can register the team.")
+            if team["status"] != "active":
+                raise BusinessRuleError("Only active teams can register for tournaments.")
+            if team["game_id"] != t["game_id"]:
                 raise BusinessRuleError(
-                    f"Tournament is not open for registration (status: '{t['status']}')."
+                    "Team's game does not match the tournament's game."
+                )
+            if team["active_roster_size"] != team["required_team_size"]:
+                raise BusinessRuleError(
+                    f"Team must have exactly {team['required_team_size']} active members "
+                    f"(currently {team['active_roster_size']})."
                 )
 
-        # Delegate team existence, captaincy, status, game, and roster check to teams module
-        team = teams_system.get_team_roster_snapshot(conn, parsed_team_id, for_update=True)
-        if team["captain_id"] != actor_user_id:
-            raise AuthorizationError("Only the team captain can register the team.")
-        if team["status"] != "active":
-            raise BusinessRuleError("Only active teams can register for tournaments.")
-        if team["game_id"] != t["game_id"]:
-            raise BusinessRuleError(
-                "Team's game does not match the tournament's game."
-            )
-        if team["active_roster_size"] != team["required_team_size"]:
-            raise BusinessRuleError(
-                f"Team must have exactly {team['required_team_size']} active members "
-                f"(currently {team['active_roster_size']})."
-            )
-
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT COUNT(*) AS n FROM registrations
-                WHERE tournament_id = %s AND status = 'approved'
-                """,
-                (tournament_id,),
-            )
-            approved_count = int(cur.fetchone()["n"])
-            if approved_count >= t["max_teams"]:
-                raise BusinessRuleError("Tournament has reached its maximum team capacity.")
-
-            cur.execute(
-                """
-                SELECT registration_id FROM registrations
-                WHERE tournament_id = %s AND team_id = %s
-                """,
-                (tournament_id, parsed_team_id),
-            )
-            if cur.fetchone() is not None:
-                raise ConflictError(
-                    f"Team {parsed_team_id} is already registered for tournament {tournament_id}."
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS n FROM registrations
+                    WHERE tournament_id = %s AND status = 'approved'
+                    """,
+                    (tournament_id,),
                 )
+                approved_count = int(cur.fetchone()["n"])
+                if approved_count >= t["max_teams"]:
+                    raise BusinessRuleError("Tournament has reached its maximum team capacity.")
 
-            cur.execute(
-                """
-                INSERT INTO registrations (tournament_id, team_id, status)
-                VALUES (%s, %s, 'pending')
-                RETURNING registration_id, tournament_id, team_id, status, registered_at
-                """,
-                (tournament_id, parsed_team_id),
-            )
-            return cur.fetchone()
+                cur.execute(
+                    """
+                    SELECT registration_id FROM registrations
+                    WHERE tournament_id = %s AND team_id = %s
+                    """,
+                    (tournament_id, parsed_team_id),
+                )
+                if cur.fetchone() is not None:
+                    raise ConflictError(
+                        f"Team {parsed_team_id} is already registered for tournament {tournament_id}."
+                    )
+
+                cur.execute(
+                    """
+                    INSERT INTO registrations (tournament_id, team_id, status)
+                    VALUES (%s, %s, 'pending')
+                    RETURNING registration_id, tournament_id, team_id, status, registered_at
+                    """,
+                    (tournament_id, parsed_team_id),
+                )
+                return cur.fetchone()
+    except psycopg.errors.UniqueViolation as exc:
+        raise ConflictError(
+            f"Team {parsed_team_id} is already registered for tournament {tournament_id}."
+        ) from exc
 
 
 # ---------------------------------------------------------------------------
@@ -448,47 +453,52 @@ def update_seed(
     seed: int | None,
 ) -> dict[str, Any]:
     """Set or clear the seed for an approved registration (FR-009, organizer* only)."""
-    with conn.transaction(), conn.cursor() as cur:
-        reg = _require_registration(cur, registration_id)
-        t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
+    try:
+        with conn.transaction(), conn.cursor() as cur:
+            reg = _require_registration(cur, registration_id)
+            t = _require_tournament_organizer(cur, reg["tournament_id"], actor_user_id)
 
-        if reg["status"] != "approved":
-            raise BusinessRuleError(
-                f"Only approved registrations can have a seed assigned "
-                f"(current status: '{reg['status']}')."
-            )
-        if t["status"] not in ("registration_open", "registration_closed"):
-            raise BusinessRuleError(
-                f"Seeds can only be assigned when tournament is 'registration_open' or "
-                f"'registration_closed' (current: '{t['status']}')."
-            )
-
-        parsed_seed: int | None = None
-        if seed is not None:
-            parsed_seed = _parse_strict_int(seed, "seed")
-            if parsed_seed < 1 or parsed_seed > t["max_teams"]:
-                raise ValidationError(
-                    f"seed must be between 1 and {t['max_teams']} (got {parsed_seed})."
+            if reg["status"] != "approved":
+                raise BusinessRuleError(
+                    f"Only approved registrations can have a seed assigned "
+                    f"(current status: '{reg['status']}')."
                 )
+            if t["status"] not in ("registration_open", "registration_closed"):
+                raise BusinessRuleError(
+                    f"Seeds can only be assigned when tournament is 'registration_open' or "
+                    f"'registration_closed' (current: '{t['status']}')."
+                )
+
+            parsed_seed: int | None = None
+            if seed is not None:
+                parsed_seed = _parse_strict_int(seed, "seed")
+                if parsed_seed < 1 or parsed_seed > t["max_teams"]:
+                    raise ValidationError(
+                        f"seed must be between 1 and {t['max_teams']} (got {parsed_seed})."
+                    )
+                cur.execute(
+                    """
+                    SELECT registration_id FROM registrations
+                    WHERE tournament_id = %s AND seed = %s AND registration_id <> %s
+                    """,
+                    (reg["tournament_id"], parsed_seed, registration_id),
+                )
+                if cur.fetchone() is not None:
+                    raise ConflictError(
+                        f"Seed {parsed_seed} is already assigned to another team in this tournament."
+                    )
+
             cur.execute(
                 """
-                SELECT registration_id FROM registrations
-                WHERE tournament_id = %s AND seed = %s AND registration_id <> %s
+                UPDATE registrations
+                SET seed = %s
+                WHERE registration_id = %s
+                RETURNING registration_id, tournament_id, team_id, status, seed
                 """,
-                (reg["tournament_id"], parsed_seed, registration_id),
+                (parsed_seed, registration_id),
             )
-            if cur.fetchone() is not None:
-                raise ConflictError(
-                    f"Seed {parsed_seed} is already assigned to another team in this tournament."
-                )
-
-        cur.execute(
-            """
-            UPDATE registrations
-            SET seed = %s
-            WHERE registration_id = %s
-            RETURNING registration_id, tournament_id, team_id, status, seed
-            """,
-            (parsed_seed, registration_id),
-        )
-        return cur.fetchone()
+            return cur.fetchone()
+    except psycopg.errors.UniqueViolation as exc:
+        raise ConflictError(
+            f"Seed {seed} is already assigned to another team in this tournament."
+        ) from exc

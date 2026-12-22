@@ -25,7 +25,11 @@ from .admin import (
     revoke_role,
 )
 from .auth import change_password, login_user, register_user
-from .profiles import get_player_profile, upsert_player_profile
+from .profiles import (
+    get_player_profile,
+    list_players_directory,
+    upsert_player_profile,
+)
 from .sessions import (
     close_user_session,
     expire_stale_sessions,
@@ -43,6 +47,7 @@ from .types import (
     BlockedOrganizerRow,
     OrganizerOptionRow,
     PlayerActivityRow,
+    PlayerDirectoryRow,
     PlayerProfileRow,
     ReassignableTournamentRow,
     SessionRow,
@@ -56,6 +61,7 @@ __all__ = [
     "BlockedOrganizerRow",
     "OrganizerOptionRow",
     "PlayerActivityRow",
+    "PlayerDirectoryRow",
     "PlayerProfileRow",
     "ReassignableTournamentRow",
     "SessionRow",
@@ -73,6 +79,7 @@ __all__ = [
     "hash_session_token",
     "list_active_organizers",
     "list_blocked_organizers",
+    "list_players_directory",
     "list_reassignable_tournaments",
     "list_user_active_sessions",
     "list_users_for_admin",

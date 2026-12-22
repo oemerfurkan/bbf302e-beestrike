@@ -221,86 +221,92 @@ def submit_report(
     t2s = _parse_strict_int(team2_score, "team2_score")
     win_id = _parse_strict_int(winner_team_id, "winner_team_id")
 
-    with conn.transaction():
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT m.match_id, m.tournament_id, m.status,
-                       m.team1_id, m.team2_id, m.best_of,
-                       t.status AS tournament_status
-                FROM matches m
-                JOIN tournaments t ON t.tournament_id = m.tournament_id
-                WHERE m.match_id = %s
-                FOR UPDATE OF m, t
-                """,
-                (match_id,),
-            )
-            match = cur.fetchone()
-            if match is None:
-                raise NotFoundError(f"Match {match_id} does not exist.")
-            if match["tournament_status"] != "ongoing":
-                raise BusinessRuleError(
-                    f"Reports can only be submitted for ongoing tournaments "
-                    f"(current: '{match['tournament_status']}')."
+    try:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT m.match_id, m.tournament_id, m.status,
+                           m.team1_id, m.team2_id, m.best_of,
+                           t.status AS tournament_status
+                    FROM matches m
+                    JOIN tournaments t ON t.tournament_id = m.tournament_id
+                    WHERE m.match_id = %s
+                    FOR UPDATE OF m, t
+                    """,
+                    (match_id,),
                 )
-            if match["status"] not in ("pending", "scheduled"):
-                raise BusinessRuleError(
-                    f"Match is not in a reportable state (current: '{match['status']}')."
-                )
-            if not match["team1_id"] or not match["team2_id"]:
-                raise BusinessRuleError(
-                    "Both teams must be assigned before submitting a report."
-                )
-            if rep_team_id not in (match["team1_id"], match["team2_id"]):
-                raise ValidationError(
-                    "reporting_team_id must be one of the two teams in this match."
-                )
-            if win_id not in (match["team1_id"], match["team2_id"]):
-                raise ValidationError(
-                    "winner_team_id must be one of the two teams in this match."
+                match = cur.fetchone()
+                if match is None:
+                    raise NotFoundError(f"Match {match_id} does not exist.")
+                if match["tournament_status"] != "ongoing":
+                    raise BusinessRuleError(
+                        f"Reports can only be submitted for ongoing tournaments "
+                        f"(current: '{match['tournament_status']}')."
+                    )
+                if match["status"] not in ("pending", "scheduled"):
+                    raise BusinessRuleError(
+                        f"Match is not in a reportable state (current: '{match['status']}')."
+                    )
+                if not match["team1_id"] or not match["team2_id"]:
+                    raise BusinessRuleError(
+                        "Both teams must be assigned before submitting a report."
+                    )
+                if rep_team_id not in (match["team1_id"], match["team2_id"]):
+                    raise ValidationError(
+                        "reporting_team_id must be one of the two teams in this match."
+                    )
+                if win_id not in (match["team1_id"], match["team2_id"]):
+                    raise ValidationError(
+                        "winner_team_id must be one of the two teams in this match."
+                    )
+
+            # Delegate captain verification to the teams module
+            captain_id = teams_system.get_team_captain_id(conn, rep_team_id)
+            if captain_id != actor_user_id:
+                raise AuthorizationError(
+                    "Only the captain of the reporting team can submit a report."
                 )
 
-        # Delegate captain verification to the teams module
-        captain_id = teams_system.get_team_captain_id(conn, rep_team_id)
-        if captain_id != actor_user_id:
-            raise AuthorizationError(
-                "Only the captain of the reporting team can submit a report."
+            _validate_bo_scores(
+                t1s,
+                t2s,
+                win_id,
+                match["team1_id"],
+                match["team2_id"],
+                match["best_of"],
             )
 
-        _validate_bo_scores(
-            t1s,
-            t2s,
-            win_id,
-            match["team1_id"],
-            match["team2_id"],
-            match["best_of"],
-        )
-
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT report_id FROM result_reports
-                WHERE match_id = %s AND reporting_team_id = %s AND status = 'pending'
-                """,
-                (match_id, rep_team_id),
-            )
-            if cur.fetchone() is not None:
-                raise ConflictError(
-                    "Your team has already submitted a pending report for this match. "
-                    "Wait for the organizer to review it, or ask them to reject it first."
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT report_id FROM result_reports
+                    WHERE match_id = %s AND reporting_team_id = %s AND status = 'pending'
+                    """,
+                    (match_id, rep_team_id),
                 )
+                if cur.fetchone() is not None:
+                    raise ConflictError(
+                        "Your team has already submitted a pending report for this match. "
+                        "Wait for the organizer to review it, or ask them to reject it first."
+                    )
 
-            cur.execute(
-                """
-                INSERT INTO result_reports
-                    (match_id, reported_by, reporting_team_id,
-                     team1_score, team2_score, winner_team_id)
-                VALUES (%s, %s, %s, %s, %s, %s)
-                RETURNING report_id, match_id, reporting_team_id, status, created_at
-                """,
-                (match_id, actor_user_id, rep_team_id, t1s, t2s, win_id),
-            )
-            return cur.fetchone()
+                cur.execute(
+                    """
+                    INSERT INTO result_reports
+                        (match_id, reported_by, reporting_team_id,
+                         team1_score, team2_score, winner_team_id)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING report_id, match_id, reporting_team_id, status, created_at
+                    """,
+                    (match_id, actor_user_id, rep_team_id, t1s, t2s, win_id),
+                )
+                return cur.fetchone()
+    except psycopg.errors.UniqueViolation as exc:
+        raise ConflictError(
+            "Your team has already submitted a pending report for this match. "
+            "Wait for the organizer to review it, or ask them to reject it first."
+        ) from exc
 
 
 # ---------------------------------------------------------------------------
