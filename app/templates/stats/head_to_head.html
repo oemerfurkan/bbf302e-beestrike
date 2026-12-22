@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import best_of_badge %}
 {% block title %}Head-to-Head{% endblock %}
 
 {% block content %}
@@ -110,9 +111,7 @@
               </td>
               <td class="px-5 py-3.5 text-slate-400 text-xs font-mono-num">R{{ m.round_no }} · M{{ m.match_no }}</td>
               <td class="px-5 py-3.5 text-center">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-bold font-mono-num bg-slate-800 text-amber-300 border border-slate-700">
-                  Bo{{ m.best_of }}
-                </span>
+                {{ best_of_badge(m.best_of) }}
               </td>
               <td class="px-5 py-3.5 text-center font-mono-num font-bold text-white">
                 {% if m.team1_id == result.team1_id %}

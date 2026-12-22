@@ -12,6 +12,8 @@ from app.system.stats import (
     finish_tournament_and_record_placements,
     get_tournament_status_history,
     list_tournament_history,
+    record_status_change,
+    validate_status_note,
 )
 from tests.factories import (
     add_status_history,
@@ -151,3 +153,81 @@ def test_status_history_schema_enforces_old_status_domain(db_conn):
                 new_status="registration_open",
                 changed_by=org["user_id"],
             )
+
+
+@pytest.mark.system
+def test_validate_status_note_normalizes_and_rejects_invalid_values():
+    assert validate_status_note(None) is None
+    assert validate_status_note("   ") is None
+    assert validate_status_note("  Ready to go  ") == "Ready to go"
+    assert validate_status_note("a" * 300) == "a" * 300
+
+    with pytest.raises(ValidationError, match="string"):
+        validate_status_note(123)  # type: ignore[arg-type]
+
+    with pytest.raises(ValidationError, match="300"):
+        validate_status_note("a" * 301)
+
+
+@pytest.mark.system
+def test_record_status_change_validates_transitions_and_persists(db_conn):
+    org = create_user(db_conn, roles=("player", "organizer"))
+    game_id = create_game(db_conn)
+    tr_id = create_tournament(
+        db_conn,
+        game_id=game_id,
+        organizer_id=org["user_id"],
+        status="draft",
+        record_initial_history=False,
+    )
+
+    with pytest.raises(ValidationError, match="Invalid tournament status"):
+        record_status_change(
+            db_conn,
+            tournament_id=tr_id,
+            old_status=None,
+            new_status="bogus",
+            changed_by=org["user_id"],
+        )
+
+    with pytest.raises(ValidationError, match="Invalid previous tournament status"):
+        record_status_change(
+            db_conn,
+            tournament_id=tr_id,
+            old_status="bogus",
+            new_status="draft",
+            changed_by=org["user_id"],
+        )
+
+    with pytest.raises(ValidationError, match="must change"):
+        record_status_change(
+            db_conn,
+            tournament_id=tr_id,
+            old_status="draft",
+            new_status="draft",
+            changed_by=org["user_id"],
+        )
+
+    with pytest.raises(ValidationError, match="300"):
+        record_status_change(
+            db_conn,
+            tournament_id=tr_id,
+            old_status=None,
+            new_status="draft",
+            changed_by=org["user_id"],
+            note="x" * 301,
+        )
+
+    history_id = record_status_change(
+        db_conn,
+        tournament_id=tr_id,
+        old_status=None,
+        new_status="draft",
+        changed_by=org["user_id"],
+        note="  Opened event  ",
+    )
+    assert isinstance(history_id, int)
+    timeline = get_tournament_status_history(db_conn, tr_id)
+    assert len(timeline) == 1
+    assert timeline[0]["history_id"] == history_id
+    assert timeline[0]["note"] == "Opened event"

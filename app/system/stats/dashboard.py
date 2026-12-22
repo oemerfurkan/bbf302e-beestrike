@@ -24,7 +24,7 @@ def get_platform_overview(conn: psycopg.Connection[Any]) -> PlatformOverview:
       * ``live_tournaments``    — tournaments in ``'ongoing'``
       * ``finished_tournaments``— tournaments in ``'finished'``
       * ``matches_played``      — completed, non-bye matches
-      * ``prize_awarded``       — sum of frozen prize tiers of finished tournaments
+      * ``prize_awarded``       — sum of prize payouts awarded to placed teams in finished tournaments
     """
     with conn.cursor() as cur:
         cur.execute(
@@ -52,8 +52,11 @@ def get_platform_overview(conn: psycopg.Connection[Any]) -> PlatformOverview:
                 ) AS matches_played,
                 (
                     SELECT COALESCE(SUM(pt.prize_amount), 0)
-                    FROM placement_tiers pt
-                    JOIN tournaments ft ON ft.tournament_id = pt.tournament_id
+                    FROM placements p
+                    JOIN placement_tiers pt
+                      ON pt.tournament_id = p.tournament_id
+                     AND pt.place_from = p.place_from
+                    JOIN tournaments ft ON ft.tournament_id = p.tournament_id
                     WHERE ft.status = 'finished'
                 ) AS prize_awarded
             FROM tournaments tr

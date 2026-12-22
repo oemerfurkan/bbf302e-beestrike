@@ -10,10 +10,12 @@ from app.system.stats import (
     finish_tournament_and_record_placements,
     get_dashboard_summary,
     get_platform_overview,
+    list_ongoing_tournaments,
 )
 from tests.factories import (
     create_four_team_completed_bracket,
     create_game,
+    create_match,
     create_team,
     create_tournament,
     create_user,
@@ -123,4 +125,91 @@ def test_platform_overview_counts_public_headline_figures(db_conn):
     assert overview["live_tournaments"] == 1
     assert overview["finished_tournaments"] == 1
     assert overview["matches_played"] == 3
-    assert Decimal("0") < overview["prize_awarded"] <= Decimal("1000.00")
+    # 4-team bracket with 1000.00 pool: 1st (500) + 2nd (300) + 2x 3rd-4th (100 each) = 1000.00
+    assert overview["prize_awarded"] == Decimal("1000.00")
+
+
+@pytest.mark.system
+def test_list_ongoing_tournaments_excludes_byes_and_filters_by_organizer(db_conn):
+    org1 = create_user(db_conn, roles=("player", "organizer"))
+    org2 = create_user(db_conn, roles=("player", "organizer"))
+    players = [create_user(db_conn) for _ in range(4)]
+
+    game_id = create_game(db_conn, name="Ongoing Arena", team_size=1)
+    teams = [
+        create_team(db_conn, game_id=game_id, captain_id=p["user_id"]) for p in players
+    ]
+
+    tr1 = create_tournament(
+        db_conn,
+        game_id=game_id,
+        organizer_id=org1["user_id"],
+        name="Org1 Live Cup",
+        status="ongoing",
+    )
+    # 1 bye (excluded from total_matches), 1 completed, 1 pending -> 1 / 2
+    create_match(
+        db_conn,
+        tournament_id=tr1,
+        round_no=1,
+        match_no=1,
+        team1_id=teams[0],
+        winner_team_id=teams[0],
+        status="bye",
+    )
+    create_match(
+        db_conn,
+        tournament_id=tr1,
+        round_no=1,
+        match_no=2,
+        team1_id=teams[1],
+        team2_id=teams[2],
+        team1_score=2,
+        team2_score=0,
+        winner_team_id=teams[1],
+        status="completed",
+        result_entered_by=org1["user_id"],
+        best_of=3,
+    )
+    create_match(
+        db_conn,
+        tournament_id=tr1,
+        round_no=2,
+        match_no=1,
+        team1_id=teams[0],
+        team2_id=teams[1],
+        status="pending",
+        best_of=3,
+    )
+
+    tr2 = create_tournament(
+        db_conn,
+        game_id=game_id,
+        organizer_id=org2["user_id"],
+        name="Org2 Live Cup",
+        status="ongoing",
+    )
+    # Non-ongoing tournaments must not appear at all.
+    create_tournament(
+        db_conn,
+        game_id=game_id,
+        organizer_id=org1["user_id"],
+        name="Org1 Draft Cup",
+        status="draft",
+    )
+
+    all_ongoing = list_ongoing_tournaments(db_conn)
+    assert {r["tournament_id"] for r in all_ongoing} == {tr1, tr2}
+
+    by_id = {r["tournament_id"]: r for r in all_ongoing}
+    assert by_id[tr1]["total_matches"] == 2
+    assert by_id[tr1]["completed_matches"] == 1
+    assert by_id[tr2]["total_matches"] == 0
+    assert by_id[tr2]["completed_matches"] == 0
+
+    org1_only = list_ongoing_tournaments(db_conn, organizer_id=org1["user_id"])
+    assert [r["tournament_id"] for r in org1_only] == [tr1]
+    assert org1_only[0]["organizer_username"] == org1["username"]
+
+    org2_only = list_ongoing_tournaments(db_conn, organizer_id=org2["user_id"])
+    assert [r["tournament_id"] for r in org2_only] == [tr2]

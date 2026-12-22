@@ -3,6 +3,31 @@
 {% block title %}{{ tournament.name }} — Standings{% endblock %}
 
 {% block content %}
+  <!-- Breadcrumb & Event Sub-Nav -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="text-xs text-slate-400 flex items-center gap-2">
+      <a href="{{ url_for('tournaments.index') }}" class="hover:text-amber-300 transition">Tournaments</a>
+      <span>/</span>
+      <a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}" class="hover:text-amber-300 transition">{{ tournament.name }}</a>
+      <span>/</span>
+      <span class="text-slate-200">Standings &amp; Timeline</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs font-semibold">
+      <a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500/40 hover:text-white transition">
+        Overview
+      </a>
+      <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500/40 hover:text-white transition">
+        Bracket
+      </a>
+      <a href="{{ url_for('stats.tournament_results_page', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+        Standings &amp; Timeline
+      </a>
+    </div>
+  </div>
+
   <!-- Tournament Hero Header -->
   <section class="rounded-3xl border border-slate-800 bg-slate-900/90 bs-hex-grid p-6 sm:p-8 mb-8 shadow-xl shadow-black/30">
     <div class="flex flex-wrap items-start justify-between gap-6">

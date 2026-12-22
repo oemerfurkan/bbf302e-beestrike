@@ -17,8 +17,16 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2.5">
       {{ status_badge(stats.team_status) }}
+      <a href="{{ url_for('teams.team_detail_page', team_id=stats.team_id) }}"
+         class="px-3.5 py-2 rounded-xl bg-slate-900 text-slate-200 text-xs font-semibold border border-slate-800 hover:border-amber-500/40 hover:text-amber-300 transition">
+        Roster &amp; Profile
+      </a>
+      <a href="{{ url_for('stats.head_to_head_page', team1_id=stats.team_id) }}"
+         class="px-3.5 py-2 rounded-xl bg-slate-900 text-slate-200 text-xs font-semibold border border-slate-800 hover:border-amber-500/40 hover:text-amber-300 transition">
+        Head-to-Head
+      </a>
       <a href="{{ url_for('stats.rankings_page', game_id=stats.game_id) }}"
          class="px-3.5 py-2 rounded-xl bg-slate-900 text-amber-400 text-xs font-semibold border border-slate-800 hover:border-amber-500/40 transition">
         &larr; Rankings

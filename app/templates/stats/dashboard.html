@@ -70,14 +70,18 @@
           <th class="px-5 py-3.5">Organizer</th>
           <th class="px-5 py-3.5 text-right">Match Progress</th>
           <th class="px-5 py-3.5 text-right">Prize Pool</th>
-          <th class="px-5 py-3.5 text-right">Action</th>
+          <th class="px-5 py-3.5 text-right">Actions</th>
         </tr>
       </thead>
       <tbody class="divide-y divide-slate-800/70">
         {% for tr in ongoing_tournaments %}
           {% set prog = (100 * tr.completed_matches / tr.total_matches) if tr.total_matches > 0 else 0 %}
           <tr class="hover:bg-slate-800/40 transition">
-            <td class="px-5 py-3.5 font-semibold text-white">{{ tr.tournament_name }}</td>
+            <td class="px-5 py-3.5">
+              <a href="{{ url_for('tournaments.detail', tournament_id=tr.tournament_id) }}" class="font-semibold text-white hover:text-amber-400 transition">
+                {{ tr.tournament_name }}
+              </a>
+            </td>
             <td class="px-5 py-3.5 text-slate-300">{{ tr.game_name }}</td>
             <td class="px-5 py-3.5 text-slate-400">{{ tr.organizer_username }}</td>
             <td class="px-5 py-3.5 text-right">
@@ -90,10 +94,20 @@
             </td>
             <td class="px-5 py-3.5 text-right font-mono-num font-semibold text-amber-300">${{ "%.2f"|format(tr.prize_pool) }}</td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
-              <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}"
-                 class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition">
-                Review / Finish &rarr;
-              </a>
+              <div class="inline-flex items-center gap-1.5 justify-end">
+                <a href="{{ url_for('matches.bracket', tournament_id=tr.tournament_id) }}"
+                   class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 text-xs font-semibold hover:border-amber-500/40 hover:text-white transition">
+                  Bracket
+                </a>
+                <a href="{{ url_for('matches.needs_review', tournament_id=tr.tournament_id) }}"
+                   class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 text-xs font-semibold hover:border-amber-500/40 hover:text-white transition">
+                  Review Reports
+                </a>
+                <a href="{{ url_for('stats.tournament_results_page', tournament_id=tr.tournament_id) }}"
+                   class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/25 transition">
+                  Review / Finish &rarr;
+                </a>
+              </div>
             </td>
           </tr>
         {% else %}
