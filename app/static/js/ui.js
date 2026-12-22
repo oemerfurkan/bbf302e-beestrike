@@ -65,4 +65,49 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // 5. Accessible click dropdowns (e.g. Stats menu in navbar)
+  const dropdowns = document.querySelectorAll("[data-dropdown]");
+  const closeAllDropdowns = (exceptEl = null) => {
+    dropdowns.forEach((dd) => {
+      if (dd === exceptEl) return;
+      const menu = dd.querySelector("[data-dropdown-menu]");
+      const btn = dd.querySelector("[data-dropdown-toggle]");
+      if (menu) menu.classList.add("hidden");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    });
+  };
+
+  dropdowns.forEach((dd) => {
+    const btn = dd.querySelector("[data-dropdown-toggle]");
+    const menu = dd.querySelector("[data-dropdown-menu]");
+    if (!btn || !menu) return;
+    btn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = menu.classList.contains("hidden");
+      closeAllDropdowns(dd);
+      menu.classList.toggle("hidden", !willOpen);
+      btn.setAttribute("aria-expanded", String(willOpen));
+    });
+  });
+
+  document.addEventListener("click", () => closeAllDropdowns());
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeAllDropdowns();
+  });
+
+  // 6. Collapsible drawer / form panel toggles
+  document.querySelectorAll("[data-toggle-target]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-toggle-target");
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (!target) return;
+      const isHidden = target.classList.toggle("hidden");
+      btn.setAttribute("aria-expanded", String(!isHidden));
+      if (!isHidden) {
+        const firstInput = target.querySelector("input, select, textarea");
+        if (firstInput) firstInput.focus();
+      }
+    });
+  });
 });

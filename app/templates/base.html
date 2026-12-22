@@ -20,30 +20,60 @@
 </head>
 <body class="text-slate-100 min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
   {% set ep = request.endpoint or '' %}
+  {% set in_stats_menu = ep in ('stats.history_page', 'stats.tournament_results_page', 'stats.players_directory_page', 'stats.player_stats_page', 'stats.head_to_head_page', 'teams.games_page') %}
   <header class="sticky top-0 z-40 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
     <nav class="max-w-6xl mx-auto px-4 sm:px-6 h-[4.5rem] flex items-center justify-between gap-4">
-      <div class="flex items-center gap-7">
+      <div class="flex items-center gap-6">
         <a href="{{ url_for('index') }}" class="bs-logo-trigger flex items-center shrink-0 group" aria-label="BeeStrike Home">
           {{ brand_logo('h-11 sm:h-12 w-auto group-hover:brightness-110 transition') }}
         </a>
 
         <div class="hidden md:flex items-center gap-1 text-sm font-medium">
+          <a href="{{ url_for('tournaments.index') }}"
+             class="px-3 py-1.5 rounded-lg transition {% if ep.startswith('tournaments.') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+            Tournaments
+          </a>
+          <a href="{{ url_for('teams.teams_page') }}"
+             class="px-3 py-1.5 rounded-lg transition {% if ep in ('teams.teams_page', 'teams.team_detail_page') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+            Teams
+          </a>
+          <a href="{{ url_for('matches.upcoming') }}"
+             class="px-3 py-1.5 rounded-lg transition {% if ep.startswith('matches.') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+            Matches
+          </a>
           <a href="{{ url_for('stats.rankings_page') }}"
              class="px-3 py-1.5 rounded-lg transition {% if ep == 'stats.rankings_page' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
             Rankings
           </a>
-          <a href="{{ url_for('stats.history_page') }}"
-             class="px-3 py-1.5 rounded-lg transition {% if ep in ('stats.history_page', 'stats.tournament_results_page') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
-            Tournaments
-          </a>
-          <a href="{{ url_for('stats.players_directory_page') }}"
-             class="px-3 py-1.5 rounded-lg transition {% if ep in ('stats.players_directory_page', 'stats.player_stats_page') %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
-            Players
-          </a>
-          <a href="{{ url_for('stats.head_to_head_page') }}"
-             class="px-3 py-1.5 rounded-lg transition {% if ep == 'stats.head_to_head_page' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
-            Head-to-Head
-          </a>
+
+          <!-- Stats & Explore Dropdown -->
+          <div class="relative" data-dropdown>
+            <button type="button" data-dropdown-toggle aria-expanded="false"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg transition {% if in_stats_menu %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
+              <span>Stats</span>
+              <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div data-dropdown-menu class="hidden absolute left-0 mt-2 w-52 rounded-xl bg-slate-900/95 border border-slate-800 shadow-2xl shadow-black/60 backdrop-blur-md py-1.5 z-50">
+              <a href="{{ url_for('stats.history_page') }}"
+                 class="block px-3.5 py-2 text-sm {% if ep in ('stats.history_page', 'stats.tournament_results_page') %}text-amber-300 bg-amber-500/10{% else %}text-slate-200 hover:bg-slate-800/80 hover:text-white{% endif %}">
+                Tournament Archive
+              </a>
+              <a href="{{ url_for('stats.players_directory_page') }}"
+                 class="block px-3.5 py-2 text-sm {% if ep in ('stats.players_directory_page', 'stats.player_stats_page') %}text-amber-300 bg-amber-500/10{% else %}text-slate-200 hover:bg-slate-800/80 hover:text-white{% endif %}">
+                Player Careers
+              </a>
+              <a href="{{ url_for('stats.head_to_head_page') }}"
+                 class="block px-3.5 py-2 text-sm {% if ep == 'stats.head_to_head_page' %}text-amber-300 bg-amber-500/10{% else %}text-slate-200 hover:bg-slate-800/80 hover:text-white{% endif %}">
+                Head-to-Head
+              </a>
+              <div class="my-1 border-t border-slate-800"></div>
+              <a href="{{ url_for('teams.games_page') }}"
+                 class="block px-3.5 py-2 text-sm {% if ep == 'teams.games_page' %}text-amber-300 bg-amber-500/10{% else %}text-slate-200 hover:bg-slate-800/80 hover:text-white{% endif %}">
+                Games Catalog
+              </a>
+            </div>
+          </div>
+
           {% if current_user and ('admin' in current_user.roles or 'organizer' in current_user.roles) %}
             <a href="{{ url_for('stats.dashboard_page') }}"
                class="px-3 py-1.5 rounded-lg transition {% if ep == 'stats.dashboard_page' %}bg-amber-500/15 text-amber-300{% else %}text-slate-300 hover:text-white hover:bg-slate-800/70{% endif %}">
@@ -110,10 +140,17 @@
     <!-- Mobile Navigation Drawer -->
     <div data-nav-menu class="hidden md:hidden border-t border-slate-800/80 bg-slate-950/95 px-4 py-4 space-y-2 text-sm">
       <div class="grid grid-cols-2 gap-2">
+        <a href="{{ url_for('tournaments.index') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Tournaments</a>
+        <a href="{{ url_for('teams.teams_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Teams</a>
+        <a href="{{ url_for('teams.games_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Games</a>
+        <a href="{{ url_for('matches.upcoming') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Matches</a>
         <a href="{{ url_for('stats.rankings_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Rankings</a>
-        <a href="{{ url_for('stats.history_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Tournaments</a>
+        <a href="{{ url_for('stats.history_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Archive</a>
         <a href="{{ url_for('stats.players_directory_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Players</a>
         <a href="{{ url_for('stats.head_to_head_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Head-to-Head</a>
+        {% if current_user and 'organizer' in current_user.roles %}
+          <a href="{{ url_for('matches.needs_review') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-amber-300">Report Review</a>
+        {% endif %}
         {% if current_user and ('admin' in current_user.roles or 'organizer' in current_user.roles) %}
           <a href="{{ url_for('stats.dashboard_page') }}" class="px-3 py-2 rounded-lg bg-slate-900 text-slate-200 hover:text-amber-300">Dashboard</a>
         {% endif %}
@@ -175,10 +212,12 @@
         <span>·</span>
         <span>Amateur Esports Arena</span>
       </div>
-      <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center gap-4">
+        <a href="{{ url_for('tournaments.index') }}" class="hover:text-slate-300 transition">Tournaments</a>
+        <a href="{{ url_for('teams.teams_page') }}" class="hover:text-slate-300 transition">Teams</a>
+        <a href="{{ url_for('teams.games_page') }}" class="hover:text-slate-300 transition">Games</a>
+        <a href="{{ url_for('matches.upcoming') }}" class="hover:text-slate-300 transition">Matches</a>
         <a href="{{ url_for('stats.rankings_page') }}" class="hover:text-slate-300 transition">Rankings</a>
-        <a href="{{ url_for('stats.history_page') }}" class="hover:text-slate-300 transition">Tournaments</a>
-        <a href="{{ url_for('stats.players_directory_page') }}" class="hover:text-slate-300 transition">Players</a>
         <a href="{{ url_for('stats.head_to_head_page') }}" class="hover:text-slate-300 transition">Head-to-Head</a>
       </div>
     </div>

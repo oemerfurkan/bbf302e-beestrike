@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Teams{% endblock %}
+
+{% block content %}
+  <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Squads &amp; Rosters</p>
+      <h1 class="text-2xl sm:text-3xl font-bold text-white">Teams Directory</h1>
+      <p class="text-sm text-slate-400 mt-1">Find an active squad to join, check roster availability, or launch your own team.</p>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <a href="{{ url_for('teams.games_page') }}"
+         class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 hover:border-amber-500/40 text-sm font-medium transition">
+        Games Catalog
+      </a>
+      {% if current_user %}
+        <button type="button" data-toggle-target="create-team-drawer" aria-expanded="false"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
+          <span>+ Create Team</span>
+        </button>
+      {% else %}
+        <a href="{{ url_for('users.login_page') }}"
+           class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
+          Sign In to Create
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if current_user %}
+    <section id="create-team-drawer" class="hidden bs-card rounded-2xl p-6 mb-8 border-amber-500/30">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-bold text-amber-300">Create a New Team</h2>
+          <p class="text-xs text-slate-400 mt-0.5">You will be appointed as team captain and added to the active roster automatically.</p>
+        </div>
+        <button type="button" data-toggle-target="create-team-drawer" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form method="post" action="{{ url_for('teams.teams_create_action') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+        <div>
+          <label for="create_game_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Game</label>
+          <select id="create_game_id" name="game_id" required class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+            <option value="">— Select Game —</option>
+            {% for g in games %}
+              <option value="{{ g.game_id }}" {% if g.game_id == selected_game_id %}selected{% endif %}>{{ g.name }} ({{ g.team_size }}v{{ g.team_size }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="create_team_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Team Name</label>
+          <input id="create_team_name" name="name" type="text" required maxlength="60" placeholder="e.g. ITU Hornets"
+                 class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <div>
+          <label for="create_team_tag" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tag (2–6 chars)</label>
+          <input id="create_team_tag" name="tag" type="text" required minlength="2" maxlength="6" placeholder="HORN"
+                 class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm uppercase font-mono-num">
+        </div>
+        <div class="sm:col-span-4 flex justify-end">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 transition">
+            Launch Team
+          </button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+
+  <!-- Filter Bar -->
+  <form method="get" action="{{ url_for('teams.teams_page') }}" class="bs-card rounded-2xl p-4 sm:p-5 mb-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+      <div>
+        <label for="q" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Search Name or Tag</label>
+        <input id="q" name="q" type="text" value="{{ q }}" placeholder="Search teams..."
+               class="bs-input w-full rounded-xl px-3.5 py-2 text-sm">
+      </div>
+      <div>
+        <label for="game_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Game</label>
+        <select id="game_id" name="game_id" class="bs-input w-full rounded-xl px-3.5 py-2 text-sm">
+          <option value="">All Games</option>
+          {% for g in games %}
+            <option value="{{ g.game_id }}" {% if g.game_id == selected_game_id %}selected{% endif %}>{{ g.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Status</label>
+        <select id="status" name="status" class="bs-input w-full rounded-xl px-3.5 py-2 text-sm">
+          <option value="">All Statuses</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Active</option>
+          <option value="disbanded" {% if selected_status == 'disbanded' %}selected{% endif %}>Disbanded</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 transition">
+          Filter
+        </button>
+        {% if q or selected_game_id or selected_status %}
+          <a href="{{ url_for('teams.teams_page') }}" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-sm font-medium transition">
+            Reset
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+
+  <!-- Teams Grid -->
+  {% if teams %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {% for t in teams %}
+        {% set is_full = t.current_roster_size >= t.max_roster_size %}
+        {% set fill_pct = (100 * t.current_roster_size / t.max_roster_size) if t.max_roster_size > 0 else 0 %}
+        <article class="bs-card bs-card-interactive rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <a href="{{ url_for('teams.team_detail_page', team_id=t.team_id) }}"
+                   class="text-lg font-bold text-white hover:text-amber-300 transition block truncate">
+                  {{ t.team_name }}
+                </a>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-mono-num text-xs font-bold border border-slate-700">
+                    [{{ t.tag }}]
+                  </span>
+                  <span class="text-xs text-slate-400">{{ t.game_name }}</span>
+                </div>
+              </div>
+              <div class="shrink-0">{{ status_badge(t.status) }}</div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800/70 space-y-2.5 text-xs">
+              <div class="flex items-center justify-between text-slate-400">
+                <span>Captain</span>
+                <span class="text-slate-200 font-medium">
+                  {{ t.captain_gamertag or t.captain_username }}
+                </span>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-slate-400 mb-1">
+                  <span>Active Roster</span>
+                  <span class="font-mono-num font-semibold {% if is_full %}text-emerald-300{% else %}text-amber-300{% endif %}">
+                    {{ t.current_roster_size }} / {{ t.max_roster_size }}
+                    {% if t.status == 'active' and is_full %} · Ready{% endif %}
+                  </span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full rounded-full {% if is_full %}bg-emerald-400{% else %}bg-amber-400{% endif %}" style="width: {{ '%.0f'|format([100, fill_pct]|min) }}%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <a href="{{ url_for('teams.team_detail_page', team_id=t.team_id) }}"
+               class="flex-1 text-center px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-amber-500 hover:text-slate-950 text-slate-100 text-xs font-semibold transition">
+              View Roster &rarr;
+            </a>
+            <a href="{{ url_for('stats.team_stats_page', team_id=t.team_id) }}"
+               class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-amber-300 hover:border-amber-500/40 text-xs font-medium transition">
+              Stats
+            </a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="bs-card rounded-2xl p-12 text-center text-slate-400">
+      <p class="text-base font-semibold text-slate-200">No teams match your current filters.</p>
+      <p class="text-sm mt-1">Try broadening your search or create a new squad for your favorite game.</p>
+    </div>
+  {% endif %}
+{% endblock %}

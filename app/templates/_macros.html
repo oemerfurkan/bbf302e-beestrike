@@ -50,6 +50,18 @@
     <span data-status="{{ s }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
       {{ s|replace('_', ' ')|title }}
     </span>
+  {%- elif s == 'bye' -%}
+    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
+      Bye
+    </span>
+  {%- elif s == 'confirmed' -%}
+    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+      Confirmed
+    </span>
+  {%- elif s == 'closed' -%}
+    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
+      Closed
+    </span>
   {%- else -%}
     <span data-status="{{ s }}" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-300 border border-slate-500/30">
       {{ status|replace('_', ' ')|title }}
@@ -65,6 +77,18 @@
   {%- elif s == 'ongoing' -%}Live
   {%- elif s == 'finished' -%}Completed
   {%- elif s == 'cancelled' -%}Cancelled
+  {%- elif s == 'bye' -%}
+    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
+      Bye
+    </span>
+  {%- elif s == 'confirmed' -%}
+    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+      Confirmed
+    </span>
+  {%- elif s == 'closed' -%}
+    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
+      Closed
+    </span>
   {%- else -%}{{ status|replace('_', ' ')|title }}
   {%- endif -%}
 {%- endmacro %}
@@ -76,6 +100,18 @@
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-300/15 text-slate-200 border border-slate-300/35 font-mono-num">#2</span>
   {%- elif rank == 3 -%}
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-bold bg-orange-400/15 text-orange-300 border border-orange-400/35 font-mono-num">#3</span>
+  {%- elif s == 'bye' -%}
+    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
+      Bye
+    </span>
+  {%- elif s == 'confirmed' -%}
+    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+      Confirmed
+    </span>
+  {%- elif s == 'closed' -%}
+    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
+      Closed
+    </span>
   {%- else -%}
     <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-0.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700/60 font-mono-num">#{{ rank }}</span>
   {%- endif -%}
@@ -89,6 +125,18 @@
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-300/15 text-slate-200 border border-slate-300/35 font-mono-num">{{ label }}</span>
   {%- elif place_from == 3 -%}
     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-orange-400/15 text-orange-300 border border-orange-400/35 font-mono-num">{{ label }}</span>
+  {%- elif s == 'bye' -%}
+    <span data-status="bye" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700/40 text-slate-300 border border-slate-600/40">
+      Bye
+    </span>
+  {%- elif s == 'confirmed' -%}
+    <span data-status="confirmed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+      Confirmed
+    </span>
+  {%- elif s == 'closed' -%}
+    <span data-status="closed" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-500/15 text-slate-400 border border-slate-500/30">
+      Closed
+    </span>
   {%- else -%}
     <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-400 border border-slate-700/60 font-mono-num">{{ label }}</span>
   {%- endif -%}
@@ -119,6 +167,66 @@
     <div class="text-2xl sm:text-3xl font-bold font-display mt-1.5 {{ val_cls }}">{{ value }}</div>
     {% if subtext %}
       <div class="text-xs text-slate-400 mt-1">{{ subtext }}</div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro best_of_badge(best_of) -%}
+  {%- set bo = (best_of or 1)|int -%}
+  {%- if bo == 5 -%}
+    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-amber-500/20 text-amber-300 border border-amber-500/35">Bo5</span>
+  {%- elif bo == 3 -%}
+    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold font-mono-num bg-sky-500/15 text-sky-300 border border-sky-500/30">Bo3</span>
+  {%- else -%}
+    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold font-mono-num bg-slate-800 text-slate-300 border border-slate-700/70">Bo1</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro seed_badge(seed) -%}
+  {%- if seed is not none -%}
+    <span class="inline-flex items-center justify-center min-w-[1.6rem] px-1.5 py-0.5 rounded text-[10px] font-bold font-mono-num {% if seed == 1 %}bg-amber-500/20 text-amber-300 border border-amber-500/40{% else %}bg-slate-800 text-slate-300 border border-slate-700{% endif %}" title="Seed #{{ seed }}">#{{ seed }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro lifecycle_stepper(current_status) -%}
+  {%- set stages = [
+    ('draft', 'Draft'),
+    ('registration_open', 'Open'),
+    ('registration_closed', 'Closed'),
+    ('ongoing', 'Live'),
+    ('finished', 'Completed')
+  ] -%}
+  {%- set order = {'draft': 0, 'registration_open': 1, 'registration_closed': 2, 'ongoing': 3, 'finished': 4} -%}
+  {%- set cur_idx = order.get(current_status, -1) -%}
+  <div class="bs-card rounded-2xl p-4 sm:p-5">
+    {% if current_status == 'cancelled' %}
+      <div class="flex items-center gap-3 text-rose-300 text-sm font-medium">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span>This tournament was cancelled and is preserved as a historical record.</span>
+      </div>
+    {% else %}
+      <ol class="grid grid-cols-5 gap-2">
+        {% for key, label in stages %}
+          {% set idx = loop.index0 %}
+          {% set is_done = idx < cur_idx %}
+          {% set is_now = idx == cur_idx %}
+          <li class="flex flex-col items-center text-center">
+            <div class="w-full flex items-center">
+              <div class="flex-1 h-0.5 {% if idx == 0 %}bg-transparent{% elif is_done or is_now %}bg-amber-500/70{% else %}bg-slate-800{% endif %}"></div>
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold font-mono-num shrink-0 border transition
+                {% if is_done %}bg-emerald-500/20 border-emerald-500/50 text-emerald-300
+                {% elif is_now %}bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/25
+                {% else %}bg-slate-900 border-slate-700 text-slate-500{% endif %}">
+                {% if is_done %}✓{% else %}{{ loop.index }}{% endif %}
+              </span>
+              <div class="flex-1 h-0.5 {% if loop.last %}bg-transparent{% elif is_done %}bg-amber-500/70{% else %}bg-slate-800{% endif %}"></div>
+            </div>
+            <span class="mt-2 text-[11px] sm:text-xs font-semibold {% if is_now %}text-amber-300{% elif is_done %}text-slate-200{% else %}text-slate-500{% endif %}">
+              {{ label }}
+            </span>
+          </li>
+        {% endfor %}
+      </ol>
     {% endif %}
   </div>
 {%- endmacro %}

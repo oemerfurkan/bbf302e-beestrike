@@ -12,6 +12,7 @@ Submodules:
 from .registrations import (
     approve_registration,
     get_approved_registrations,
+    get_team_registration,
     list_registrations,
     register_team,
     reject_registration,
@@ -50,6 +51,7 @@ __all__ = [
     "close_registration",
     "create_tournament",
     "get_approved_registrations",
+    "get_team_registration",
     "get_tournament",
     "get_tournament_for_update",
     "list_eligible_tournaments",

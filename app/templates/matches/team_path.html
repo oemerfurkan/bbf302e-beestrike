@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, best_of_badge %}
+{% block title %}{{ team.name }} — Bracket Path{% endblock %}
+
+{% block content %}
+  <div class="mb-4 text-xs text-slate-400 flex flex-wrap items-center gap-2">
+    <a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}" class="hover:text-amber-300 transition">{{ tournament.name }}</a>
+    <span>/</span>
+    <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}" class="hover:text-amber-300 transition">Bracket</a>
+    <span>/</span>
+    <span class="text-slate-200">{{ team.name }} Path</span>
+  </div>
+
+  <section class="rounded-3xl border border-slate-800 bg-slate-900/90 bs-hex-grid p-6 sm:p-8 mb-8 shadow-xl shadow-black/30">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs mb-1.5">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">{{ tournament.game_name }}</span>
+          <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-mono-num font-bold">[{{ team.tag }}]</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold text-white">{{ team.name }} — Road to the Final</h1>
+        <p class="text-sm text-slate-400 mt-1">Round-by-round progression in {{ tournament.name }}.</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}"
+           class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition">
+          Full Bracket
+        </a>
+        <a href="{{ url_for('teams.team_detail_page', team_id=team.team_id) }}"
+           class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 hover:text-white font-semibold text-xs transition">
+          Team Roster
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <ol class="space-y-4">
+    {% for step in path %}
+      {% set won = step.winner_name == team.name %}
+      <li class="bs-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 {% if won %}border-emerald-500/30{% elif step.status == 'completed' %}border-rose-500/30{% endif %}">
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center font-mono-num font-bold text-sm shrink-0
+            {% if won %}bg-emerald-500/15 text-emerald-300 border border-emerald-500/35
+            {% elif step.status == 'completed' %}bg-rose-500/15 text-rose-300 border border-rose-500/35
+            {% else %}bg-amber-500/15 text-amber-300 border border-amber-500/35{% endif %}">
+            R{{ step.round_no }}
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mb-1">
+              <span class="font-mono-num">Round {{ step.round_no }} · Match {{ step.match_no }}</span>
+              {{ best_of_badge(step.best_of) }}
+              {{ status_badge(step.status) }}
+            </div>
+            <div class="text-base font-bold text-white">
+              <span class="{% if step.team1_name == team.name %}text-amber-300{% endif %}">{{ step.team1_name or 'TBD' }}</span>
+              <span class="text-slate-500 mx-2 text-sm">vs</span>
+              <span class="{% if step.team2_name == team.name %}text-amber-300{% endif %}">
+                {% if step.status == 'bye' and not step.team2_name %}Bye (Auto-Advance){% else %}{{ step.team2_name or 'TBD' }}{% endif %}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="text-right">
+          {% if step.team1_score is not none and step.team2_score is not none %}
+            <div class="text-xl font-display font-bold font-mono-num text-white">{{ step.team1_score }} – {{ step.team2_score }}</div>
+          {% elif step.status == 'bye' %}
+            <div class="text-sm font-semibold text-emerald-300">Advanced via Bye</div>
+          {% else %}
+            <div class="text-xs text-slate-400">Upcoming</div>
+          {% endif %}
+          {% if step.winner_name %}
+            <div class="text-xs mt-0.5 {% if won %}text-emerald-300{% else %}text-rose-300{% endif %}">
+              {% if won %}Victory{% else %}Eliminated by {{ step.winner_name }}{% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% endblock %}

@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ team.name }} [{{ team.tag }}]{% endblock %}
+
+{% block content %}
+  {% set roster_count = active_roster|length %}
+  {% set is_full = roster_count >= team.max_roster_size %}
+
+  <!-- Breadcrumb -->
+  <div class="mb-4 text-xs text-slate-400 flex items-center gap-2">
+    <a href="{{ url_for('teams.teams_page') }}" class="hover:text-amber-300 transition">Teams</a>
+    <span>/</span>
+    <span class="text-slate-200">{{ team.name }}</span>
+  </div>
+
+  <!-- Team Hero -->
+  <section class="rounded-3xl border border-slate-800 bg-slate-900/90 bs-hex-grid p-6 sm:p-8 mb-8 shadow-xl shadow-black/30">
+    <div class="flex flex-wrap items-start justify-between gap-6">
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
+            {{ team.game_name }}
+          </span>
+          <span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 font-mono-num font-bold">
+            [{{ team.tag }}]
+          </span>
+          {{ status_badge(team.status) }}
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-bold text-white">{{ team.name }}</h1>
+        <p class="text-sm text-slate-300">
+          Captain: <strong class="text-white">{{ team.captain_gamertag or team.captain_username }}</strong>
+          <span class="text-slate-500 mx-1.5">·</span>
+          Roster: <strong class="font-mono-num {% if is_full %}text-emerald-300{% else %}text-amber-300{% endif %}">{{ roster_count }} / {{ team.max_roster_size }}</strong>
+          {% if team.status == 'active' and is_full %}
+            <span class="ml-1.5 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Tournament Ready</span>
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        {% if is_captain %}
+          <a href="{{ url_for('tournaments.eligible', team_id=team.team_id) }}"
+             class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
+            Find Eligible Tournaments &rarr;
+          </a>
+        {% endif %}
+        <a href="{{ url_for('stats.team_stats_page', team_id=team.team_id) }}"
+           class="px-4 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-100 hover:border-amber-500/40 text-sm font-semibold transition">
+          Team Statistics
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Join Request Box (for signed-in non-members when team is active and has open spots) -->
+  {% if current_user and team.status == 'active' and not is_member and not is_full %}
+    <section class="bs-card rounded-2xl p-6 mb-8 border-sky-500/30">
+      <h2 class="text-base font-bold text-sky-300">Request to Join {{ team.name }}</h2>
+      <p class="text-sm text-slate-400 mt-1">
+        This squad has {{ team.max_roster_size - roster_count }} open spot(s). Send a short note to the captain to apply.
+      </p>
+      <form method="post" action="{{ url_for('teams.team_join_action', team_id=team.team_id) }}" class="mt-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+        <div class="flex-1">
+          <label for="join_msg" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Message to Captain (optional)</label>
+          <input id="join_msg" name="message" type="text" maxlength="300" placeholder="Your role, rank, or availability..."
+                 class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+        </div>
+        <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition shrink-0">
+          Send Join Request
+        </button>
+      </form>
+    </section>
+  {% endif %}
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Active Roster -->
+    <div class="lg:col-span-2 space-y-6">
+      <div>
+        <h2 class="text-lg font-bold text-white mb-3">Active Roster</h2>
+        <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
+              <tr>
+                <th class="px-5 py-3.5">Player</th>
+                <th class="px-4 py-3.5">Role</th>
+                <th class="px-4 py-3.5">Joined</th>
+                {% if is_captain %}
+                  <th class="px-5 py-3.5 text-right">Manage</th>
+                {% endif %}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              {% for m in active_roster %}
+                <tr class="hover:bg-slate-800/40 transition">
+                  <td class="px-5 py-3.5">
+                    <a href="{{ url_for('stats.player_stats_page', user_id=m.user_id) }}" class="font-semibold text-white hover:text-amber-300 transition">
+                      {{ m.gamertag or m.username }}
+                    </a>
+                    {% if m.gamertag %}
+                      <div class="text-xs text-slate-500">@{{ m.username }}</div>
+                    {% endif %}
+                  </td>
+                  <td class="px-4 py-3.5">
+                    {% if m.is_captain %}
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/35">Captain</span>
+                    {% else %}
+                      <span class="text-xs text-slate-400">Member</span>
+                    {% endif %}
+                  </td>
+                  <td class="px-4 py-3.5 text-xs font-mono-num text-slate-400">
+                    {{ m.joined_at.strftime('%Y-%m-%d') if m.joined_at else '—' }}
+                  </td>
+                  {% if is_captain %}
+                    <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                      {% if not m.is_captain %}
+                        <div class="inline-flex items-center gap-2">
+                          <form method="post" action="{{ url_for('teams.team_transfer_captain_action', team_id=team.team_id, new_captain_id=m.user_id) }}"
+                                data-confirm="Transfer team captaincy to {{ m.gamertag or m.username }}?">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-medium transition">
+                              Make Captain
+                            </button>
+                          </form>
+                          <form method="post" action="{{ url_for('teams.team_remove_member_action', team_id=team.team_id, member_user_id=m.user_id) }}"
+                                data-confirm="Remove {{ m.gamertag or m.username }} from the active roster?">
+                            <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-medium transition">
+                              Remove
+                            </button>
+                          </form>
+                        </div>
+                      {% else %}
+                        <span class="text-xs text-slate-500">You</span>
+                      {% endif %}
+                    </td>
+                  {% endif %}
+                </tr>
+              {% else %}
+                <tr>
+                  <td colspan="{% if is_captain %}4{% else %}3{% endif %}" class="px-5 py-10 text-center text-slate-400">
+                    No active members on this roster.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {% if past_roster %}
+        <div>
+          <h2 class="text-base font-bold text-slate-200 mb-3">Former Members</h2>
+          <div class="bs-card rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
+                <tr>
+                  <th class="px-5 py-3">Player</th>
+                  <th class="px-4 py-3">Joined</th>
+                  <th class="px-4 py-3">Left</th>
+                  <th class="px-5 py-3 text-right">Reason</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                {% for m in past_roster %}
+                  <tr>
+                    <td class="px-5 py-3 text-slate-300 font-medium">
+                      <a href="{{ url_for('stats.player_stats_page', user_id=m.user_id) }}" class="hover:text-amber-300 transition">
+                        {{ m.gamertag or m.username }}
+                      </a>
+                    </td>
+                    <td class="px-4 py-3 text-xs font-mono-num text-slate-500">{{ m.joined_at.strftime('%Y-%m-%d') if m.joined_at else '—' }}</td>
+                    <td class="px-4 py-3 text-xs font-mono-num text-slate-500">{{ m.left_at.strftime('%Y-%m-%d') if m.left_at else '—' }}</td>
+                    <td class="px-5 py-3 text-right">{{ status_badge(m.leave_reason or 'left') }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Captain Sidebar: Join Requests & Danger Zone -->
+    <div class="space-y-6">
+      {% if is_captain %}
+        <section class="bs-card rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-bold text-white">Join Requests</h2>
+            <span class="px-2 py-0.5 rounded-full text-xs font-mono-num font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              {{ pending_requests|length }}
+            </span>
+          </div>
+
+          {% if pending_requests %}
+            <div class="space-y-3">
+              {% for req in pending_requests %}
+                <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <a href="{{ url_for('stats.player_stats_page', user_id=req.requester_id) }}"
+                         class="text-sm font-semibold text-white hover:text-amber-300 transition">
+                        {{ req.requester_gamertag or req.requester_username }}
+                      </a>
+                      <div class="text-[11px] text-slate-500">@{{ req.requester_username }}</div>
+                    </div>
+                    {% if req.can_accept %}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Eligible</span>
+                    {% else %}
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">Unavailable</span>
+                    {% endif %}
+                  </div>
+                  {% if req.message %}
+                    <p class="text-xs text-slate-300 bg-slate-900/80 rounded-lg px-2.5 py-2 border border-slate-800/80">"{{ req.message }}"</p>
+                  {% endif %}
+                  <div class="flex gap-2">
+                    <form method="post" action="{{ url_for('teams.team_decide_request_action', team_id=team.team_id, request_id=req.request_id) }}" class="flex-1">
+                      <input type="hidden" name="decision" value="accepted">
+                      <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 text-xs font-semibold transition">
+                        Accept
+                      </button>
+                    </form>
+                    <form method="post" action="{{ url_for('teams.team_decide_request_action', team_id=team.team_id, request_id=req.request_id) }}" class="flex-1">
+                      <input type="hidden" name="decision" value="rejected">
+                      <button type="submit" class="w-full py-1.5 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold transition">
+                        Reject
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-xs text-slate-400">No pending join requests at the moment.</p>
+          {% endif %}
+        </section>
+
+        <section class="bs-card rounded-2xl p-5 border-rose-500/25">
+          <h2 class="text-sm font-bold text-rose-300">Disband Team</h2>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Permanently disband this squad and close all active memberships. Historical matches and rankings remain preserved.
+          </p>
+          <form method="post" action="{{ url_for('teams.team_disband_action', team_id=team.team_id) }}"
+                data-confirm="Disband '{{ team.name }}' permanently? This cannot be undone."
+                class="mt-4">
+            <button type="submit" class="w-full py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold transition">
+              Disband Squad
+            </button>
+          </form>
+        </section>
+      {% else %}
+        <section class="bs-card rounded-2xl p-5 space-y-3 text-xs text-slate-400">
+          <h2 class="text-sm font-bold text-white">Squad Overview</h2>
+          <div class="flex justify-between">
+            <span>Game</span>
+            <span class="text-slate-200 font-medium">{{ team.game_name }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span>Created</span>
+            <span class="font-mono-num text-slate-200">{{ team.created_at.strftime('%Y-%m-%d') if team.created_at else '—' }}</span>
+          </div>
+          {% if team.disbanded_at %}
+            <div class="flex justify-between">
+              <span>Disbanded</span>
+              <span class="font-mono-num text-rose-300">{{ team.disbanded_at.strftime('%Y-%m-%d') }}</span>
+            </div>
+          {% endif %}
+        </section>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

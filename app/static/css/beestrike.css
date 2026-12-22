@@ -134,3 +134,64 @@ h1, h2, h3, .font-display {
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
+
+/* Single-elimination visual bracket tree */
+.bs-bracket-scroll {
+  overflow-x: auto;
+  padding-bottom: 1rem;
+}
+
+.bs-bracket-tree {
+  display: flex;
+  align-items: stretch;
+  gap: 2rem;
+  min-width: max-content;
+}
+
+.bs-bracket-round {
+  display: flex;
+  flex-direction: column;
+  width: 19rem;
+  flex-shrink: 0;
+}
+
+.bs-bracket-round-matches {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  flex: 1;
+  gap: 1.25rem;
+}
+
+.bs-match-node {
+  position: relative;
+}
+
+/* Horizontal connector stub to next round */
+.bs-bracket-round:not(:last-child) .bs-match-node::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -1rem;
+  width: 1rem;
+  height: 2px;
+  background: rgba(148, 163, 184, 0.24);
+}
+
+.bs-bracket-round:not(:first-child) .bs-match-node::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1rem;
+  width: 1rem;
+  height: 2px;
+  background: rgba(148, 163, 184, 0.24);
+}
+
+/* Remove default marker on summary elements */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}

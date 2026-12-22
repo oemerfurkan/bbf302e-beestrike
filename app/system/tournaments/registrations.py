@@ -86,6 +86,25 @@ def _require_tournament_organizer(
 # Cross-module read/write helpers
 # ---------------------------------------------------------------------------
 
+def get_team_registration(
+    conn: psycopg.Connection[Any],
+    tournament_id: int,
+    team_id: int,
+) -> dict[str, Any] | None:
+    """Return the registration row for ``(tournament_id, team_id)``, or None."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT registration_id, tournament_id, team_id, status, seed,
+                   registered_at, decided_by, decided_at
+            FROM registrations
+            WHERE tournament_id = %s AND team_id = %s
+            """,
+            (tournament_id, team_id),
+        )
+        return cur.fetchone()
+
+
 def get_approved_registrations(
     conn: psycopg.Connection[Any],
     tournament_id: int,

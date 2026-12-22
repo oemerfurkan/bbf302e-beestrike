@@ -1,8 +1,343 @@
 {% extends "base.html" %}
-{% block title %}Coming soon{% endblock %}
+{% from "_macros.html" import status_badge, seed_badge, lifecycle_stepper, stat_card %}
+{% block title %}{{ tournament.name }}{% endblock %}
+
 {% block content %}
-<div class="container mx-auto p-8">
-  <h1 class="text-2xl font-bold">This page is under construction.</h1>
-  <p class="mt-4 text-gray-400">Use the JSON API endpoints instead.</p>
-</div>
+  <!-- Breadcrumb & Event Sub-Nav -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="text-xs text-slate-400 flex items-center gap-2">
+      <a href="{{ url_for('tournaments.index') }}" class="hover:text-amber-300 transition">Tournaments</a>
+      <span>/</span>
+      <span class="text-slate-200">{{ tournament.name }}</span>
+    </div>
+    <div class="flex items-center gap-1.5 text-xs font-semibold">
+      <a href="{{ url_for('tournaments.detail', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30">
+        Overview
+      </a>
+      <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500/40 hover:text-white transition">
+        Bracket{% if bracket_exists %} ({{ bracket_match_count }}){% endif %}
+      </a>
+      <a href="{{ url_for('stats.tournament_results_page', tournament_id=tournament.tournament_id) }}"
+         class="px-3 py-1.5 rounded-lg bg-slate-900 text-slate-300 border border-slate-800 hover:border-amber-500/40 hover:text-white transition">
+        Standings &amp; Timeline
+      </a>
+    </div>
+  </div>
+
+  <!-- Tournament Hero -->
+  <section class="rounded-3xl border border-slate-800 bg-slate-900/90 bs-hex-grid p-6 sm:p-8 mb-6 shadow-xl shadow-black/30">
+    <div class="flex flex-wrap items-start justify-between gap-6">
+      <div class="space-y-2.5 max-w-2xl">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">
+            {{ tournament.game_name }}
+          </span>
+          <span class="text-slate-500">·</span>
+          <span>Hosted by <strong class="text-white">{{ tournament.organizer_username }}</strong></span>
+          <span class="text-slate-500">·</span>
+          <span class="font-mono-num text-slate-300">{{ tournament.start_date }} – {{ tournament.end_date }}</span>
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-bold text-white">{{ tournament.name }}</h1>
+        {% if tournament.description %}
+          <p class="text-sm text-slate-300 leading-relaxed">{{ tournament.description }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center gap-5">
+        <div class="text-right">
+          <div class="text-xs uppercase tracking-wider text-slate-400">Prize Pool</div>
+          <div class="text-2xl font-display font-bold text-amber-400 font-mono-num">${{ "%.2f"|format(tournament.prize_pool) }}</div>
+          <div class="text-xs text-slate-400 font-mono-num mt-0.5">Up to {{ tournament.max_teams }} teams</div>
+        </div>
+        <div>{{ status_badge(tournament.status) }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Visual 5-Stage Lifecycle Stepper -->
+  <div class="mb-6">
+    {{ lifecycle_stepper(tournament.status) }}
+  </div>
+
+  <!-- Captain Registration Card -->
+  {% if captain_team and tournament.status in ('registration_open', 'registration_closed', 'ongoing') %}
+    <section class="bs-card rounded-2xl p-5 sm:p-6 mb-6 border-sky-500/30">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-sky-400">Your Squad</p>
+          <h2 class="text-base font-bold text-white mt-0.5">
+            {{ captain_team.team_name }} <span class="font-mono-num text-amber-300 text-sm">[{{ captain_team.tag }}]</span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Active Roster: <span class="font-mono-num text-slate-200">{{ captain_team.current_roster_size }} / {{ captain_team.max_roster_size }}</span>
+            {% if captain_registration %}
+              <span class="mx-1.5 text-slate-600">·</span>
+              Status: {{ status_badge(captain_registration.status) }}
+              {% if captain_registration.seed %}
+                <span class="ml-1">{{ seed_badge(captain_registration.seed) }}</span>
+              {% endif %}
+            {% endif %}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          {% if captain_registration is none and tournament.status == 'registration_open' %}
+            <form method="post" action="{{ url_for('tournaments.register_action', tournament_id=tournament.tournament_id) }}">
+              <input type="hidden" name="team_id" value="{{ captain_team.team_id }}">
+              <button type="submit"
+                      class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition">
+                Register Team
+              </button>
+            </form>
+          {% elif captain_registration and captain_registration.status == 'pending' %}
+            <form method="post" action="{{ url_for('tournaments.withdraw_action', registration_id=captain_registration.registration_id) }}"
+                  data-confirm="Withdraw your team's pending registration from {{ tournament.name }}?">
+              <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
+              <button type="submit"
+                      class="px-4 py-2 rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold transition">
+                Withdraw Registration
+              </button>
+            </form>
+          {% elif captain_registration and captain_registration.status == 'approved' and bracket_exists %}
+            <a href="{{ url_for('matches.team_path', tournament_id=tournament.tournament_id, team_id=captain_team.team_id) }}"
+               class="px-4 py-2 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 text-xs font-semibold transition">
+              View My Team's Path &rarr;
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Assigned Organizer Control Center -->
+  {% if is_assigned_organizer %}
+    <section class="rounded-2xl bg-amber-500/5 border border-amber-500/30 p-5 sm:p-6 mb-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-amber-400">Organizer Controls</p>
+          <h2 class="text-lg font-bold text-white mt-0.5">Manage Event Stage</h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          {% if tournament.status == 'draft' %}
+            <button type="button" data-toggle-target="edit-draft-drawer" aria-expanded="false"
+                    class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-amber-500/40 text-xs font-semibold transition">
+              Edit Draft Details
+            </button>
+            <form method="post" action="{{ url_for('tournaments.open_registration_action', tournament_id=tournament.tournament_id) }}">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs hover:bg-sky-400 transition">
+                Open Registration &rarr;
+              </button>
+            </form>
+          {% elif tournament.status == 'registration_open' %}
+            <form method="post" action="{{ url_for('tournaments.close_registration_action', tournament_id=tournament.tournament_id) }}"
+                  data-confirm="Close registrations? All pending requests must be decided first.">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-500 text-white font-semibold text-xs hover:bg-indigo-400 transition">
+                Close Registration &rarr;
+              </button>
+            </form>
+          {% elif tournament.status == 'registration_closed' %}
+            <form method="post" action="{{ url_for('matches.generate_bracket_action', tournament_id=tournament.tournament_id) }}" class="inline-flex items-center gap-1.5">
+              <select name="best_of" aria-label="Initial Series Format" class="bs-input rounded-xl px-2.5 py-2 text-xs font-mono-num">
+                <option value="1">Bo1</option>
+                <option value="3">Bo3</option>
+                <option value="5">Bo5</option>
+              </select>
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-800 border border-amber-500/40 text-amber-300 hover:bg-amber-500/20 font-semibold text-xs transition">
+                {% if bracket_exists %}Regenerate Bracket{% else %}Generate Bracket{% endif %}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('tournaments.start_tournament_action', tournament_id=tournament.tournament_id) }}"
+                  data-confirm="Start the tournament? Bracket and seeds will be permanently locked.">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition">
+                Start Tournament &rarr;
+              </button>
+            </form>
+          {% elif tournament.status == 'ongoing' %}
+            <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}"
+               class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition">
+              Manage Live Bracket &rarr;
+            </a>
+            <a href="{{ url_for('matches.needs_review', tournament_id=tournament.tournament_id) }}"
+               class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 hover:border-amber-500/40 font-semibold text-xs transition">
+              Report Queue
+            </a>
+            <a href="{{ url_for('stats.tournament_results_page', tournament_id=tournament.tournament_id) }}"
+               class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 font-semibold text-xs transition">
+              Finalize &amp; Award Prizes
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Collapsible Edit Draft Form -->
+      {% if tournament.status == 'draft' %}
+        <div id="edit-draft-drawer" class="hidden pt-4 border-t border-amber-500/20">
+          <form method="post" action="{{ url_for('tournaments.edit', tournament_id=tournament.tournament_id) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Name</label>
+              <input name="name" type="text" required maxlength="120" value="{{ tournament.name }}" class="bs-input w-full rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Game</label>
+              <select name="game_id" required class="bs-input w-full rounded-xl px-3 py-2 text-sm">
+                {% for g in games %}
+                  <option value="{{ g.game_id }}" {% if g.game_id == tournament.game_id %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Max Teams</label>
+              <input name="max_teams" type="number" min="2" max="1024" required value="{{ tournament.max_teams }}" class="bs-input w-full rounded-xl px-3 py-2 text-sm font-mono-num">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Start Date</label>
+              <input name="start_date" type="date" required value="{{ tournament.start_date }}" class="bs-input w-full rounded-xl px-3 py-2 text-sm font-mono-num">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">End Date</label>
+              <input name="end_date" type="date" required value="{{ tournament.end_date }}" class="bs-input w-full rounded-xl px-3 py-2 text-sm font-mono-num">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Prize Pool ($)</label>
+              <input name="prize_pool" type="number" min="0" step="0.01" required value="{{ '%.2f'|format(tournament.prize_pool) }}" class="bs-input w-full rounded-xl px-3 py-2 text-sm font-mono-num">
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Description</label>
+              <textarea name="description" rows="2" maxlength="1000" class="bs-input w-full rounded-xl px-3 py-2 text-sm">{{ tournament.description or '' }}</textarea>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs hover:bg-amber-400 transition">
+                Save Draft Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- Cancel Tournament Bar (any non-terminal status) -->
+      {% if tournament.status not in ('finished', 'cancelled') %}
+        <details class="pt-3 border-t border-slate-800/70">
+          <summary class="cursor-pointer text-xs font-medium text-rose-300/80 hover:text-rose-300 transition">
+            Cancel Tournament ▾
+          </summary>
+          <form method="post" action="{{ url_for('tournaments.cancel_tournament_action', tournament_id=tournament.tournament_id) }}"
+                data-confirm="Cancel '{{ tournament.name }}'? Cancelled events cannot be reopened."
+                class="mt-3 flex flex-wrap gap-2.5 items-center">
+            <input name="note" type="text" maxlength="300" placeholder="Cancellation reason (optional)..."
+                   class="bs-input flex-1 min-w-[220px] rounded-xl px-3 py-2 text-xs">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/35 hover:bg-rose-500/30 font-semibold text-xs transition">
+              Confirm Cancellation
+            </button>
+          </form>
+        </details>
+      {% endif %}
+    </section>
+
+    <!-- Registrations & Seeding Overview (FR-010, FR-008, FR-009) -->
+    {% if overview %}
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+        {{ stat_card('Approved', overview.counts.approved, 'Confirmed teams', 'emerald') }}
+        {{ stat_card('Pending', overview.counts.pending, 'Awaiting review', 'amber') }}
+        {{ stat_card('Open Slots', overview.remaining_slots, 'Of ' ~ overview.max_teams ~ ' max', 'sky') }}
+        {{ stat_card('Rejected', overview.counts.rejected, 'Declined', 'rose') }}
+        {{ stat_card('Withdrawn', overview.counts.withdrawn, 'Pulled out', 'slate') }}
+      </div>
+
+      <h2 class="text-lg font-bold text-white mb-3">Team Registrations &amp; Seeding</h2>
+      <div class="bs-card rounded-2xl overflow-x-auto shadow-xl shadow-black/25">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-950/60 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800/80">
+            <tr>
+              <th class="px-5 py-3.5">Team</th>
+              <th class="px-4 py-3.5 text-center">Roster</th>
+              <th class="px-4 py-3.5">Status</th>
+              <th class="px-4 py-3.5">Seed</th>
+              <th class="px-4 py-3.5">Applied</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            {% for r in overview.registrations %}
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-5 py-3.5">
+                  <a href="{{ url_for('teams.team_detail_page', team_id=r.team_id) }}" class="font-semibold text-white hover:text-amber-300 transition">
+                    {{ r.team_name }}
+                  </a>
+                  <span class="ml-1.5 text-xs font-mono-num text-slate-500">[{{ r.team_tag }}]</span>
+                </td>
+                <td class="px-4 py-3.5 text-center font-mono-num text-xs text-slate-300">{{ r.roster_size }}</td>
+                <td class="px-4 py-3.5">{{ status_badge(r.status) }}</td>
+                <td class="px-4 py-3.5">
+                  {% if r.status == 'approved' and tournament.status in ('registration_open', 'registration_closed') %}
+                    <form method="post" action="{{ url_for('tournaments.seed_action', registration_id=r.registration_id) }}" class="inline-flex items-center gap-1.5">
+                      <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
+                      <input name="seed" type="number" min="1" max="{{ tournament.max_teams }}" value="{{ r.seed if r.seed is not none else '' }}" placeholder="—"
+                             class="bs-input w-16 rounded-lg px-2 py-1 text-xs font-mono-num text-center">
+                      <button type="submit" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-[11px] font-semibold transition">
+                        Set
+                      </button>
+                    </form>
+                  {% else %}
+                    {{ seed_badge(r.seed) if r.seed is not none else '—' }}
+                  {% endif %}
+                </td>
+                <td class="px-4 py-3.5 text-xs font-mono-num text-slate-400">
+                  {{ r.registered_at.strftime('%Y-%m-%d %H:%M') if r.registered_at else '—' }}
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  {% if r.status == 'pending' and tournament.status == 'registration_open' %}
+                    <div class="inline-flex items-center gap-1.5">
+                      <form method="post" action="{{ url_for('tournaments.approve_action', registration_id=r.registration_id) }}">
+                        <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 text-xs font-semibold transition">
+                          Approve
+                        </button>
+                      </form>
+                      <form method="post" action="{{ url_for('tournaments.reject_action', registration_id=r.registration_id) }}">
+                        <input type="hidden" name="tournament_id" value="{{ tournament.tournament_id }}">
+                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-xs font-semibold transition">
+                          Reject
+                        </button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <span class="text-xs text-slate-500">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-slate-400">
+                  No teams have applied yet.
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  {% else %}
+    <!-- Public / Spectator Quick Actions -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <a href="{{ url_for('matches.bracket', tournament_id=tournament.tournament_id) }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h2 class="text-base font-bold text-white">Tournament Bracket &amp; Matches</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          {% if bracket_exists %}
+            Follow all {{ bracket_match_count }} matchups, Best-of-N series scores, and advancement paths.
+          {% else %}
+            The bracket will appear here once registrations close and seeding is finalized.
+          {% endif %}
+        </p>
+      </a>
+      <a href="{{ url_for('stats.tournament_results_page', tournament_id=tournament.tournament_id) }}" class="bs-card bs-card-interactive rounded-2xl p-6 block">
+        <h2 class="text-base font-bold text-white">Final Standings &amp; Event Timeline</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          Inspect final placements, prize distributions, and the complete event status log.
+        </p>
+      </a>
+    </div>
+  {% endif %}
 {% endblock %}
