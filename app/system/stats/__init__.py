@@ -14,7 +14,11 @@ Submodules:
   * dashboard.py   — Admin & Organizer dashboard summary (FR-007)
 """
 from .dashboard import get_dashboard_summary
-from .history import get_tournament_status_history, list_tournament_history
+from .history import (
+    get_tournament_status_history,
+    list_tournament_history,
+    record_status_change,
+)
 from .lookups import (
     get_tournament_header,
     list_games,
@@ -79,4 +83,5 @@ __all__ = [
     "list_players",
     "list_teams",
     "list_tournament_history",
+    "record_status_change",
 ]

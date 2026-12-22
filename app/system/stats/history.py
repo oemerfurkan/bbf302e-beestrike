@@ -14,6 +14,64 @@ from app.system.core.guards import ensure_tournament_exists
 from .types import TournamentHistoryRow, TournamentStatusHistoryRow
 
 _PAST_TOURNAMENT_STATUSES = ("finished", "cancelled")
+_VALID_TOURNAMENT_STATUSES = (
+    "draft",
+    "registration_open",
+    "registration_closed",
+    "ongoing",
+    "finished",
+    "cancelled",
+)
+_MAX_NOTE_LENGTH = 300
+
+
+def validate_status_note(note: str | None) -> str | None:
+    """Validate and normalize an optional status-history note (max 300 chars)."""
+    if note is None:
+        return None
+    if not isinstance(note, str):
+        raise ValidationError("Note must be a string.")
+    clean_note = note.strip() or None
+    if clean_note is not None and len(clean_note) > _MAX_NOTE_LENGTH:
+        raise ValidationError(
+            f"Note must be at most {_MAX_NOTE_LENGTH} characters."
+        )
+    return clean_note
+
+
+def record_status_change(
+    conn: psycopg.Connection[Any],
+    *,
+    tournament_id: int,
+    old_status: str | None,
+    new_status: str,
+    changed_by: int,
+    note: str | None = None,
+) -> int:
+    """Append a row to ``tournament_status_history`` inside the caller's transaction (BS-005).
+
+    Validates status values, transition distinctness, and optional note length (<= 300).
+    """
+    if new_status not in _VALID_TOURNAMENT_STATUSES:
+        raise ValidationError(f"Invalid tournament status: '{new_status}'.")
+    if old_status is not None and old_status not in _VALID_TOURNAMENT_STATUSES:
+        raise ValidationError(f"Invalid previous tournament status: '{old_status}'.")
+    if old_status == new_status:
+        raise ValidationError("Status transition must change the tournament status.")
+
+    clean_note = validate_status_note(note)
+
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO tournament_status_history
+                (tournament_id, old_status, new_status, changed_by, note)
+            VALUES (%s, %s, %s, %s, %s)
+            RETURNING history_id
+            """,
+            (tournament_id, old_status, new_status, changed_by, clean_note),
+        )
+        return int(cur.fetchone()["history_id"])
 
 
 def get_tournament_status_history(

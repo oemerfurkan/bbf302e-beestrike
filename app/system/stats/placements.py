@@ -4,8 +4,9 @@ Spec: docs/stats.md (BS-001 to BS-004, FR-001, FR-002)
 """
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from decimal import ROUND_DOWN, Decimal
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import psycopg
 
@@ -17,10 +18,10 @@ from app.system.core.errors import (
 )
 from app.system.core.guards import ensure_tournament_exists
 
+from .history import record_status_change, validate_status_note
 from .types import RecordedPlacement, TournamentPlacementRow
 
 _CENT = Decimal("0.01")
-_MAX_NOTE_LENGTH = 300
 
 
 def calculate_placements(
@@ -122,14 +123,7 @@ def finish_tournament_and_record_placements(
     note: str | None = None,
 ) -> list[RecordedPlacement]:
     """Transition an ongoing tournament to 'finished' and freeze all placements (FR-001)."""
-    clean_note: str | None = None
-    if note is not None:
-        clean_note = note.strip() or None
-        if clean_note is not None and len(clean_note) > _MAX_NOTE_LENGTH:
-            raise ValidationError(
-                f"Note must be at most {_MAX_NOTE_LENGTH} characters."
-            )
-
+    clean_note = validate_status_note(note)
     with conn.transaction(), conn.cursor() as cur:
         cur.execute(
             """
@@ -187,13 +181,13 @@ def finish_tournament_and_record_placements(
             (tournament_id,),
         )
 
-        cur.execute(
-            """
-            INSERT INTO tournament_status_history
-                (tournament_id, old_status, new_status, changed_by, note)
-            VALUES (%s, %s, 'finished', %s, %s)
-            """,
-            (tournament_id, tournament["status"], actor_user_id, clean_note),
+        record_status_change(
+            conn,
+            tournament_id=tournament_id,
+            old_status=tournament["status"],
+            new_status="finished",
+            changed_by=actor_user_id,
+            note=clean_note,
         )
 
         seen_tiers: dict[int, tuple[int, int, int, int | None, Decimal]] = {}
