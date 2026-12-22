@@ -52,24 +52,50 @@
     </div>
   </section>
 
-  <!-- Join Request Box (for signed-in non-members when team is active and has open spots) -->
-  {% if current_user and team.status == 'active' and not is_member and not is_full %}
-    <section class="bs-card rounded-2xl p-6 mb-8 border-sky-500/30">
-      <h2 class="text-base font-bold text-sky-300">Request to Join {{ team.name }}</h2>
-      <p class="text-sm text-slate-400 mt-1">
-        This squad has {{ team.max_roster_size - roster_count }} open spot(s). Send a short note to the captain to apply.
-      </p>
-      <form method="post" action="{{ url_for('teams.team_join_action', team_id=team.team_id) }}" class="mt-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-        <div class="flex-1">
-          <label for="join_msg" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Message to Captain (optional)</label>
-          <input id="join_msg" name="message" type="text" maxlength="300" placeholder="Your role, rank, or availability..."
-                 class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+  <!-- Join Request Box / Status Badge (for signed-in non-members when team is active) -->
+  {% if current_user and team.status == 'active' and not is_member %}
+    {% if has_pending_join_request %}
+      <section class="bs-card rounded-2xl p-5 mb-8 border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-amber-300">Join Request Pending</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            You already have a pending join request for {{ team.name }}. Waiting for the captain's decision.
+          </p>
         </div>
-        <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition shrink-0">
-          Send Join Request
-        </button>
-      </form>
-    </section>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/35">
+          Pending Review
+        </span>
+      </section>
+    {% elif in_other_active_team_in_game %}
+      <section class="bs-card rounded-2xl p-5 mb-8 border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-200">Already on an Active Roster</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            You already belong to another active team in {{ team.game_name }}, so you cannot request to join {{ team.name }}.
+          </p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+          Active in Game
+        </span>
+      </section>
+    {% elif not is_full %}
+      <section class="bs-card rounded-2xl p-6 mb-8 border-sky-500/30">
+        <h2 class="text-base font-bold text-sky-300">Request to Join {{ team.name }}</h2>
+        <p class="text-sm text-slate-400 mt-1">
+          This squad has {{ team.max_roster_size - roster_count }} open spot(s). Send a short note to the captain to apply.
+        </p>
+        <form method="post" action="{{ url_for('teams.team_join_action', team_id=team.team_id) }}" class="mt-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
+          <div class="flex-1">
+            <label for="join_msg" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Message to Captain (optional)</label>
+            <input id="join_msg" name="message" type="text" maxlength="300" placeholder="Your role, rank, or availability..."
+                   class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
+          </div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 text-slate-950 font-semibold text-sm hover:bg-sky-400 transition shrink-0">
+            Send Join Request
+          </button>
+        </form>
+      </section>
+    {% endif %}
   {% endif %}
 
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -213,9 +239,17 @@
                   <div class="flex gap-2">
                     <form method="post" action="{{ url_for('teams.team_decide_request_action', team_id=team.team_id, request_id=req.request_id) }}" class="flex-1">
                       <input type="hidden" name="decision" value="accepted">
-                      <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 text-xs font-semibold transition">
-                        Accept
-                      </button>
+                      {% if req.can_accept %}
+                        <button type="submit" class="w-full py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/30 text-xs font-semibold transition">
+                          Accept
+                        </button>
+                      {% else %}
+                        <button type="submit" disabled
+                                title="Requester is inactive, already on an active team in this game, or the roster is full."
+                                class="w-full py-1.5 rounded-lg bg-slate-800/80 text-slate-500 border border-slate-700/80 text-xs font-semibold cursor-not-allowed opacity-70">
+                          Accept
+                        </button>
+                      {% endif %}
                     </form>
                     <form method="post" action="{{ url_for('teams.team_decide_request_action', team_id=team.team_id, request_id=req.request_id) }}" class="flex-1">
                       <input type="hidden" name="decision" value="rejected">

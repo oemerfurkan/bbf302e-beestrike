@@ -3,6 +3,7 @@
 {% block title %}Teams{% endblock %}
 
 {% block content %}
+  {% set has_draft = draft_team and (draft_team.game_id or draft_team.name or draft_team.tag) %}
   <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div>
       <p class="text-xs font-semibold uppercase tracking-widest text-amber-400 mb-1">Squads &amp; Rosters</p>
@@ -15,12 +16,12 @@
         Games Catalog
       </a>
       {% if current_user %}
-        <button type="button" data-toggle-target="create-team-drawer" aria-expanded="false"
+        <button type="button" data-toggle-target="create-team-drawer" aria-expanded="{{ 'true' if has_draft else 'false' }}"
                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
           <span>+ Create Team</span>
         </button>
       {% else %}
-        <a href="{{ url_for('users.login_page') }}"
+        <a href="{{ url_for('users.login_page', next=url_for('teams.teams_page')) }}"
            class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm hover:bg-amber-400 shadow-lg shadow-amber-500/20 transition">
           Sign In to Create
         </a>
@@ -29,7 +30,7 @@
   </div>
 
   {% if current_user %}
-    <section id="create-team-drawer" class="hidden bs-card rounded-2xl p-6 mb-8 border-amber-500/30">
+    <section id="create-team-drawer" class="{{ '' if has_draft else 'hidden ' }}bs-card rounded-2xl p-6 mb-8 border-amber-500/30">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h2 class="text-base font-bold text-amber-300">Create a New Team</h2>
@@ -43,18 +44,19 @@
           <select id="create_game_id" name="game_id" required class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
             <option value="">— Select Game —</option>
             {% for g in games %}
-              <option value="{{ g.game_id }}" {% if g.game_id == selected_game_id %}selected{% endif %}>{{ g.name }} ({{ g.team_size }}v{{ g.team_size }})</option>
+              {% set draft_gid = draft_team.game_id if (draft_team and draft_team.game_id) else (selected_game_id|string if selected_game_id else '') %}
+              <option value="{{ g.game_id }}" {% if (g.game_id|string) == draft_gid %}selected{% endif %}>{{ g.name }} ({{ g.team_size }}v{{ g.team_size }})</option>
             {% endfor %}
           </select>
         </div>
         <div class="sm:col-span-2">
           <label for="create_team_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Team Name</label>
-          <input id="create_team_name" name="name" type="text" required maxlength="60" placeholder="e.g. ITU Hornets"
+          <input id="create_team_name" name="name" type="text" required maxlength="60" value="{{ draft_team.name if draft_team else '' }}" placeholder="e.g. ITU Hornets"
                  class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm">
         </div>
         <div>
           <label for="create_team_tag" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tag (2–6 chars)</label>
-          <input id="create_team_tag" name="tag" type="text" required minlength="2" maxlength="6" placeholder="HORN"
+          <input id="create_team_tag" name="tag" type="text" required minlength="2" maxlength="6" value="{{ draft_team.tag if draft_team else '' }}" placeholder="HORN"
                  class="bs-input w-full rounded-xl px-3.5 py-2.5 text-sm uppercase font-mono-num">
         </div>
         <div class="sm:col-span-4 flex justify-end">

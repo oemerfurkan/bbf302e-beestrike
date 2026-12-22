@@ -30,6 +30,8 @@ def send_join_request(
 ) -> dict[str, Any]:
     cleaned_msg: str | None = None
     if message is not None:
+        if not isinstance(message, str):
+            raise ValidationError("message must be a string")
         m = message.strip()
         if m:
             if len(m) > 300:
@@ -40,12 +42,20 @@ def send_join_request(
         with conn.transaction():
             with conn.cursor() as cur:
                 cur.execute(
+                    "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
+                    (actor_user_id,),
+                )
+                user_row = cur.fetchone()
+                if user_row is None or not user_row["is_active"]:
+                    raise AuthorizationError("account is inactive")
+
+                cur.execute(
                     """
                     SELECT t.team_id, t.game_id, t.status, g.team_size
                     FROM teams t
                     JOIN games g ON t.game_id = g.game_id
                     WHERE t.team_id = %s
-                    FOR UPDATE OF t
+                    FOR UPDATE OF t FOR SHARE OF g
                     """,
                     (team_id,),
                 )
@@ -56,14 +66,6 @@ def send_join_request(
                     raise BusinessRuleError(
                         "cannot send join request to a disbanded team"
                     )
-
-                cur.execute(
-                    "SELECT is_active FROM users WHERE user_id = %s FOR UPDATE",
-                    (actor_user_id,),
-                )
-                user_row = cur.fetchone()
-                if user_row is None or not user_row["is_active"]:
-                    raise AuthorizationError("account is inactive")
 
                 cur.execute(
                     "SELECT COUNT(*) AS cnt FROM team_memberships WHERE team_id = %s AND left_at IS NULL",
@@ -194,7 +196,9 @@ def decide_join_request(
     actor_user_id: int,
     decision: str,
 ) -> dict[str, Any]:
-    dec = (decision or "").strip().lower()
+    if not isinstance(decision, str):
+        raise ValidationError("decision must be 'accepted' or 'rejected'")
+    dec = decision.strip().lower()
     if dec not in ("accepted", "rejected"):
         raise ValidationError("decision must be 'accepted' or 'rejected'")
 
@@ -217,7 +221,7 @@ def decide_join_request(
                 JOIN teams t ON jr.team_id = t.team_id
                 JOIN games g ON t.game_id = g.game_id
                 WHERE jr.request_id = %s
-                FOR UPDATE OF jr, t
+                FOR UPDATE OF jr, t FOR SHARE OF g
                 """,
                 (request_id,),
             )

@@ -165,6 +165,11 @@ def list_teams(
     game_id: int | None = None,
     status: str | None = None,
 ) -> list[TeamSummaryRow]:
+    if q is not None and not isinstance(q, str):
+        raise ValidationError("q must be a string")
+    if status is not None and not isinstance(status, str):
+        raise ValidationError("status must be 'active' or 'disbanded'")
+
     search = (q or "").strip()
     like_term = f"%{search}%" if search else None
 
@@ -224,8 +229,13 @@ def create_team(
     name: str,
     tag: str,
 ) -> dict[str, Any]:
-    cleaned_name = (name or "").strip()
-    cleaned_tag = (tag or "").strip()
+    if not isinstance(name, str):
+        raise ValidationError("name must be a string")
+    if not isinstance(tag, str):
+        raise ValidationError("tag must be a string")
+
+    cleaned_name = name.strip()
+    cleaned_tag = tag.strip()
     if not cleaned_name or len(cleaned_name) > 60:
         raise ValidationError("name must be between 1 and 60 characters")
     if len(cleaned_tag) < 2 or len(cleaned_tag) > 6:
@@ -401,25 +411,41 @@ def transfer_captain(
 ) -> dict[str, Any]:
     with conn.transaction():
         with conn.cursor() as cur:
-            lock_team_for_captain(cur, team_id, actor_user_id)
-
             if new_captain_id == actor_user_id:
                 raise ValidationError("cannot transfer captaincy to yourself")
 
+            user_ids = sorted({actor_user_id, new_captain_id})
             cur.execute(
                 """
-                SELECT u.is_active
+                SELECT user_id, is_active
+                FROM users
+                WHERE user_id = ANY(%s)
+                ORDER BY user_id
+                FOR UPDATE
+                """,
+                (user_ids,),
+            )
+            users_by_id = {row["user_id"]: row for row in cur.fetchall()}
+            actor_user = users_by_id.get(actor_user_id)
+            if actor_user is None or not actor_user["is_active"]:
+                raise AuthorizationError("account is inactive")
+
+            lock_team_for_captain(cur, team_id, actor_user_id)
+
+            cur.execute(
+                """
+                SELECT tm.membership_id
                 FROM team_memberships tm
-                JOIN users u ON u.user_id = tm.user_id
                 WHERE tm.team_id = %s AND tm.user_id = %s AND tm.left_at IS NULL
-                FOR UPDATE OF tm, u
+                FOR UPDATE OF tm
                 """,
                 (team_id, new_captain_id),
             )
             target = cur.fetchone()
             if target is None:
                 raise BusinessRuleError("new captain must be an active team member")
-            if not target["is_active"]:
+            target_user = users_by_id.get(new_captain_id)
+            if target_user is None or not target_user["is_active"]:
                 raise BusinessRuleError("new captain must be an active user")
 
             cur.execute(

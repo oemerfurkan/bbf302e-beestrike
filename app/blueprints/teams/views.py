@@ -8,7 +8,7 @@ Spec:   docs/teams.md, docs/endpoints.md
 
 from __future__ import annotations
 
-from flask import flash, redirect, render_template, request, url_for
+from flask import flash, redirect, render_template, request, session, url_for
 
 from app import db
 from app.blueprints.users.routes import get_current_user, login_required, role_required
@@ -28,7 +28,13 @@ def games_page():
     games = teams_system.list_games(db.get_db())
     user = get_current_user()
     is_admin = bool(user and "admin" in (user.get("roles") or []))
-    return render_template("teams/games.html", games=games, is_admin=is_admin)
+    draft_game = session.pop("games_create_draft", None) or {}
+    return render_template(
+        "teams/games.html",
+        games=games,
+        is_admin=is_admin,
+        draft_game=draft_game,
+    )
 
 
 @views_bp.route("/games/create", methods=["POST"])
@@ -37,10 +43,12 @@ def games_create_action():
     name = (request.form.get("name") or "").strip()
     genre = (request.form.get("genre") or "").strip() or None
     team_size_raw = (request.form.get("team_size") or "").strip()
+    draft = {"name": name, "genre": genre or "", "team_size": team_size_raw}
 
     try:
         team_size = int(team_size_raw)
     except ValueError:
+        session["games_create_draft"] = draft
         flash("Team size must be an integer between 1 and 10.", "error")
         return redirect(url_for("teams.games_page"))
 
@@ -50,6 +58,7 @@ def games_create_action():
         )
         flash(f"Game '{game['name']}' created.", "success")
     except DomainError as exc:
+        session["games_create_draft"] = draft
         flash(str(exc), "error")
     return redirect(url_for("teams.games_page"))
 
@@ -106,6 +115,7 @@ def teams_page():
     conn = db.get_db()
     games = teams_system.list_games(conn)
     teams = teams_system.list_teams(conn, q=q or None, game_id=game_id, status=status)
+    draft_team = session.pop("teams_create_draft", None) or {}
     return render_template(
         "teams/list.html",
         teams=teams,
@@ -113,6 +123,7 @@ def teams_page():
         q=q,
         selected_game_id=game_id,
         selected_status=status or "",
+        draft_team=draft_team,
     )
 
 
@@ -123,8 +134,10 @@ def teams_create_action():
     game_id_raw = (request.form.get("game_id") or "").strip()
     name = (request.form.get("name") or "").strip()
     tag = (request.form.get("tag") or "").strip()
+    draft = {"game_id": game_id_raw, "name": name, "tag": tag}
 
     if not game_id_raw.isdigit() or int(game_id_raw) <= 0:
+        session["teams_create_draft"] = draft
         flash("Please select a valid game.", "error")
         return redirect(url_for("teams.teams_page"))
 
@@ -139,6 +152,7 @@ def teams_create_action():
         flash(f"Team '{team['name']}' [{team['tag']}] created!", "success")
         return redirect(url_for("teams.team_detail_page", team_id=team["team_id"]))
     except DomainError as exc:
+        session["teams_create_draft"] = draft
         flash(str(exc), "error")
         return redirect(url_for("teams.teams_page"))
 
@@ -146,6 +160,40 @@ def teams_create_action():
 # ---------------------------------------------------------------------------
 # Team Detail, Roster Management & Join Requests UI (FR-007..FR-013, Q-05)
 # ---------------------------------------------------------------------------
+
+
+def _get_join_request_state(
+    conn, *, user_id: int, team_id: int, game_id: int
+) -> tuple[bool, bool]:
+    """Return (has_pending_request_for_team, in_other_active_team_in_game)."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT 1
+            FROM join_requests
+            WHERE team_id = %s AND user_id = %s AND status = 'pending'
+            LIMIT 1
+            """,
+            (team_id, user_id),
+        )
+        has_pending = cur.fetchone() is not None
+
+        cur.execute(
+            """
+            SELECT 1
+            FROM team_memberships tm
+            JOIN teams t ON tm.team_id = t.team_id
+            WHERE tm.user_id = %s
+              AND tm.left_at IS NULL
+              AND t.game_id = %s
+              AND t.team_id <> %s
+            LIMIT 1
+            """,
+            (user_id, game_id, team_id),
+        )
+        in_other_team = cur.fetchone() is not None
+
+    return has_pending, in_other_team
 
 
 @views_bp.route("/<int:team_id>", methods=["GET"])
@@ -181,6 +229,16 @@ def team_detail_page(team_id: int):
             conn, team_id=team_id, actor_user_id=user["user_id"]
         )
 
+    has_pending_join_request = False
+    in_other_active_team_in_game = False
+    if user and not is_member and team["status"] == "active":
+        has_pending_join_request, in_other_active_team_in_game = _get_join_request_state(
+            conn,
+            user_id=user["user_id"],
+            team_id=team_id,
+            game_id=team["game_id"],
+        )
+
     return render_template(
         "teams/detail.html",
         team=team,
@@ -189,6 +247,8 @@ def team_detail_page(team_id: int):
         is_captain=is_captain,
         is_member=is_member,
         pending_requests=pending_requests,
+        has_pending_join_request=has_pending_join_request,
+        in_other_active_team_in_game=in_other_active_team_in_game,
     )
 
 

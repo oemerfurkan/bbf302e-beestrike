@@ -22,7 +22,9 @@ from .types import GameRow
 def _validate_game_fields(
     name: str, genre: str | None, team_size: int
 ) -> tuple[str, str | None, int]:
-    cleaned_name = (name or "").strip()
+    if not isinstance(name, str):
+        raise ValidationError("name is required")
+    cleaned_name = name.strip()
     if not cleaned_name:
         raise ValidationError("name is required")
     if len(cleaned_name) > 80:
@@ -30,6 +32,8 @@ def _validate_game_fields(
 
     cleaned_genre: str | None = None
     if genre is not None:
+        if not isinstance(genre, str):
+            raise ValidationError("genre must be a string")
         g = genre.strip()
         if g:
             if len(g) > 40:
