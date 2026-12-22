@@ -171,3 +171,14 @@ class DashboardGameRow(TypedDict):
     ongoing_tournaments: int
     finished_tournaments: int
     cancelled_tournaments: int
+
+
+class PlatformOverview(TypedDict):
+    active_players: int
+    active_teams: int
+    games: int
+    open_tournaments: int
+    live_tournaments: int
+    finished_tournaments: int
+    matches_played: int
+    prize_awarded: Decimal

@@ -11,10 +11,14 @@ Submodules:
   * history.py     — Tournament history & append-only status timeline (FR-002)
   * rankings.py    — Team rankings per game, team stats & head-to-head (FR-003, FR-004, FR-006)
   * players.py     — Player career stats & tournament history (FR-005)
-  * dashboard.py   — Admin & Organizer dashboard summary (FR-007)
+  * dashboard.py   — Admin & Organizer dashboard summary (FR-007) & public overview (FR-008)
 """
 
-from .dashboard import get_dashboard_summary, list_ongoing_tournaments
+from .dashboard import (
+    get_dashboard_summary,
+    get_platform_overview,
+    list_ongoing_tournaments,
+)
 from .history import (
     get_tournament_status_history,
     list_tournament_history,
@@ -37,6 +41,7 @@ from .types import (
     DashboardGameRow,
     HeadToHeadMatchRow,
     HeadToHeadSummary,
+    PlatformOverview,
     PlayerStatsRow,
     PlayerTournamentHistoryRow,
     RecordedPlacement,
@@ -52,6 +57,7 @@ __all__ = [
     "DashboardGameRow",
     "HeadToHeadMatchRow",
     "HeadToHeadSummary",
+    "PlatformOverview",
     "PlayerStatsRow",
     "PlayerTournamentHistoryRow",
     "RecordedPlacement",
@@ -65,6 +71,7 @@ __all__ = [
     "finish_tournament_and_record_placements",
     "get_dashboard_summary",
     "get_head_to_head",
+    "get_platform_overview",
     "get_player_stats",
     "get_player_tournament_history",
     "get_team_placement_history",

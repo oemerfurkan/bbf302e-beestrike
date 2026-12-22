@@ -26,6 +26,39 @@ def _sync_bootstrap_admins(app: Flask) -> None:
         pass
 
 
+def _build_landing_context(app: Flask) -> dict:
+    """Collect the public, guest-safe data shown on the marketing landing page."""
+    from .system.stats import get_platform_overview, list_tournament_history
+    from .system.teams import list_games
+    from .system.tournaments import list_tournaments
+
+    conn = db.get_db()
+    open_events = list_tournaments(conn, status="registration_open")
+    live_events = list_tournaments(conn, status="ongoing")
+    champions = [
+        row
+        for row in list_tournament_history(conn, status="finished")
+        if row["champion_team_id"] is not None
+    ]
+
+    static_dir = os.path.join(app.root_path, "static")
+    images = {
+        name: os.path.exists(os.path.join(static_dir, "img", "landing", filename))
+        for name, filename in (
+            ("hero", "hero.webp"),
+            ("cta", "cta.webp"),
+        )
+    }
+
+    return {
+        "overview": get_platform_overview(conn),
+        "featured_events": (live_events + open_events)[:3],
+        "champions": champions[:4],
+        "games": list_games(conn),
+        "images": images,
+    }
+
+
 def create_app(config_class=Config):
     app = Flask(__name__)
     app.config.from_object(config_class)
@@ -63,7 +96,10 @@ def create_app(config_class=Config):
 
     @app.route("/")
     def index():
-        return render_template("index.html")
+        current_user = get_current_user()
+        if current_user:
+            return render_template("index.html")
+        return render_template("index.html", landing=_build_landing_context(app))
 
     @app.route("/favicon.ico")
     def favicon():

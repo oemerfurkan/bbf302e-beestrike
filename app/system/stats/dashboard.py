@@ -1,6 +1,6 @@
-"""Admin & Organizer dashboard summary queries.
+"""Admin & Organizer dashboard summary queries and the public platform overview.
 
-Spec: docs/stats.md (BS-006, FR-007)
+Spec: docs/stats.md (BS-006, FR-007, FR-008)
 """
 
 from __future__ import annotations
@@ -9,7 +9,57 @@ from typing import Any
 
 import psycopg
 
-from .types import DashboardGameRow
+from .types import DashboardGameRow, PlatformOverview
+
+
+def get_platform_overview(conn: psycopg.Connection[Any]) -> PlatformOverview:
+    """Return platform-wide public headline counters for the landing page (FR-008).
+
+    Only aggregate, non-personal figures are returned so the result is safe to show
+    to guests:
+      * ``active_players``      — active user accounts that own a player profile
+      * ``active_teams``        — teams whose status is ``'active'``
+      * ``games``               — supported games
+      * ``open_tournaments``    — tournaments in ``'registration_open'``
+      * ``live_tournaments``    — tournaments in ``'ongoing'``
+      * ``finished_tournaments``— tournaments in ``'finished'``
+      * ``matches_played``      — completed, non-bye matches
+      * ``prize_awarded``       — sum of frozen prize tiers of finished tournaments
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT
+                (
+                    SELECT COUNT(*)
+                    FROM users u
+                    JOIN player_profiles pp ON pp.user_id = u.user_id
+                    WHERE u.is_active
+                ) AS active_players,
+                (
+                    SELECT COUNT(*) FROM teams WHERE status = 'active'
+                ) AS active_teams,
+                (
+                    SELECT COUNT(*) FROM games
+                ) AS games,
+                COUNT(*) FILTER (WHERE tr.status = 'registration_open') AS open_tournaments,
+                COUNT(*) FILTER (WHERE tr.status = 'ongoing') AS live_tournaments,
+                COUNT(*) FILTER (WHERE tr.status = 'finished') AS finished_tournaments,
+                (
+                    SELECT COUNT(*)
+                    FROM matches m
+                    WHERE m.status = 'completed'
+                ) AS matches_played,
+                (
+                    SELECT COALESCE(SUM(pt.prize_amount), 0)
+                    FROM placement_tiers pt
+                    JOIN tournaments ft ON ft.tournament_id = pt.tournament_id
+                    WHERE ft.status = 'finished'
+                ) AS prize_awarded
+            FROM tournaments tr
+            """
+        )
+        return cur.fetchone()
 
 
 def get_dashboard_summary(

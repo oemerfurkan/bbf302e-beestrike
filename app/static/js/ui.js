@@ -110,4 +110,49 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // 7. Landing page: scroll reveal + animated counters (progressive enhancement)
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealEls = document.querySelectorAll(".bs-reveal");
+  const counterEls = document.querySelectorAll("[data-count-to]");
+
+  const formatNumber = (value) => Math.round(value).toLocaleString("en-US");
+  const runCounter = (el) => {
+    const target = Number(el.getAttribute("data-count-to")) || 0;
+    const prefix = el.getAttribute("data-prefix") || "";
+    if (reduceMotion || target === 0) {
+      el.textContent = prefix + formatNumber(target);
+      return;
+    }
+    const duration = 1400;
+    const start = performance.now();
+    const tick = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = prefix + formatNumber(target * eased);
+      if (progress < 1) requestAnimationFrame(tick);
+    };
+    el.textContent = prefix + "0";
+    requestAnimationFrame(tick);
+  };
+
+  if (!("IntersectionObserver" in window)) {
+    revealEls.forEach((el) => el.classList.add("is-visible"));
+    counterEls.forEach(runCounter);
+  } else {
+    const observer = new IntersectionObserver(
+      (entries, obs) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          if (el.classList.contains("bs-reveal")) el.classList.add("is-visible");
+          if (el.hasAttribute("data-count-to")) runCounter(el);
+          obs.unobserve(el);
+        });
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -40px 0px" }
+    );
+    revealEls.forEach((el) => observer.observe(el));
+    counterEls.forEach((el) => observer.observe(el));
+  }
 });

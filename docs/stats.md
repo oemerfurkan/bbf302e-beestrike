@@ -67,6 +67,7 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
 | Oyuncu istatistiklerini ve turnuva geçmişini görme | FR-005 | Evet | Evet | Evet | Evet | Evet |
 | İki takım arası kafa kafaya (*head-to-head*) kayıtları görme | FR-006 | Evet | Evet | Evet | Evet | Evet |
 | Kontrol panelini (*dashboard*) görüntüleme | FR-007 | Hayır | Hayır | Hayır | Evet | Evet |
+| Genel platform özetini (ana sayfa sayaçları) görüntüleme | FR-008 | Evet | Evet | Evet | Evet | Evet |
 
 > Not: `Evet*` işaretli işlem yalnızca **ilgili turnuvanın atanmış organizatörü** tarafından gerçekleştirilebilir; başka kullanıcıların istekleri yetkisiz olarak reddedilir.
 
@@ -101,3 +102,7 @@ Bir turnuva tamamlandığında, turnuvaya katılan her takımın eleme turuna g�
 ### Yönetim Kontrol Paneli (Dashboard)
 
 - **FR-007 (Kontrol Panelini Görüntüleme):** Yalnızca aktif **`'admin'`** veya **`'organizer'`** rolüne sahip kullanıcılar platform kontrol panelini görüntüleyebilir; misafirlerin ve yalnızca `'player'` rolüne sahip kullanıcıların istekleri yetkisiz olarak reddedilir. Sistem bu panelde oyun bazında turnuva sayılarını (durumlara göre dağılımla birlikte) ve her oyundaki aktif takım sayılarını özet olarak sunar (BS-006).
+
+### Genel Platform Özeti (Ana Sayfa)
+
+- **FR-008 (Genel Platform Özetini Görüntüleme):** Misafirler dahil herkes, ana sayfada platform genelindeki yalnızca **toplu ve kişisel olmayan** sayaçları görüntüleyebilir: aktif oyuncu profili sayısı (aktif hesaplara ait), aktif takım sayısı, desteklenen oyun sayısı, kayıtları açık / devam eden / tamamlanmış turnuva sayıları, tamamlanmış (*bye* hariç) maç sayısı ve tamamlanmış turnuvalarda dondurulmuş derece kademelerinden dağıtılan toplam ödül tutarı. Bu özet hiçbir kullanıcıya ait kişisel veri içermez ve FR-007 kontrol panelinin yerine geçmez.

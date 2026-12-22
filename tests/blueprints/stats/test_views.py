@@ -51,7 +51,7 @@ def test_public_stats_html_pages_render_for_guests(clean_db, client):
 
     home = client.get("/")
     assert home.status_code == 200
-    assert "BeeStrike Esports Platform" in home.get_data(as_text=True)
+    assert "Strike first." in home.get_data(as_text=True)
 
     rankings = client.get(f"/stats/rankings?game_id={game_id}")
     assert rankings.status_code == 200
